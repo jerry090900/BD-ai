@@ -1,7 +1,7 @@
 /**
  * Continue from a clip when the paired computer has no model that can start from a picture.
  *
- * SPEC (OGAM user's view): Continue stays on screen, muted. A tap opens one sheet that asks the
+ * SPEC (BD user's view): Continue stays on screen, muted. A tap opens one sheet that asks the
  * computer what it has and gives one next step:
  *  - a start-picture build downloading there: its progress, never a second download; when it lands
  *    the computer switches to it and Continue turns on;
@@ -32,7 +32,7 @@ import {
 } from '../../harness/desktopVideoServer';
 import { serveDesktopModelPulls, type DesktopModelPulls } from '../../harness/desktopModelPulls';
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 
 let app: AnalyticsApp | undefined;
 let jobs: DesktopVideoJobs | undefined;

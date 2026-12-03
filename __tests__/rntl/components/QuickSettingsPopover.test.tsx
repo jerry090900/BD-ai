@@ -1,16 +1,14 @@
 /**
  * QuickSettingsPopover Tests
  *
- * Covers the chat quick-settings menu rows that recently changed:
+ * Covers the chat quick-settings menu rows:
  * - The "Tools" row is a neutral utility count (its icon must NOT turn green/primary
  *   when tools are enabled).
- * - The "Pro Tools" row (formerly "MCP") uses a package icon and shows a count badge
- *   for whatever is active across pro tools + MCP, hidden when nothing is active.
- * - Tools and Connectors each end in a chevron: both open another screen.
+ * - The Tools row ends in its enabled count and a chevron that opens the Tools page.
  */
 
 import React from 'react';
-import { render, fireEvent, within } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { QuickSettingsPopover } from '../../../src/components/ChatInput/Popovers';
 import { useAppStore } from '../../../src/stores';
 import { getTheme } from '../../../src/theme';
@@ -55,41 +53,10 @@ describe('QuickSettingsPopover', () => {
     expect(toolIcon.props.style.color).not.toBe(COLORS.primary);
   });
 
-  it('renders a Pro Tools row with a package icon and a chevron (no crown, no MCP label)', () => {
-    const { getByText, queryByText, getByTestId, queryByTestId } = render(
-      <QuickSettingsPopover {...baseProps} mcpToolCount={0} />,
-    );
-    expect(getByText('Connectors')).toBeTruthy();
-    expect(queryByText('MCP')).toBeNull();
-    const proRow = within(getByTestId('quick-pro-tools'));
-    expect(proRow.getByTestId('feather-package')).toBeTruthy();
-    expect(proRow.getByTestId('feather-chevron-right')).toBeTruthy();
-    expect(queryByTestId('mci-crown')).toBeNull();
-  });
-
   it('ends the Tools row in its enabled count and a chevron', () => {
     const { getByTestId } = render(<QuickSettingsPopover {...baseProps} enabledToolCount={2} />);
     const toolsRow = within(getByTestId('quick-tools'));
     expect(toolsRow.getByTestId('feather-chevron-right')).toBeTruthy();
     expect(toolsRow.getByText('2')).toBeTruthy();
-  });
-
-  it('shows the active count badge on Pro Tools when something is active', () => {
-    const { getByText } = render(<QuickSettingsPopover {...baseProps} mcpToolCount={3} />);
-    expect(getByText('3')).toBeTruthy();
-  });
-
-  it('hides the Pro Tools badge when nothing is active', () => {
-    const { queryByText } = render(<QuickSettingsPopover {...baseProps} mcpToolCount={0} />);
-    expect(queryByText('0')).toBeNull();
-  });
-
-  it('invokes onMcpPress when the Pro Tools row is pressed', () => {
-    const onMcpPress = jest.fn();
-    const { getByTestId } = render(
-      <QuickSettingsPopover {...baseProps} mcpToolCount={1} onMcpPress={onMcpPress} />,
-    );
-    fireEvent.press(getByTestId('quick-pro-tools'));
-    expect(onMcpPress).toHaveBeenCalledTimes(1);
   });
 });

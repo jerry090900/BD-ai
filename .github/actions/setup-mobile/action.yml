@@ -1,12 +1,12 @@
 name: Set up the mobile workspace
 description: >
-  Node, the private pro/ and shared checkouts, and node_modules: the setup every building job runs
-  first, in CI, UAT, release and the engine updates. One definition, so one Node version and one
-  set of cache keys, and the jobs cannot drift apart the way the copies of these steps once did.
+  Node, the shared checkouts, and node_modules: the setup every building job runs first, in CI,
+  UAT, release and the engine updates. One definition, so one Node version and one set of cache
+  keys, and the jobs cannot drift apart the way the copies of these steps once did.
 
 inputs:
   private-token:
-    description: PRO_SUBMODULE_PAT, or empty where it is not available (forks, workflow_dispatch).
+    description: Token for the shared packages repository, or empty where it is not available (forks, workflow_dispatch).
     required: false
     default: ''
   workspace:
@@ -19,10 +19,6 @@ inputs:
     description: Check out and build the shared monorepo beside this checkout.
     required: false
     default: 'true'
-  pro-ref:
-    description: The pro commit to build. Empty takes the branch that matches this run (CI); a build that ships passes the commit Core pins.
-    required: false
-    default: ''
   shared-ref:
     description: The shared ref to build against. Empty takes the branch that matches this run.
     required: false
@@ -48,25 +44,15 @@ runs:
         node-version: '26'
         cache: 'npm'
 
-    # Pull the private pro/ so the pro-dependent suites run against the REAL package - a green run
-    # then actually exercises pro, not a stub. It also matters to the other gates: tsc sees
-    # __tests__/pro/* importing @offgrid/pro/* (TS2307 without it), and knip/depcruise need it or
-    # their reachability graph is incomplete and reports false orphans. Without the token the jobs
-    # skip this: proExists=false and jest runs the open-core suite instead.
-    #
-    # CI takes the MATCHING branch, not the submodule pin. The pin records which pro revision a core
-    # commit was verified against, but a coordinated core+pro change has to be tested with both
-    # halves together. Matching branch first, PR base branch as the fallback - the same for shared
-    # below, and the same as OGAD. A build that ships passes the pinned commit instead. A composite
-    # step cannot continue on error, so the branch is looked up first instead of trying one
-    # checkout and falling back on its failure.
-    - name: Pick the pro and shared branches
+    # CI takes the matching shared branch, with the PR base branch as the fallback. A build that
+    # ships passes the ref instead. A composite step cannot continue on error, so the branch is
+    # looked up first instead of trying one checkout and falling back on its failure.
+    - name: Pick the shared branch
       id: refs
-      if: ${{ inputs.workspace == 'true' && inputs.private-token != '' }}
+      if: ${{ inputs.workspace == 'true' && inputs.private-token != '' && inputs.shared == 'true' }}
       shell: bash
       env:
         TOKEN: ${{ inputs.private-token }}
-        PRO_REF: ${{ inputs.pro-ref }}
         SHARED_REF: ${{ inputs.shared-ref }}
         HEAD_REF: ${{ github.head_ref || github.ref_name }}
         BASE_REF: ${{ github.base_ref || 'main' }}
@@ -78,29 +64,17 @@ runs:
         pick() {
           local status=0
           git -c http.https://github.com/.extraheader= ls-remote --exit-code --heads \
-            "https://x-access-token:${TOKEN}@github.com/off-grid-ai/$1.git" "$HEAD_REF" >/dev/null || status=$?
+            "https://x-access-token:${TOKEN}@github.com/jerry090900/$1.git" "$HEAD_REF" >/dev/null || status=$?
           case "$status" in
             0) echo "$HEAD_REF" ;;
             2) echo "$BASE_REF" ;;
-            *) echo "::error::Could not read off-grid-ai/$1 (git exit $status)" >&2; return 1 ;;
+            *) echo "::error::Could not read jerry090900/$1 (git exit $status)" >&2; return 1 ;;
           esac
         }
         # Assigned first: `echo "x=$(pick)"` would hide a failed lookup behind echo's success.
-        if [ -n "$PRO_REF" ]; then pro=$PRO_REF; else pro=$(pick mobile-pro); fi
         if [ -n "$SHARED_REF" ]; then shared=$SHARED_REF; else shared=$(pick shared); fi
-        echo "pro=$pro" >> "$GITHUB_OUTPUT"
         echo "shared=$shared" >> "$GITHUB_OUTPUT"
-        echo "pro: $pro, shared: $shared"
-
-    - name: Check out pro
-      if: ${{ inputs.workspace == 'true' && inputs.private-token != '' }}
-      uses: actions/checkout@v4
-      with:
-        repository: off-grid-ai/mobile-pro
-        token: ${{ inputs.private-token }}
-        path: pro
-        ref: ${{ steps.refs.outputs.pro }}
-        persist-credentials: false
+        echo "shared: $shared"
 
     # @offgrid/sync, @offgrid/rag and the other shared packages are file: dependencies on the
     # SIBLING shared monorepo ("file:../shared/packages/sync"). Without it every gate fails on the
@@ -113,7 +87,7 @@ runs:
       if: ${{ inputs.workspace == 'true' && inputs.private-token != '' && inputs.shared == 'true' }}
       uses: actions/checkout@v4
       with:
-        repository: off-grid-ai/shared
+        repository: jerry090900/shared
         token: ${{ inputs.private-token }}
         path: _shared
         ref: ${{ steps.refs.outputs.shared }}

@@ -1,7 +1,7 @@
 /**
  * Settings > Document search lists the search (embedding) models.
  *
- * SPEC (OGAM user's view): a model already on the phone shows its size ("35 MB"); one you would
+ * SPEC (BD user's view): a model already on the phone shows its size ("35 MB"); one you would
  * still fetch says "125 MB download". Its trailing mark says what a tap does: an empty circle picks
  * a model that is here, a download mark gets one that is not. The built-in MiniLM is always here, so
  * once another model is in use it shows the circle too. While a model downloads, its own row shows the

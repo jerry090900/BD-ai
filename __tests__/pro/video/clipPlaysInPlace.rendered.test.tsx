@@ -1,7 +1,7 @@
 /**
  * A finished clip plays where it is, with a real player.
  *
- * SPEC (OGAM user's view, Ali: "the first play click should just play it in place, not necessarily move it
+ * SPEC (BD user's view, Ali: "the first play click should just play it in place, not necessarily move it
  * to full screen"; "clicking on the video in chat is just playing it and doesn't have video player
  * functionality"; "it should be all inclusive"): in a chat, Play on a clip's card plays it inside the
  * card and I stay in the chat. Over it: pause, the time, a scrubber I can drag, mute, More (what full

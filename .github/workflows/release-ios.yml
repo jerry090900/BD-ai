@@ -31,17 +31,13 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "VERSION=$VERSION" >> $GITHUB_ENV
 
-      - name: Read pinned Pro revision
-        id: pro_revision
-        run: echo "sha=$(git rev-parse HEAD:pro)" >> "$GITHUB_OUTPUT"
 
-      # Pro at the commit this core commit pins, shared main, Node and node_modules: the CI setup
-      # (.github/actions/setup-mobile). A release restores what main's CI saved and writes no cache.
+      # Node, node_modules and the shared packages: the CI setup (.github/actions/setup-mobile).
+      # A release restores what main's CI saved and writes no cache.
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
         with:
           private-token: ${{ secrets.PRO_SUBMODULE_PAT }}
-          pro-ref: ${{ steps.pro_revision.outputs.sha }}
           shared-ref: main
           save-caches: 'false'
 
@@ -133,7 +129,7 @@ jobs:
         run: |
           IPA_SIZE=$(stat -f%z "$RUNNER_TEMP/export/OffgridMobile-v${{ env.VERSION }}.ipa")
           TODAY=$(date +%Y-%m-%d)
-          DOWNLOAD_URL="https://github.com/alichherawalla/off-grid-mobile/releases/download/v${{ env.VERSION }}/OffgridMobile-v${{ env.VERSION }}.ipa"
+          DOWNLOAD_URL="https://github.com/jerry090900/BD/releases/download/v${{ env.VERSION }}/OffgridMobile-v${{ env.VERSION }}.ipa"
 
           # Update altstore-source.json using node for reliable JSON manipulation
           node -e "
@@ -177,7 +173,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          PRODUCT: Off Grid AI Mobile (iOS)
+          PRODUCT: BD Mobile (iOS)
           VERSION: ${{ env.VERSION }}
           NOTES_FILE: release-notes.md
         run: |

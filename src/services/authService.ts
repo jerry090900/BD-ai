@@ -1,7 +1,7 @@
 import * as Keychain from 'react-native-keychain';
 import logger from '../utils/logger';
 
-const SERVICE_NAME = 'ai.offgridmobile.auth';
+const SERVICE_NAME = 'com.jerry090900.bd.auth';
 const PASSPHRASE_KEY = 'passphrase_hash';
 
 class AuthService {

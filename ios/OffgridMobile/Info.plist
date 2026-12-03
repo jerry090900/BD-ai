@@ -4,7 +4,7 @@
 <dict>
 	<!-- The bundled chat model's Apple-hosted asset packs (BundledModelDownloader). -->
 	<key>BAAppGroupID</key>
-	<string>group.ai.offgridmobile</string>
+	<string>group.com.jerry090900.bd</string>
 	<key>BAHasManagedAssetPacks</key>
 	<true/>
 	<key>BAUsesAppleHosting</key>
@@ -43,7 +43,7 @@
 		<string>as</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>$(INFOPLIST_KEY_CFBundleDisplayName)</string>
+	<string>BD</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -58,10 +58,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>ai.offgridmobile.oauth</string>
+			<string>com.jerry090900.bd.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>offgrid</string>
+				<string>bd</string>
 			</array>
 		</dict>
 		<dict>
@@ -109,23 +109,23 @@
 		<string>_offgrid-sync._udp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Off Grid AI uses the camera when you take a photo to attach to a conversation or to turn into a video, and when you scan a pairing code to connect your computer.</string>
+	<string>BD uses the camera when you take a photo to attach to a conversation or to turn into a video, and when you scan a pairing code to connect your computer.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Off Grid AI uses Face ID to unlock your Vault, so only you can see the passwords saved on this phone.</string>
+	<string>BD uses Face ID to unlock your Vault, so only you can see the passwords saved on this phone.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Off Grid AI uses your local network to find Off Grid AI Desktop and other AI servers on your Wi‑Fi, and to send your requests to them.</string>
+	<string>BD uses your local network to find BD Desktop and other AI servers on your Wi‑Fi, and to send your requests to them.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Off Grid AI uses the microphone when you dictate a message, record a voice note, or talk to the assistant hands-free. Your speech is turned into text on this phone, or on your own computer when you choose its transcription model.</string>
+	<string>BD uses the microphone when you dictate a message, record a voice note, or talk to the assistant hands-free. Your speech is turned into text on this phone, or on your own computer when you choose its transcription model.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Off Grid AI saves the images and videos it makes to your photo library when you choose to save or share them.</string>
+	<string>BD saves the images and videos it makes to your photo library when you choose to save or share them.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Off Grid AI opens your photo library when you choose a photo to attach to a conversation, to animate into a video, or to keep a character looking the same in every shot. If you turn on screenshot sharing, it also watches for new screenshots to send to your paired devices.</string>
+	<string>BD opens your photo library when you choose a photo to attach to a conversation, to animate into a video, or to keep a character looking the same in every shot. If you turn on screenshot sharing, it also watches for new screenshots to send to your paired devices.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Off Grid AI reads and creates calendar events only when you ask it to in a conversation.</string>
+	<string>BD reads and creates calendar events only when you ask it to in a conversation.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Off Grid AI reads and creates calendar events only when you ask it to in a conversation.</string>
+	<string>BD reads and creates calendar events only when you ask it to in a conversation.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Off Grid AI can use this phone’s own speech recognition to turn what you say into text.</string>
+	<string>BD can use this phone’s own speech recognition to turn what you say into text.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>

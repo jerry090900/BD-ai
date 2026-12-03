@@ -3,7 +3,7 @@
 Pod::Spec.new do |s|
   s.name     = 'OffgridFonts'
   s.version  = '1.0.0'
-  s.summary  = 'Geist and Geist Mono for Off Grid AI'
+  s.summary  = 'Geist and Geist Mono for BD'
   s.homepage = 'https://github.com/vercel/geist-font'
   s.license  = { :type => 'OFL-1.1', :file => 'geist/OFL.txt' }
   s.author   = 'Vercel'

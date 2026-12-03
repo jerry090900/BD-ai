@@ -1,7 +1,7 @@
 /**
  * AboutScreen — Follow / Community links.
  *
- * Follow-on-X and Join-Slack live once, in Settings > Community (SettingsScreen.test covers them there);
+ * Community links live once, in Settings > Community (SettingsScreen.test covers them there);
  * About no longer repeats them. The real screen runs on a real stack navigator with its real animated rows; the
  * OS link handler (Linking.openURL) is the device boundary, faked to record the URL it is handed.
  */
@@ -32,12 +32,13 @@ function mount() {
 describe('AboutScreen — Follow / Community', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('carries no X or Slack rows: they live once, in Settings > Community', () => {
+  it('carries no community rows: they live once, in Settings > Community', () => {
     const { view, opened } = mount();
 
-    expect(view.queryByText('Follow @alichherawalla on X')).toBeNull();
+    expect(view.queryByText('Follow @jerry090900 on X')).toBeNull();
     expect(view.queryByTestId('about-follow-on-x')).toBeNull();
     expect(view.queryByTestId('about-join-slack')).toBeNull();
+    expect(view.queryByTestId('about-follow-x')).toBeNull();
     expect(opened).toEqual([]);
   });
 });

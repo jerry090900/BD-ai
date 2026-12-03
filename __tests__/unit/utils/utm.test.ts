@@ -2,8 +2,8 @@ import { withUtm } from '../../../src/utils/utm';
 
 describe('withUtm', () => {
   it('appends source/medium/campaign to a plain URL with ?', () => {
-    expect(withUtm('https://getoffgridai.co/desktop', 'home-promo')).toBe(
-      'https://getoffgridai.co/desktop?utm_source=off-grid-mobile-app&utm_medium=home-promo&utm_campaign=in-app',
+    expect(withUtm('https://github.com/jerry090900/BD/desktop', 'home-promo')).toBe(
+      'https://github.com/jerry090900/BD/desktop?utm_source=off-grid-mobile-app&utm_medium=home-promo&utm_campaign=in-app',
     );
   });
 

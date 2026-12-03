@@ -1,21 +1,21 @@
 # Google Play release
 
-Google Play lists Off Grid AI as `co.getoffgridai` (Wednesday Solutions developer account, app 4974843248946790419). The website, GitHub and every other store keep `ai.offgridmobile`, so their installs still update.
+Google Play lists BD as `com.jerry090900.bd` (Wednesday Solutions developer account, app 4974843248946790419). The website, GitHub and every other store keep `com.jerry090900.bd`, so their installs still update.
 
 ## How the package is chosen
 
-- `android/app/build.gradle` reads `-PoffgridApplicationId` and defaults to `ai.offgridmobile`.
-- `fastlane/Appfile` names `co.getoffgridai`. The Android bundle lanes pass it to gradle (`PLAY_BUILD`), so every AAB fastlane builds is the Play package.
-- The APK (`./gradlew assembleRelease`) keeps `ai.offgridmobile`.
-- `namespace` stays `ai.offgridmobile`, so the Java/Kotlin package is the same in both builds.
+- `android/app/build.gradle` reads `-PbdApplicationId` and defaults to `com.jerry090900.bd`.
+- `fastlane/Appfile` names `com.jerry090900.bd`. The Android bundle lanes pass it to gradle (`PLAY_BUILD`), so every AAB fastlane builds is the Play package.
+- The APK (`./gradlew assembleRelease`) keeps `com.jerry090900.bd`.
+- `namespace` stays `com.jerry090900.bd`, so the Java/Kotlin package is the same in both builds.
 
 ## Normal release
 
-`scripts/uat.sh` (or the UAT workflow) on main builds the one AAB and uploads it to the open-testing track; `promote` ships that same AAB to production. The upload uses the service account `off-grid-ai@off-grid-ai.iam.gserviceaccount.com`, which is Admin on the app. CI reads it from the `PLAY_STORE_JSON_KEY` secret; a Mac reads `PLAY_STORE_JSON_KEY_PATH` in `fastlane/.env`.
+`scripts/uat.sh` (or the UAT workflow) on main builds the one AAB and uploads it to the open-testing track; `promote` ships that same AAB to production. The upload uses the service account `jerry090900@jerry090900.iam.gserviceaccount.com`, which is Admin on the app. CI reads it from the `PLAY_STORE_JSON_KEY` secret; a Mac reads `PLAY_STORE_JSON_KEY_PATH` in `fastlane/.env`.
 
 ## What the first release (0.0.129, 2 Dec 2026) needed
 
-1. Build the AAB from main with the upload key: `./gradlew bundleRelease -PoffgridApplicationId=co.getoffgridai`, signing properties `OFFGRID_UPLOAD_*` (upload key SHA-256 `2a882a68…`).
+1. Build the AAB from main with the upload key: `./gradlew bundleRelease -PbdApplicationId=com.jerry090900.bd`, signing properties `OFFGRID_UPLOAD_*` (upload key SHA-256 `2a882a68…`).
 2. Upload through the Play API (the Console is not required). A brand-new app takes only a **draft** release, so commit the edit with the production release as `draft`.
 3. In the Console, before the release can be sent:
    - Production → Countries / regions: add the countries (178 at launch).

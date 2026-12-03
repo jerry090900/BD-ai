@@ -1,14 +1,13 @@
 /**
- * Onboarding — the one page about Off Grid AI shown on first launch, before "What do you want to do?".
+ * Onboarding — the one page about BD shown on first launch, before "What do you want to do?".
  *
- * The real screen runs on a real stack navigator with the real intro, button and app store. Opening a
- * link hands it to the OS (Linking), which is faked to record the URL. Each test reads what the person
- * sees and which screen the app moves to.
+ * The real screen runs on a real stack navigator with the real intro and button. Each test reads what
+ * the person sees and which screen the app moves to.
  */
 jest.unmock('@react-navigation/native');
 
 import React from 'react';
-import { Linking, Text } from 'react-native';
+import { Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -37,7 +36,7 @@ describe('OnboardingScreen', () => {
     useAppStore.getState().setOnboardingComplete(false);
   });
 
-  it('is one page about Off Grid AI: no pager, no dots, no Skip, just Get Started', () => {
+  it('is one page about BD: no pager, no dots, no Skip, just Get Started', () => {
     const { view } = mount();
 
     expect(view.getByTestId('onboarding-intro')).toBeTruthy();
@@ -63,19 +62,5 @@ describe('OnboardingScreen', () => {
     await waitFor(() => expect(route()).toBe('OnboardingGroups'));
     expect(view.getByText('What do you want to do?')).toBeTruthy();
     expect(useAppStore.getState().hasCompletedOnboarding).toBe(false);
-  });
-
-  it('"made with love by Wednesday" opens wednesday.is', () => {
-    const opened: string[] = [];
-    const openURL = jest.spyOn(Linking, 'openURL').mockImplementation(async url => { opened.push(url); });
-    try {
-      const { view } = mount();
-
-      fireEvent.press(view.getByText('Wednesday'));
-
-      expect(opened).toEqual(['https://wednesday.is']);
-    } finally {
-      openURL.mockRestore();
-    }
   });
 });

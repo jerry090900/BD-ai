@@ -1,5 +1,4 @@
 import React from 'react';
-import { FEATURE_NAMES } from '@offgrid/features';
 import { WEB_SEARCH_PROVIDERS } from '@offgrid/models';
 import { AppSwitch } from '../../components/AppSwitch';
 import { View, Text, StyleSheet } from 'react-native';
@@ -13,23 +12,18 @@ import { TYPOGRAPHY, SPACING } from '../../constants';
 import { cardSurface } from '../../theme/surface';
 import { offeredTools } from '../../services/tools';
 import { useAppStore } from '../../stores';
-import { useOpenProTools } from '../../hooks/useOpenProTools';
 import type { ThemeColors, ThemeShadows } from '../../theme';
 import { ScreenHeader } from '../../components/ScreenHeader';
 
 
 /**
- * Full-page tool picker (replaces the old bottom-sheet drawer). Lists the free
- * core-registry tools as toggles. Pro tools (email/calendar) and MCP servers live
- * on the dedicated Pro Tools destination, reached via the row pinned to the top of
- * the list — for everyone. Free users land on the Pro upsell, pro users go
- * straight to the Pro Tools screen (see useOpenProTools).
+ * Full-page tool picker (replaces the old bottom-sheet drawer). Lists the tools
+ * this build offers as toggles.
  */
 export const ToolsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const openProTools = useOpenProTools();
 
   const enabledTools = useAppStore(st => st.settings.enabledTools) || [];
   const updateSettings = useAppStore(st => st.updateSettings);
@@ -53,25 +47,6 @@ export const ToolsScreen: React.FC = () => {
       <ScreenHeader title="Tools" onBack={() => navigation.goBack()} backTestID="tools-back" />
 
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        {/* Pro Tools always sits on top of the listing. */}
-        <View style={styles.group}>
-        <TouchableOpacity
-          style={styles.proToolsButton}
-          onPress={openProTools}
-          activeOpacity={0.75}
-          testID="tools-pro-tools"
-        >
-          <View style={styles.proToolsIcon}>
-            <Icon name="package" size={18} color={colors.textSecondary} />
-          </View>
-          <View style={styles.toolInfo}>
-            <Text style={styles.toolName}>{FEATURE_NAMES.connectors}</Text>
-            <Text style={styles.toolDescription}>Email, calendar and MCP servers</Text>
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-        </View>
-
         {showHint && (
           <View style={[styles.hintBanner, { backgroundColor: colors.surface }]}>
             <Icon name="info" size={16} color={colors.textMuted} style={styles.hintIcon} />
@@ -175,19 +150,6 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     ...cardSurface(colors),
     overflow: 'hidden' as const,
     marginTop: SPACING.md,
-  },
-  proToolsButton: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-  },
-  proToolsIcon: {
-    width: 28,
-    height: 28,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    marginRight: 12,
   },
   toolRow: {
     flexDirection: 'row' as const,

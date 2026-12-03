@@ -131,7 +131,7 @@ try {
   // app and onto the phone's launcher, where none of its screens exist and every further press is
   // wasted - the failure then reads as "would not return to its home screen" while the app is not
   // even running.
-  await adb.session(flag('package', 'ai.offgridmobile.dev'));
+  await adb.session(flag('package', 'com.jerry090900.bd.dev'));
   await sleep(3000);
   await appium.session();
   for (let attempt = 0; attempt < 8 && !(await present('home-screen')); attempt += 1) {
@@ -139,7 +139,7 @@ try {
     await sleep(900);
     if (!(await present('home-screen')) && !(await present('chat-screen'))) {
       // Back may have left the app altogether; bring it forward and keep going.
-      await adb.session(flag('package', 'ai.offgridmobile.dev')).catch(() => undefined);
+      await adb.session(flag('package', 'com.jerry090900.bd.dev')).catch(() => undefined);
       await sleep(2000);
     }
   }

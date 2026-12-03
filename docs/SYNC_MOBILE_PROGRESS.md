@@ -1,7 +1,7 @@
-# Off Grid Mobile — Sync integration progress (for the desktop session)
+# BD — Sync integration progress (for the desktop session)
 
 Living log of the **mobile** side of `@offgrid/sync` integration so the desktop session can
-coordinate. Path: `off-grid-ai/mobile/docs/SYNC_MOBILE_PROGRESS.md`. Updated as work lands.
+coordinate. Path: `jerry090900/mobile/docs/SYNC_MOBILE_PROGRESS.md`. Updated as work lands.
 
 ## Shared contract (both apps consume the same public package → converge with no rework)
 
@@ -248,7 +248,7 @@ _offgrid-sync._udp`; Android `CHANGE_WIFI_MULTICAST_STATE`.
       enables Screenshots and grants Photos access. It copies that one new asset into app-owned
       storage before creating a stable portable record; it does not scrape photo history.
 - [x] Mobile intentionally does not scrape the global iOS Files/Downloads folder. Outbound
-      `download` records require an explicit Off Grid-owned download completion event; Desktop
+      `download` records require an explicit BD-owned download completion event; Desktop
       downloads can already arrive and be exported from Mobile.
 - [x] The adversarial rendered AppNavigator journey pairs a real loopback peer, selects a
       device-specific Ask rule through visible controls, proves rejection sends no state or bytes,
@@ -324,7 +324,7 @@ audioDurationSeconds?}`. Existing attachment IDs are timestamp-based rather than
 
 Current cross-host state: generated media and message attachments use the shared portable-file
 contract and host materializers. Desktop also owns explicit completed Desktop/Downloads watchers;
-Mobile owns new iOS screenshot events and will only add downloads when an Off Grid download owner
+Mobile owns new iOS screenshot events and will only add downloads when an BD download owner
 can emit a real completion event.
 
 ### P3 — Five-device personal mesh

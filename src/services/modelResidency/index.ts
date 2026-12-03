@@ -3,7 +3,7 @@
  *
  * Keeps resident on-device models within a RAM budget. Callers ask to make a
  * model resident; the manager evicts others per the shared residency policy in
- * @offgrid/models (the same rules Off Grid Desktop runs), unloading via each
+ * @offgrid/models (the same rules BD Desktop runs), unloading via each
  * resident's registered unload fn, before loading the new one. This file only
  * does the IO: device memory reads, the model lock, and the unloads. Load/unload
  * are injected by the caller, so this stays decoupled from the text/image/

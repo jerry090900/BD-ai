@@ -1,7 +1,7 @@
 /**
  * A new chat says where it runs.
  *
- * SPEC (OGAM user's view): with a model on this phone, the empty chat says everything is processed
+ * SPEC (BD user's view): with a model on this phone, the empty chat says everything is processed
  * on the device. With a model on a paired computer it never says that: it says the chat runs on a
  * remote server.
  *

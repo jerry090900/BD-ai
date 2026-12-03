@@ -1,7 +1,7 @@
 /**
  * Turning on video in a chat when this phone has no video model.
  *
- * SPEC (OGAM user's view): I never meet a dead end.
+ * SPEC (BD user's view): I never meet a dead end.
  *  - A paired computer that makes videos: video turns on and the clip is made there. No question.
  *  - No computer paired, and this phone can run a video model: a sheet offers "Get a video model",
  *    which opens the video models to download one.

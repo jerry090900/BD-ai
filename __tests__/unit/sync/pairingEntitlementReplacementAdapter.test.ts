@@ -26,13 +26,13 @@ describe('the local half of an eviction', () => {
   const installation = {
     installationId: 'machine-1',
     syncDeviceId: 'desktop-peer',
-    deviceName: 'Off Grid AI Desktop',
+    deviceName: 'BD Desktop',
     platform: 'macos' as const,
     lastActiveAt: 1_700_000_000_000,
     createdAt: 1_700_000_000_000,
   };
   const desktop: PairedDevice = {
-    id: 'desktop-peer', name: 'Off Grid AI Desktop', platform: 'macos', version: '1',
+    id: 'desktop-peer', name: 'BD Desktop', platform: 'macos', version: '1',
     host: '192.168.1.20', port: 7878, sharedSecret: 'secret', membershipId: 'generation-7', pairedAt: 1,
   };
 

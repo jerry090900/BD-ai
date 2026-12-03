@@ -1,6 +1,6 @@
-# OGAM screen audit — 2026-11-05
+# BD screen audit — 2026-11-05
 
-iPhone 17 Pro Max, dev app (`ai.offgridmobile.dev`), branch `feature/experience-redesign` from `origin/main`.
+iPhone 17 Pro Max, dev app (`com.jerry090900.bd.dev`), branch `feature/experience-redesign` from `origin/main`.
 Judged against `oga-ux` (product bar) and `../brand/DESIGN_PHILOSOPHY.md` (brand: calm, luminous, alive).
 Screenshots: `docs/play/r00-audit/`.
 

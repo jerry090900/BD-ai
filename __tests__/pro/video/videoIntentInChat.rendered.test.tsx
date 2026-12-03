@@ -7,7 +7,7 @@
  * image; a question about video is still answered in text.
  *
  * Real ChatScreen, router, generation service and Pro's video service. Fakes only at the boundaries:
- * the llama.rn engine and Off Grid Desktop's video gateway at fetch.
+ * the llama.rn engine and BD Desktop's video gateway at fetch.
  */
 import React from 'react';
 import { setupChatScreen } from '../../harness/chatHarness';

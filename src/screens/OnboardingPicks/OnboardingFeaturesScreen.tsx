@@ -9,7 +9,6 @@ import {
   DEFAULT_PICKS,
   onboardingGroups,
   partsFor,
-  tierOf,
   togglePartPick,
 } from '@offgrid/features';
 import { AliveScreen } from '../../components/AliveScreen';
@@ -17,9 +16,7 @@ import { Button } from '../../components/Button';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { useThemedStyles } from '../../theme';
 import { useAppStore } from '../../stores/appStore';
-import { selectHasProAccess } from '../../stores/proAccessSlice';
 import { flowResumed } from '../../services/analytics/analytics';
-import { useGetPro } from '../../hooks/useGetPro';
 import type { RootStackParamList } from '../../navigation/types';
 import { PICKS_PLATFORM } from '../../services/onboardingPicks';
 import { PART_ICONS, PickRow } from './PickRow';
@@ -41,20 +38,12 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
   const { wide } = useWideLayout();
   const picks = useAppStore(s => s.onboardingPicks) ?? DEFAULT_PICKS;
   const setPicks = useAppStore(s => s.setOnboardingPicks);
-  const getPro = useGetPro();
   useEffect(() => {
     flowResumed('onboarding', 'features_shown');
   }, []);
   const groups = onboardingGroups(PICKS_PLATFORM).filter(g =>
     picks.groups.includes(g.id),
   );
-  // With Pro already active the picks just work, so the Pro offer is only for people without it.
-  const hasPro = useAppStore(selectHasProAccess);
-  const proPicked =
-    !hasPro &&
-    partsFor(picks.groups, PICKS_PLATFORM).some(
-      p => picks.parts.includes(p.id) && tierOf(p, PICKS_PLATFORM) === 'pro',
-    );
   return (
     <AliveScreen
       style={styles.container}
@@ -81,7 +70,6 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
                     ? 'Needs a phone with lots of memory.'
                     : undefined
                 }
-                pro={tierOf(p, PICKS_PLATFORM) === 'pro'}
                 on={picks.parts.includes(p.id)}
                 onPress={() => setPicks(togglePartPick(picks, p.id))}
                 testID={`onboarding-part-${p.id}`}
@@ -89,19 +77,6 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
             ))}
           </View>
         ))}
-        {proPicked ? (
-          <View style={styles.offer} testID="onboarding-pro-offer">
-            <Text style={styles.note}>
-              Pro features start once you have Pro. Your picks are kept.
-            </Text>
-            <Button
-              title="Get Pro"
-              variant="outline"
-              onPress={() => getPro('onboarding')}
-              testID="onboarding-get-pro"
-            />
-          </View>
-        ) : null}
       </PicksBody>
       <View style={wide ? [styles.footer, styles.footerWide] : styles.footer}>
         <Button

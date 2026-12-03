@@ -1,5 +1,5 @@
 /**
- * Off Grid AI Desktop's search, at the network boundary (`fetch`).
+ * BD Desktop's search, at the network boundary (`fetch`).
  *
  * Wire shape is Desktop's own (desktop/pro/main/search-gateway.ts over the shared
  * @offgrid/rag remote-search contract): `POST /v1/search {query, limit}` answers

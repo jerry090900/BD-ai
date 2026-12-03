@@ -1,7 +1,7 @@
 /**
  * Video settings in a chat shape the next clip.
  *
- * SPEC (OGAM user's view): a chat's settings open Model settings, whose "Image & video" tab has the
+ * SPEC (BD user's view): a chat's settings open Model settings, whose "Image & video" tab has the
  * video settings, named for the video
  * model in use (the name the computer gives it, not its id). A fixed seed and what to avoid that I set there are what my next clip is
  * made with on my computer. A seed that is not a whole

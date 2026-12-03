@@ -438,12 +438,12 @@ class RemoteServerManager {
     return storeApiKeyImpl(serverId, apiKey);
   }
 
-  /** Download a catalog model on an Off Grid AI Desktop, through its gateway. */
+  /** Download a catalog model on an BD Desktop, through its gateway. */
   async startDesktopDownload(serverId: string, modelId: string, signal?: AbortSignal): Promise<void> {
     await startOffGridDesktopDownload(await this.desktopServer(serverId), modelId, signal);
   }
 
-  /** How a download on an Off Grid AI Desktop is going. */
+  /** How a download on an BD Desktop is going. */
   async readDesktopDownload(serverId: string, modelId: string, signal?: AbortSignal): Promise<OffGridDesktopDownload> {
     return readOffGridDesktopDownload(await this.desktopServer(serverId), modelId, signal);
   }
@@ -455,7 +455,7 @@ class RemoteServerManager {
 
   private async desktopServer(serverId: string): Promise<RemoteServer> {
     const server = useRemoteServerStore.getState().getServerById(serverId);
-    if (server?.modelManagement !== 'offgrid-desktop-v1') throw new Error('Connect Off Grid AI Desktop first.');
+    if (server?.modelManagement !== 'offgrid-desktop-v1') throw new Error('Connect BD Desktop first.');
     return { ...server, apiKey: (await this.getApiKey(serverId)) ?? undefined };
   }
 

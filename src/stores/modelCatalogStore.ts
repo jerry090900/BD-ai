@@ -15,7 +15,7 @@ import {
 import logger from '../utils/logger';
 
 /**
- * The remote recommended-model catalog (OGAM catalog/models.json). A new curated model ships by
+ * The remote recommended-model catalog (BD catalog/models.json). A new curated model ships by
  * editing that file, not by releasing the app. The app fetches it only when the person taps "check
  * for new models"; launch reads the copy a previous check saved, never the network. Fetch, validation and the merge rule are the shared
  * package's (@offgrid/models remote-catalog); this store is the phone's ports (fetch, AsyncStorage)

@@ -84,13 +84,13 @@ describe('what this device calls itself', () => {
 
       // Best-effort: on Android the device name needs a permission that may not be held, and a device with
       // no name at all is unpickable in a list.
-      expect((await getLocalDeviceProfile()).name).toBe('Off Grid AI Device');
+      expect((await getLocalDeviceProfile()).name).toBe('BD Device');
     });
 
     it('falls back when the OS answers with nothing', async () => {
       named('');
 
-      expect((await getLocalDeviceProfile()).name).toBe('Off Grid AI Device');
+      expect((await getLocalDeviceProfile()).name).toBe('BD Device');
     });
 
     it('advertises no address, because the transport supplies it', async () => {

@@ -46,7 +46,7 @@ and should move into the shared `searchHuggingFace` so Desktop gets it too.
 
 **Verdict: instrument-and-revisit.**
 
-OGAM#730 reverted whisper.rn to `^0.5.5` (`db25399be`) after 0.7.4 broke live transcription. The iPhone used on
+BD#730 reverted whisper.rn to `^0.5.5` (`db25399be`) after 0.7.4 broke live transcription. The iPhone used on
 2026-10-21 still had the broken 0.7.4 build. Nothing has been tested on a phone since the revert.
 
 Acceptance: an installed beta on iPhone and Android transcribes live, and a voice note lands as text.
@@ -152,7 +152,7 @@ and transcribe before and after app restart, for the user's selected language.
 **Verdict: instrument-and-revisit.**
 
 Observed during the attended desktop-to-mobile E2E: a project created on desktop and populated with
-the four Off Grid AI fixture documents reached the sync mesh, but the already-open mobile Projects
+the four BD fixture documents reached the sync mesh, but the already-open mobile Projects
 screen did not show the new project in real time. Determine whether the project row was materialized
 while the screen's query/cache failed to invalidate, or whether materialization itself was delayed.
 The acceptance case is that an open Projects screen updates without navigation, rescan, or restart.
@@ -452,7 +452,7 @@ Greptile on mobile-pro#47, where the thread is deliberately left open so the sea
 Observed 16 Aug 2026, run `iostools20260816161658`, guided six-tool journey driven from iOS.
 
 iOS finished the turn completely: thinking block, six tool calls, and a full answer
-("Off Grid AI & OGAM — Complete Overview", OGAM as a Product, Business Metrics…). macOS and
+("BD & BD — Complete Overview", BD as a Product, Business Metrics…). macOS and
 Windows both hold the same conversation and **every tool call**, read straight off each desktop:
 
 ```
@@ -782,8 +782,8 @@ a new pairing handshake.
 
 Evidence:
 
-- `adb dumpsys package ai.offgridmobile.dev` did not list Camera under runtime permissions.
-- `adb appops get ai.offgridmobile.dev CAMERA` returned `ignore`.
+- `adb dumpsys package com.jerry090900.bd.dev` did not list Camera under runtime permissions.
+- `adb appops get com.jerry090900.bd.dev CAMERA` returned `ignore`.
 - The pre-fix native manifest contract failed because Camera was absent.
 - The pre-fix rendered Personal Mesh journey recorded a second TCP dial for the repeated QR scan.
 - User screenshot: `Screenshot 2026-08-30 at 6.59.55 AM.png` showed the false connection-closed error.

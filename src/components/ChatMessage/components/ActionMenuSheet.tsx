@@ -21,7 +21,7 @@ interface ActionMenuSheetProps {
   onGenerateImage: () => void;
   onSpeak: () => void;
   onTranscribeAgain?: () => void;
-  /** A reply shared as a picture card with the Off Grid AI mark (services/shareCard). */
+  /** A reply shared as a picture card with the BD mark (services/shareCard). */
   onShareCard?: () => void;
 }
 

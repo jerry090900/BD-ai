@@ -1,7 +1,7 @@
 /**
  * OpenRouter's video models in the app's own picker.
  *
- * SPEC (OGAM user's view): I add OpenRouter with my key. Home's model sheet, under Video, lists its
+ * SPEC (BD user's view): I add OpenRouter with my key. Home's model sheet, under Video, lists its
  * video models under Remote models, beside the paired computer's. I tap one, and the clip I ask for in a chat
  * is made on OpenRouter with that model.
  *

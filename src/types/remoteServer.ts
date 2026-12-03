@@ -23,7 +23,7 @@ export type RemoteModelCategory = keyof RemoteMediaModelIds;
 export interface RemoteModelOption {
   id: string;
   name: string;
-  /** Alternate active values returned by the Off Grid Desktop gateway, such as a primary filename. */
+  /** Alternate active values returned by the BD Desktop gateway, such as a primary filename. */
   activeAliases?: string[];
 }
 
@@ -65,7 +65,7 @@ export interface RemoteServer {
   modelCatalog?: RemoteModelCatalog;
   /** A detected model-management contract. Generic OpenAI-compatible servers leave this unset. */
   modelManagement?: 'offgrid-desktop-v1';
-  /** An Off Grid AI Desktop's Sync device id: the same computer whatever address it has today. */
+  /** An BD Desktop's Sync device id: the same computer whatever address it has today. */
   computerId?: string;
 }
 
@@ -128,9 +128,9 @@ export interface ServerTestResult {
   latency?: number;
   /** Available models discovered (if connection succeeded) */
   models?: RemoteModel[];
-  /** Active media models declared by an Off Grid Desktop gateway */
+  /** Active media models declared by an BD Desktop gateway */
   mediaModels?: RemoteMediaModelIds;
-  /** Selectable models declared by an Off Grid Desktop gateway. */
+  /** Selectable models declared by an BD Desktop gateway. */
   modelCatalog?: RemoteModelCatalog;
   /** Model-management contract detected during discovery. */
   modelManagement?: 'offgrid-desktop-v1';

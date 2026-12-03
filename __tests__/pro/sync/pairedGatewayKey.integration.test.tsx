@@ -1,7 +1,7 @@
 /**
  * A computer paired through Sync lends this phone its gateway with the phone's own key.
  *
- * SPEC (OGAM user's view): pair the phone with a desktop on the Sync screen. The desktop's gateway
+ * SPEC (BD user's view): pair the phone with a desktop on the Sync screen. The desktop's gateway
  * (image, video, search) then works from the phone, even when the owner requires API keys: the
  * desktop hands its key over Sync, and nobody types it. The desktop stays one row when a scan finds
  * it at another address.

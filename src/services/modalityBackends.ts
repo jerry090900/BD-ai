@@ -9,7 +9,7 @@ import type { ModalityName, ProcessorPlace } from '../types';
 
 export type { ModalityName, ProcessorPlace };
 
-/** The shared result shape (@offgrid/models backend-policy), the same on Off Grid Desktop. */
+/** The shared result shape (@offgrid/models backend-policy), the same on BD Desktop. */
 export type { ModalityPlacement } from '@offgrid/models';
 
 export function savedPlace(modality: ModalityName): ProcessorPlace | undefined {

@@ -1,8 +1,8 @@
 /**
- * A model Off Grid AI made carries the app's mark beside its name.
+ * A model BD made carries the app's mark beside its name.
  *
- * SPEC (OGAM user's view): on Models, Video, every build from Off Grid AI's own org shows the small
- * Off Grid AI logo ("Made by Off Grid AI" to a screen reader), with no words added to the row. A build
+ * SPEC (BD user's view): on Models, Video, every build from BD's own org shows the small
+ * BD logo ("Made by BD" to a screen reader), with no words added to the row. A build
  * another uploader made does not show it.
  *
  * The real App runs. Device boundaries only: the llama.rn engine, the disk and the RAM sensor
@@ -27,7 +27,7 @@ function cardOf(current: AnalyticsApp, id: string, name: string) {
   return card;
 }
 
-it('Off Grid AI builds carry the Off Grid AI mark on Models, Video; other uploads do not', async () => {
+it('BD builds carry the BD mark on Models, Video; other uploads do not', async () => {
   app = await launchApp({ release: false });
   const { view, rtl } = app;
   await passOnboarding(app, false);
@@ -38,12 +38,12 @@ it('Off Grid AI builds carry the Off Grid AI mark on Models, Video; other upload
   rtl.fireEvent.press(view.getByTestId('video-models-tab'));
   const light = await view.findByText('Wan 2.2 (5B), Light', {}, { timeout: 10_000 });
   expect(light).toBeTruthy();
-  const marks = await view.findAllByLabelText('Made by Off Grid AI');
+  const marks = await view.findAllByLabelText('Made by BD');
   expect(marks.length).toBeGreaterThan(0);
-  const within = cardOf(app, 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4', 'Wan 2.2 (5B), Light');
+  const within = cardOf(app, 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4', 'Wan 2.2 (5B), Light');
   expect(within.getByTestId('made-by-off-grid')).toBeTruthy();
   // The row says nothing more: the mark is the only sign of who made it.
-  expect(view.queryByText('Off Grid AI')).toBeNull();
+  expect(view.queryByText('BD')).toBeNull();
   const other = cardOf(app, 'QuantStack/Wan2.2-TI2V-5B-GGUF', 'Wan 2.2 (5B), Q5_K_M');
   expect(other.queryByTestId('made-by-off-grid')).toBeNull();
 }, 60_000);

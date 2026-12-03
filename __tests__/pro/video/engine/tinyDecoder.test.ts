@@ -1,7 +1,7 @@
 /**
  * Which decoder a phone clip uses.
  *
- * SPEC (OGAM): a pack's tiny decoder, when it is on disk, decodes a clip in seconds; otherwise the full VAE
+ * SPEC (BD): a pack's tiny decoder, when it is on disk, decodes a clip in seconds; otherwise the full VAE
  * decodes. On iOS the native engine runs that tiny decoder on the CPU (on Metal it decoded Wan 2.2 Turbo
  * into colour noise), so iOS and Android both pick it the same way here.
  *

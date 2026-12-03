@@ -1,7 +1,7 @@
 /**
  * An iPhone with the free memory a real one has makes a clip without being told it is short of memory.
  *
- * SPEC (OGAM user's view): on an iPhone 17 Pro Max (12 GB, about 5.9 GB free to the app) I download
+ * SPEC (BD user's view): on an iPhone 17 Pro Max (12 GB, about 5.9 GB free to the app) I download
  * Wan 2.1, describe a clip in a chat in video mode and Send: the clip is made on the phone. I am not
  * told the phone is short of memory, because it is not: iOS memory-maps the model's weights, and the
  * clip's own footprint peaked at 1.2 GB on that phone.

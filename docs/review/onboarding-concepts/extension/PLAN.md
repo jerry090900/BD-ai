@@ -8,8 +8,8 @@ computer, and allow what your picks need.
 
 - Nothing opens on install.
 - The first open of the side panel is Settings: "Not paired" and "Pair with desktop". It never says what the
-  extension does, what you can pick, or that it needs Off Grid AI on your computer with Pro.
-- With no desktop app running: "Start Off Grid AI Desktop" and an address like 127.0.0.1:7878. There is no
+  extension does, what you can pick, or that it needs BD on your computer with Pro.
+- With no desktop app running: "Start BD Desktop" and an address like 127.0.0.1:7878. There is no
   link to get the app.
 - Site access is asked for in three separate places (`useSiteAccess`, `BrowserTasksRow`, `SettingsScreen`), at
   first use.
@@ -31,9 +31,9 @@ exist in, and an empty one is a MISSING step and a missing row on the review pag
 3. **Which ones?** The extension's parts: Chat, Ask about a photo, Images, Dictation, Fix and rewrite (Scribe),
    Passwords, Web Use, Web search and tools, Sync.
 4. **Connect to your computer.** This reuses `PairingCard` and its states, with consumer words:
-   - Found: "Off Grid AI is running on this computer." Pair with the six words.
-   - Not found: "Get Off Grid AI for your computer" (download link), and "I have it, look again".
-   - Found with no Pro: "Your picks need Off Grid AI Pro", with Get Pro, or "I have a key" (opens the desktop app).
+   - Found: "BD is running on this computer." Pair with the six words.
+   - Not found: "Get BD for your computer" (download link), and "I have it, look again".
+   - Found with no Pro: "Your picks need BD Pro", with Get Pro, or "I have a key" (opens the desktop app).
    - After pairing: any picks made on the computer that also run in the browser are added, marked "From your
      computer".
 5. **Allow what your picks need.** One list, one line per pick, each saying why (for example, "Fix and rewrite:

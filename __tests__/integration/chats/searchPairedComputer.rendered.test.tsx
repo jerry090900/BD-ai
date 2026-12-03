@@ -1,7 +1,7 @@
 /**
  * Searching chats also searches the paired computer.
  *
- * SPEC (OGAM user's view): with Off Grid AI Desktop paired, what I type in the Chats search also
+ * SPEC (BD user's view): with BD Desktop paired, what I type in the Chats search also
  * searches my computer. My phone's chats stay first; the computer's results sit under "On <its
  * name>", each with its snippet and where it came from. A chat that is on my phone opens here; a
  * chat my phone already lists is not listed twice. If the computer can't be reached, or refuses

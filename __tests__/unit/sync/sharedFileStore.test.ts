@@ -10,7 +10,7 @@ const STORAGE_KEY = 'offgrid-sync-shared-files-v1';
 /**
  * The phone's record of the files the mesh has put on it.
  *
- * Every file the user can open from Off Grid is here: this is what the Files list is drawn from, and what tells
+ * Every file the user can open from BD is here: this is what the Files list is drawn from, and what tells
  * the app where the bytes are. Two things make it interesting.
  *
  * The paths move. iOS gives an app a new container directory on some updates and restores, so a path saved last

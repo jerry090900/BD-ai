@@ -222,7 +222,7 @@ class DownloadManagerModule: RCTEventEmitter {
   /// is closed by the system. Its tasks are keyed `taskIdentifier + backgroundKeyOffset`, since each
   /// session numbers its tasks from 1.
   static var backgroundSession: URLSession?
-  static let backgroundIdentifier = "ai.offgridmobile.model-downloads"
+  static let backgroundIdentifier = "com.jerry090900.bd.model-downloads"
   static let backgroundKeyOffset = 1 << 40
   /// The handler iOS gives the app when it wakes it for background download events.
   static var backgroundEventsCompletionHandler: (() -> Void)?
@@ -244,9 +244,9 @@ class DownloadManagerModule: RCTEventEmitter {
   var taskToDownloadId: [Int: String] = [:] // URLSessionTask.taskIdentifier -> downloadId
   var nextDownloadId: Int64 = 1
   var pollingTimer: Timer?
-  let queue = DispatchQueue(label: "ai.offgridmobile.downloadmanager", attributes: .concurrent)
+  let queue = DispatchQueue(label: "com.jerry090900.bd.downloadmanager", attributes: .concurrent)
   var hasListeners = false
-  private let storageKey = "ai.offgridmobile.downloadmanager.state.v1"
+  private let storageKey = "com.jerry090900.bd.downloadmanager.state.v1"
 
   // MARK: - Backup Exclusion
 

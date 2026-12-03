@@ -13,7 +13,7 @@ import { Linking } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 // Import the SAME shared URL constants the screen uses, so the tap assertions ride on the
 // single source of truth (test-side DRY) rather than re-hardcoding the URL strings.
-import { FOLLOW_X_URL, SLACK_INVITE_URL } from '../../../src/utils/sharePrompt';
+import { FOLLOW_X_URL } from '../../../src/utils/sharePrompt';
 import { SUPPORT_EMAIL } from '../../../src/utils/supportEmail';
 
 import { SettingsScreen } from '../../../src/screens/SettingsScreen';
@@ -153,13 +153,13 @@ describe('SettingsScreen', () => {
     expect(getByText(/Version/)).toBeTruthy();
   });
 
-  it('renders the Community group with the Follow-on-X and Join-Slack items', () => {
+  it('renders the Community group with the Follow-on-X and GitHub items', () => {
     const { getByText, getByTestId, getByRole } = renderSettings();
     expect(getByRole('header', { name: 'Community' })).toBeTruthy();
-    expect(getByText('Follow @alichherawalla on X')).toBeTruthy();
+    expect(getByText('Follow @jerry090900 on X')).toBeTruthy();
     // The two affordances are present and tappable.
     expect(getByTestId('follow-on-x')).toBeTruthy();
-    expect(getByTestId('join-slack')).toBeTruthy();
+    expect(getByTestId('star-on-github')).toBeTruthy();
   });
 
   it('opens the X profile URL when Follow-on-X is tapped', () => {
@@ -168,14 +168,6 @@ describe('SettingsScreen', () => {
     fireEvent.press(getByTestId('follow-on-x'));
     // Terminal artifact of a link tap: the OS is handed the exact X profile URL (the shared constant).
     expect(openURL).toHaveBeenCalledWith(FOLLOW_X_URL);
-    openURL.mockRestore();
-  });
-
-  it('opens the Slack invite URL when Join-Slack is tapped', () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
-    const { getByTestId } = renderSettings();
-    fireEvent.press(getByTestId('join-slack'));
-    expect(openURL).toHaveBeenCalledWith(SLACK_INVITE_URL);
     openURL.mockRestore();
   });
 

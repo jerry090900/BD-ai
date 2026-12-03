@@ -10,7 +10,7 @@
  *
  * The real App with Pro decided by a real licence, paired with a Mac on the LAN by the code the Sync
  * screen shows. The Mac is the shared sync engine over the in-memory TCP boundary, running
- * @offgrid/sync's VaultSyncCoordinator over its own vault, exactly as Off Grid AI Desktop does. The
+ * @offgrid/sync's VaultSyncCoordinator over its own vault, exactly as BD Desktop does. The
  * phone runs its real phoneVault and vaultSyncService. Device boundaries only: the disk
  * (memfs-backed react-native-fs), AsyncStorage, the Keychain, SQLite and the native TCP / mDNS
  * modules.

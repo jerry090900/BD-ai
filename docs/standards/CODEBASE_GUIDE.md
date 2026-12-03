@@ -103,7 +103,7 @@ OffgridMobile is a **privacy-first, on-device AI assistant** built with React Na
 ```
 OffgridMobile/
 ├── App.tsx                              # Root component: init, auth gate, navigation
-├── app.json                             # RN app config (name: "OffgridMobile", displayName: "Off Grid")
+├── app.json                             # RN app config (name: "OffgridMobile", displayName: "BD")
 ├── package.json                         # Dependencies & scripts
 ├── tsconfig.json                        # TypeScript config
 │
@@ -922,7 +922,7 @@ A provider abstraction that allows `generationService` to route text generation 
 Singleton that owns the lifecycle of remote server configurations and their providers.
 
 - **Add/update/remove** servers, creating/destroying the corresponding `OpenAICompatibleProvider`
-- **API key storage**: keys stored via `react-native-keychain` under service name `ai.offgridmobile.servers`; never written to `AsyncStorage` or the Zustand store
+- **API key storage**: keys stored via `react-native-keychain` under service name `com.jerry090900.bd.servers`; never written to `AsyncStorage` or the Zustand store
 - **Model discovery**: calls `/v1/models` and maps results to `RemoteModel` with capability heuristics
 - **Connection testing**: `testConnectionByEndpoint()` — pings health endpoints in order (Ollama, generic OpenAI)
 - **Active model selection**: `setActiveRemoteTextModel(serverId, modelId)` loads the model on the provider and updates `remoteServerStore`
@@ -1106,7 +1106,7 @@ This section expands on every testable flow, grouped by feature area. Each flow 
 **Slides content:**
 | Slide | Title | Message |
 |-------|-------|---------|
-| 1 | Welcome to Off Grid | Run AI models directly on your device. No internet required, complete privacy. |
+| 1 | Welcome to BD | Run AI models directly on your device. No internet required, complete privacy. |
 | 2 | Your Privacy Matters | All conversations stay on your device. No data is sent to any server. |
 | 3 | Works Offline | Once you download a model, it works without internet. |
 | 4 | Choose Your Model | Smaller models are faster, larger models are smarter. We'll help you pick. |

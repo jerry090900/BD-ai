@@ -30,8 +30,8 @@ export type RootStackParamList = {
   // Former SettingsStack
   ModelSettings: undefined;
   RemoteServers: undefined;
-  /** `needsKey`: the scan found Off Grid AI Desktop, and it asks for an API key. */
-  RemoteServerEditor: { serverId?: string; needsKey?: boolean; preset?: 'boost' } | undefined;
+  /** `needsKey`: the scan found BD Desktop, and it asks for an API key. */
+  RemoteServerEditor: { serverId?: string; needsKey?: boolean } | undefined;
   DeviceInfo: undefined;
   StorageSettings: undefined;
   SearchModel: undefined;
@@ -44,8 +44,6 @@ export type RootStackParamList = {
   Gallery: { conversationId?: string } | undefined;
   GalleryImage: { imageId: string };
   GalleryVideo: { videoId: string };
-  /** unlock: open the license-key field on arrival (the checkout sheet's way back). */
-  ProDetail: { unlock?: boolean; offline?: boolean } | undefined;
   /** "What it does for you", from the info button on Home. */
   /** `ask`: a question to ask as the guide opens (a feature's "Ask more"); `at` makes each one new. */
   Guide: { ask?: string; at?: number } | undefined;
@@ -70,6 +68,5 @@ export type MainTabParamList = {
         initialSearchQuery?: string;
       }
     | undefined;
-  ProTab: undefined;
   SettingsTab: undefined;
 };

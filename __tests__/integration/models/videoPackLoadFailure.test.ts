@@ -44,7 +44,7 @@ ${notes}
 }
 
 // What a OnePlus SM8635 logged for a Wan 2.1 pack whose weight header was damaged (2026-11-03).
-const PACK = '/data/user/0/ai.offgridmobile.dev/files/video-models/off-grid-ai%2FWan2.1-T2V-1.3B-GGUF-Q4';
+const PACK = '/data/user/0/com.jerry090900.bd.dev/files/video-models/jerry090900%2FWan2.1-T2V-1.3B-GGUF-Q4';
 
 it('names the file it could not read, and says to download the model again', () => {
   expect(failedLoadMessage([

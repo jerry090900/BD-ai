@@ -79,7 +79,7 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "ai.offgridmobile"
+    namespace "com.jerry090900.bd"
     // The bundled chat model ships in the app bundle as two fast-follow AI packs (../bundled-model.gradle).
     assetPacks = [":chat_model", ":chat_mmproj"]
     // java.time on API 24. minSdk is 24, but Instant/Duration and friends only exist from API 26, so the
@@ -94,11 +94,11 @@ android {
     externalNativeBuild { cmake { path "src/main/cpp/CMakeLists.txt"; version "3.22.1" } }
     sourceSets.main.assets.srcDir("../../.video-build/hexagon-assets")
     defaultConfig {
-        // Google Play lists the app as co.getoffgridai (a new listing, 2 Dec 2026). The website, GitHub and every
-        // other store keep ai.offgridmobile so their installs still update. The Play AAB passes
-        // -PoffgridApplicationId=co.getoffgridai (fastlane android lanes, scripts/release.sh); everything else
+        // Google Play lists the app as com.jerry090900.bd (a new listing, 2 Dec 2026). The website, GitHub and every
+        // other store keep com.jerry090900.bd so their installs still update. The Play AAB passes
+        // -PbdApplicationId=com.jerry090900.bd (fastlane android lanes, scripts/release.sh); everything else
         // builds the default.
-        applicationId project.findProperty("offgridApplicationId") ?: "ai.offgridmobile"
+        applicationId project.findProperty("bdApplicationId") ?: "com.jerry090900.bd"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1796324730

@@ -1,4 +1,4 @@
-# What's new: a calmer Off Grid AI
+# What's new: a calmer BD
 
 Everything still runs on your phone. It's quicker to read now, and it looks like one app from Home to Settings.
 
@@ -61,6 +61,6 @@ Everything still runs on your phone. It's quicker to read now, and it looks like
 
 ## The look, everywhere
 
-- Cards are glass, so the moving field shows through, the way Off Grid AI looks on your computer.
+- Cards are glass, so the moving field shows through, the way BD looks on your computer.
 - The same 24-point edges on every screen and sheet.
 - The same search field, with its icon and a clear button, on every Models tab.

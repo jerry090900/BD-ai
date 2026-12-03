@@ -724,7 +724,7 @@
 				DEVELOPMENT_TEAM = 84V6KCAC49;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = OffgridMobile/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Off Grid AI Debug";
+				INFOPLIST_KEY_CFBundleDisplayName = "BD Debug";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -737,7 +737,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.dev;
 				PRODUCT_NAME = OffgridMobile;
 				SWIFT_OBJC_BRIDGING_HEADER = "OffgridMobile/OffgridMobile-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -757,7 +757,7 @@
 				CURRENT_PROJECT_VERSION = 1796324730;
 				DEVELOPMENT_TEAM = 84V6KCAC49;
 				INFOPLIST_FILE = OffgridMobile/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Off Grid AI";
+				INFOPLIST_KEY_CFBundleDisplayName = "BD";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -770,7 +770,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd;
 				PRODUCT_NAME = OffgridMobile;
 				SWIFT_OBJC_BRIDGING_HEADER = "OffgridMobile/OffgridMobile-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -791,7 +791,7 @@
 				INFOPLIST_FILE = ImproveShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.0.130;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.dev.ImproveShare;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.dev.ImproveShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -953,7 +953,7 @@
 				BUNDLE_LOADER = "$(BUILT_PRODUCTS_DIR)/OffgridMobile.app/OffgridMobile";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUNDLE_LOADER)";
@@ -967,7 +967,7 @@
 				BUNDLE_LOADER = "$(BUILT_PRODUCTS_DIR)/OffgridMobile.app/OffgridMobile";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUNDLE_LOADER)";
@@ -986,7 +986,7 @@
 				INFOPLIST_FILE = ImproveShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.0.130;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.ImproveShare;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.ImproveShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1009,7 +1009,7 @@
 				INFOPLIST_FILE = BundledModelDownloader/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.0.130;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.BundledModel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.BundledModel;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1032,7 +1032,7 @@
 				INFOPLIST_FILE = BundledModelDownloader/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.0.130;
-				PRODUCT_BUNDLE_IDENTIFIER = ai.offgridmobile.dev.BundledModel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jerry090900.bd.dev.BundledModel;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

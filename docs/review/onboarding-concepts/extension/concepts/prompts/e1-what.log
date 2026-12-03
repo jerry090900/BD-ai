@@ -1,6 +1,6 @@
 OpenAI Codex v0.169.0
 --------
-workdir: /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+workdir: /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 model: gpt-6.1-sol
 provider: openai
 approval: never
@@ -10,7 +10,7 @@ reasoning summaries: none
 session id: 01a1f289-62e5-74a1-8d67-85b750fddd50
 --------
 user
-STYLE (match the attached reference screenshots of the real Off Grid AI desktop onboarding exactly; they are the design source):
+STYLE (match the attached reference screenshots of the real BD desktop onboarding exactly; they are the design source):
 - Dark theme. Near-black background with a faint fine dot lattice and one soft, diffuse emerald glow near the top. As in the references.
 - Geist sans: titles light and large; body regular. Geist Mono for small uppercase muted labels (like "OFF GRID AI · SETUP").
 - Tiles, rows and cards are translucent dark glass with hairline borders and rounded corners, as in the references. A picked tile has an emerald hairline edge and a small emerald check dot at its top right.
@@ -21,7 +21,7 @@ STYLE (match the attached reference screenshots of the real Off Grid AI desktop 
 - Every quoted string must appear exactly as written, legible and not clipped. Add no other copy, no watermark.
 OUTPUT: use your built-in image generation. Save the image in the current directory with the file name given below. Then save the exact final prompt you used to prompts/<same name>.txt. Check the text in the image against the quoted strings; regenerate once if any string is wrong.
 File name: e1-what.png. Landscape, exactly 1536 x 1024. References: refs/desktop-groups.jpg (copy its layout closely).
-Screen: the Off Grid AI browser extension's welcome page, opened in a browser tab right after install. Step 1 of 5.
+Screen: the BD browser extension's welcome page, opened in a browser tab right after install. Step 1 of 5.
 Top left mono label "OFF GRID AI · IN YOUR BROWSER". Title "What do you want to do?". Muted line under it "Pick any. Next you choose the details."
 A grid of five tiles (three in the first row, two in the second), each with a line icon at top left, a name and a muted one-line description at the bottom:
 1 "Chat and ask" — "Questions about any page or photo" (picked)
@@ -29,7 +29,7 @@ A grid of five tiles (three in the first row, two in the second), each with a li
 3 "Write" — "Fix, rewrite and dictate in any text box" (picked)
 4 "Get work done" — "It does the clicking, with your approval"
 5 "Private and connected" — "Passwords and sync"
-Footer: left muted line "Works with Off Grid AI on your computer. Nothing goes to a cloud." Centre: 5-segment progress, segment 1 active, mono step name "WHAT YOU WANT". Right: text button "Skip, set it up" and the emerald primary button "Continue".
+Footer: left muted line "Works with BD on your computer. Nothing goes to a cloud." Centre: 5-segment progress, segment 1 active, mono step name "WHAT YOU WANT". Right: text button "Skip, set it up" and the emerald primary button "Continue".
 
 hook: UserPromptSubmit
 hook: UserPromptSubmit Completed
@@ -37,19 +37,19 @@ codex
 I will read the local instructions and check the reference path. Then I will generate the image, check its text, and save the image and final prompt.
 
 exec
-/bin/zsh -lc 'cat rules.md ../.codex/ENGINEERING_CONTRACT.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat rules.md ../.codex/ENGINEERING_CONTRACT.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 exec
-/bin/zsh -lc "pwd && rg --files -g 'rules.md' -g 'ENGINEERING_CONTRACT.md' -g 'desktop-groups.jpg' -g 'AGENTS.md' -g '"'!node_modules'"' -g '"'!generated'"' ." in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc "pwd && rg --files -g 'rules.md' -g 'ENGINEERING_CONTRACT.md' -g 'desktop-groups.jpg' -g 'AGENTS.md' -g '"'!node_modules'"' -g '"'!generated'"' ." in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  exited 1 in 0ms:
 cat: rules.md: No such file or directory
 cat: ../.codex/ENGINEERING_CONTRACT.md: No such file or directory
 
  succeeded in 0ms:
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 ./refs/desktop-groups.jpg
 
 exec
-/bin/zsh -lc 'cat /Users/user/.codex/skills/.system/imagegen/SKILL.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat /Users/user/.codex/skills/.system/imagegen/SKILL.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 ---
 name: "imagegen"
@@ -368,19 +368,19 @@ If installation is not possible in this environment, tell the user which depende
 - `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
 
 codex
-The reference file is available at `refs/desktop-groups.jpg`. I will use the image generation skill and the Off Grid UI skill to match it.
+The reference file is available at `refs/desktop-groups.jpg`. I will use the image generation skill and the BD UI skill to match it.
 
 exec
-/bin/zsh -lc 'cat /Users/user/.codex/skills/offgrid-ui/SKILL.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat /Users/user/.codex/skills/offgrid-ui/SKILL.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 exec
-/bin/zsh -lc 'cat /Users/user/wednesday/off-grid-ai/mobile/rules.md /Users/user/wednesday/off-grid-ai/.codex/ENGINEERING_CONTRACT.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat /Users/user/wednesday/jerry090900/mobile/rules.md /Users/user/wednesday/jerry090900/.codex/ENGINEERING_CONTRACT.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 ---
 name: offgrid-ui
-description: Select, design, implement, or review UI for Off Grid products using the canonical sibling brand guidance and `wednesday-solutions/component-library-animations`. Use for any UI/UX, IA, layout, navigation, interaction, loading, empty/error state, visual styling, or frontend component change. Enforce reuse or extension of a library primitive instead of inventing a standalone local component.
+description: Select, design, implement, or review UI for BD products using the canonical sibling brand guidance and `wednesday-solutions/component-library-animations`. Use for any UI/UX, IA, layout, navigation, interaction, loading, empty/error state, visual styling, or frontend component change. Enforce reuse or extension of a library primitive instead of inventing a standalone local component.
 ---
 
-# Off Grid UI
+# BD UI
 
 Build each UI change from the shared visual system. Treat brand guidance and the component library
 as source code dependencies, not inspiration.
@@ -411,7 +411,7 @@ Do not silently replace them with remembered conventions.
 3. Shortlist the best two to four candidates. Score them against:
    - functional fit and complete state coverage;
    - quiet, dense, brutalist/terminal composition;
-   - Menlo typography, Off Grid tokens, and emerald-only accent;
+   - Menlo typography, BD tokens, and emerald-only accent;
    - accessibility and reduced motion;
    - Next.js/client-boundary and bundle cost;
    - maintainability and removal of the superseded local primitive.
@@ -460,16 +460,16 @@ End with evidence: brand constraints applied, library commit, candidates conside
 primitive, extension seam if any, local component removed, gates run, and live verification state.
 
  succeeded in 0ms:
-# Off Grid Mobile
+# BD
 
 Follow [the workspace engineering contract](../.codex/ENGINEERING_CONTRACT.md). It takes priority over these repo notes. Keep each change in the smallest existing owner.
 
 - Paid feature code belongs in the private `pro/` submodule. Core uses the existing registration seams. Commit Pro changes in its own repo.
-- For UI work, follow `../brand/DESIGN_PHILOSOPHY.md` (the one design philosophy for every Off Grid surface; its Mobile profile owns mobile mechanics) and use `@offgrid/design` tokens. For customer-facing copy, read `docs/brand_tone_voice.md`.
+- For UI work, follow `../brand/DESIGN_PHILOSOPHY.md` (the one design philosophy for every BD surface; its Mobile profile owns mobile mechanics) and use `@offgrid/design` tokens. For customer-facing copy, read `docs/brand_tone_voice.md`.
 - Keep capture opt-in with a visible recording indicator. Do not publish private device data.
 - During device checks, do not enter credentials or passcodes. Open private content only when the changed journey requires it.
 - Verify the changed journey on the affected device. For a change that affects both platforms, check iOS and Android before claiming both work.
-- Debug builds use `ai.offgridmobile.dev`. Read the in-app Debug Logs or the dev-only `offgrid-debug.log` in the app container when diagnosing device behavior.
+- Debug builds use `com.jerry090900.bd.dev`. Read the in-app Debug Logs or the dev-only `offgrid-debug.log` in the app container when diagnosing device behavior.
 - If asked to push, use a branch and PR; do not push directly to `main`.
 
 <!-- BEGIN GENERATED: shared/CLAUDE.md#debugging-source-of-truth -->
@@ -493,7 +493,7 @@ Read the observed behavior and the owning code. Use logs or a live reproduction 
 - Report which focused verification was completed and any verification that remains.
 
 exec
-/bin/zsh -lc 'ls -la && ls -la refs prompts' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'ls -la && ls -la refs prompts' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 total 0
 drwxr-xr-x   4 user  staff  128 Nov 19 12:09 .
@@ -539,20 +539,20 @@ drwxr-xr-x  4 user  staff     128 Nov 19 12:09 ..
 -rw-r--r--  1 user  staff   12981 Nov 19 12:09 extension-settings.jpg
 
 exec
-/bin/zsh -lc 'cat /Users/user/wednesday/off-grid-ai/mobile/AGENTS.md /Users/user/wednesday/off-grid-ai/brand/DESIGN_PHILOSOPHY.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat /Users/user/wednesday/jerry090900/mobile/AGENTS.md /Users/user/wednesday/jerry090900/brand/DESIGN_PHILOSOPHY.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 # Mobile instructions
 
 Read [rules.md](./rules.md) and [the workspace engineering contract](../.codex/ENGINEERING_CONTRACT.md).
-# Off Grid — Design Philosophy (shared source of truth)
+# BD — Design Philosophy (shared source of truth)
 
-This is the **canonical, cross-platform design philosophy** for Off Grid. Every surface — Off
-Grid Desktop, Off Grid Mobile, the Console, the website, and every landing page — inherits from
+This is the **canonical, cross-platform design philosophy** for BD. Every surface — Off
+Grid Desktop, BD, the Console, the website, and every landing page — inherits from
 here. When a platform doc and this doc disagree on a shared principle, this doc wins; platform
 docs own only the platform-specific mechanics (component libraries, token accessors, layout
 density) and link back here.
 
-Read this before designing or reviewing any Off Grid surface. It pairs with the copy guides in
+Read this before designing or reviewing any BD surface. It pairs with the copy guides in
 this folder (`README.md`, `brand_tone_voice.md`) — the look and the words carry the same
 disposition: give the user something clean and honest, show the mechanism, never decorate to
 impress.
@@ -744,7 +744,7 @@ weight, and tone. Metadata must remain quiet.
 
 ## Component ownership
 
-Use `@offgrid/design` for tokens and `@offgrid/ui` (`off-grid-ai/ui-library`) for reusable visual
+Use `@offgrid/design` for tokens and `@offgrid/ui` (`jerry090900/ui-library`) for reusable visual
 and interaction primitives, including the alive layer (`AliveProvider`, `LivingField`, `alive.css`).
 Its `docs/direction/DESIGN_PHILOSOPHY.md` carries the same direction in more detail. Search the existing product components before adding anything.
 Extend a shared primitive when the concept is the same; do not fork a local visual copy.
@@ -757,21 +757,21 @@ Console, website, and landing pages inherit the shared principles directly.
 capabilities and the user's content speak, not the interface.
 
 exec
-/bin/zsh -lc 'git -C /Users/user/wednesday/component-library-animations rev-parse HEAD && git -C /Users/user/wednesday/component-library-animations remote get-url origin' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'git -C /Users/user/wednesday/component-library-animations rev-parse HEAD && git -C /Users/user/wednesday/component-library-animations remote get-url origin' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 dc9c6c512dd477d1585040f4457c3661e2915417
 git@github.com:wednesday-solutions/component-library-animations.git
 
 exec
-/bin/zsh -lc 'node scripts/inventory-ui-sources.mjs --product /Users/user/wednesday/off-grid-ai/mobile --summary' in /Users/user/.codex/skills/offgrid-ui
+/bin/zsh -lc 'node scripts/inventory-ui-sources.mjs --product /Users/user/wednesday/jerry090900/mobile --summary' in /Users/user/.codex/skills/offgrid-ui
  succeeded in 112ms:
 {
   "product": {
-    "path": "/Users/user/wednesday/off-grid-ai/mobile",
+    "path": "/Users/user/wednesday/jerry090900/mobile",
     "commit": "f0e1d398bd948abbefdcbf29b0054e89c316fe37"
   },
   "brand": {
-    "path": "/Users/user/wednesday/off-grid-ai/brand",
+    "path": "/Users/user/wednesday/jerry090900/brand",
     "docs": [
       "DESIGN_PHILOSOPHY.md",
       "README.md",
@@ -825,7 +825,7 @@ The reference uses a wide grid, thin glass borders, a faint dot pattern, and a f
 
 apply patch
 patch: completed
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 diff --git a/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt b/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..e5eb210c91d7db0158a916eeac6593197f63162a
@@ -833,9 +833,9 @@ index 0000000000000000000000000000000000000000..e5eb210c91d7db0158a916eeac659319
 +++ b/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 @@ -0,0 +1,43 @@
 +Use case: ui-mockup
-+Asset type: flat, high-fidelity screenshot of the Off Grid AI browser extension welcome page, immediately after installation, step 1 of 5.
++Asset type: flat, high-fidelity screenshot of the BD browser extension welcome page, immediately after installation, step 1 of 5.
 +Generate one landscape PNG at exactly 1536 x 1024 pixels.
-+Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real Off Grid AI desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
++Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real BD desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
 +
 +Style: near-black #0A0A0A canvas, subtle fine regular dot lattice across the page, one soft diffuse emerald light near the upper centre-right. Preserve the reference's quiet, understated translucent dark glass tiles, hairline borders, slight top highlights, generous wide composition, and rounded corners. Geist sans for all reading text: large light title, regular names and body. Geist Mono for small muted uppercase labels with restrained tracking. Everything is neutral grey except emerald #34D399 for selected edges, selected check dots, the single primary button and first progress segment. Thin Phosphor-style line icons. No bold oversized icons, no coloured badges. No PRO labels are needed. No illustration, 3D, device frame, browser chrome, watermark, or extra copy.
 +
@@ -868,7 +868,7 @@ index 0000000000000000000000000000000000000000..e5eb210c91d7db0158a916eeac659319
 +"Passwords and sync"
 +
 +Footer: full width thin dark bottom bar with a neutral hairline top divider at about y=950. Left aligned muted sentence, sufficiently small to fit fully on one line without colliding with the centre progress:
-+"Works with Off Grid AI on your computer. Nothing goes to a cloud."
++"Works with BD on your computer. Nothing goes to a cloud."
 +Centre: exactly five short horizontal progress segments, only segment 1 emerald, remaining four neutral dark grey. Tiny muted uppercase mono label directly beneath:
 +"WHAT YOU WANT"
 +Right: quiet text button followed by one rounded emerald primary button with dark text:
@@ -877,20 +877,20 @@ index 0000000000000000000000000000000000000000..e5eb210c91d7db0158a916eeac659319
 +No Back button. No additional screen numbers, names, headings, captions, promotional text or other copy. Render every exact string cleanly and without clipping.
 
 exec
-/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-62e5-74a1-8d67-85b750fddd50/exec-db3e1fe6-02ec-4f95-9905-5126c8537a5c.png e1-what.png && sips -g pixelWidth -g pixelHeight e1-what.png' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-62e5-74a1-8d67-85b750fddd50/exec-db3e1fe6-02ec-4f95-9905-5126c8537a5c.png e1-what.png && sips -g pixelWidth -g pixelHeight e1-what.png' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 18ms:
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png
   pixelWidth: 1536
   pixelHeight: 1024
 
 exec
-/bin/zsh -lc 'command -v swift && command -v tesseract' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'command -v swift && command -v tesseract' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 /usr/bin/swift
 /opt/homebrew/bin/tesseract
 
 exec
-/bin/zsh -lc 'tesseract e1-what.png stdout 2>/dev/null' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'tesseract e1-what.png stdout 2>/dev/null' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 343ms:
 @ OFF GRIDAI - IN YOUR BROWSER
 
@@ -906,7 +906,7 @@ Questions about any page or photo
 Get work done
 It does the clicking, with your approval
 
-Works with Off Grid Al on your computer. Nothing goes to a cloud.
+Works with BD Al on your computer. Nothing goes to a cloud.
 
 &
 
@@ -933,9 +933,9 @@ from pathlib import Path
 p = Path('prompts/e1-what.txt')
 print('Prompt saved:', p.resolve())
 print('Prompt bytes:', p.stat().st_size)
-PY" in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+PY" in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
-Prompt saved: /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
+Prompt saved: /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 Prompt bytes: 3879
 
 codex
@@ -943,7 +943,7 @@ The image is 1536 × 1024 pixels. The header appears to be missing the space bet
 
 apply patch
 patch: completed
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 diff --git a/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt b/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..de65fd6a4c8a64690f46041bb9d288ff97059e4a
@@ -951,9 +951,9 @@ index 0000000000000000000000000000000000000000..de65fd6a4c8a64690f46041bb9d288ff
 +++ b/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt
 @@ -0,0 +1,45 @@
 +Use case: ui-mockup
-+Asset type: flat, high-fidelity screenshot of the Off Grid AI browser extension welcome page, immediately after installation, step 1 of 5.
++Asset type: flat, high-fidelity screenshot of the BD browser extension welcome page, immediately after installation, step 1 of 5.
 +Generate one landscape PNG at exactly 1536 x 1024 pixels.
-+Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real Off Grid AI desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
++Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real BD desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
 +
 +Style: near-black #0A0A0A canvas, subtle fine regular dot lattice across the page, one soft diffuse emerald light near the upper centre-right. Preserve the reference's quiet, understated translucent dark glass tiles, hairline borders, slight top highlights, generous wide composition, and rounded corners. Geist sans for all reading text: large light title, regular names and body. Geist Mono for small muted uppercase labels with restrained tracking. Everything is neutral grey except emerald #34D399 for selected edges, selected check dots, the single primary button and first progress segment. Thin Phosphor-style line icons. No bold oversized icons, no coloured badges. No PRO labels are needed. No illustration, 3D, device frame, browser chrome, watermark, or extra copy.
 +
@@ -986,7 +986,7 @@ index 0000000000000000000000000000000000000000..de65fd6a4c8a64690f46041bb9d288ff
 +"Passwords and sync"
 +
 +Footer: full width thin dark bottom bar with a neutral hairline top divider at about y=950. Left aligned muted sentence, sufficiently small to fit fully on one line without colliding with the centre progress:
-+"Works with Off Grid AI on your computer. Nothing goes to a cloud."
++"Works with BD on your computer. Nothing goes to a cloud."
 +Centre: exactly five short horizontal progress segments, only segment 1 emerald, remaining four neutral dark grey. Tiny muted uppercase mono label directly beneath:
 +"WHAT YOU WANT"
 +Right: quiet text button followed by one rounded emerald primary button with dark text:
@@ -997,9 +997,9 @@ index 0000000000000000000000000000000000000000..de65fd6a4c8a64690f46041bb9d288ff
 +Correction pass: Input image 1 is the generated screen to correct. Input image 2 is the original style reference. Keep the generated screen's composition, all five tiles, all other text, colours, selection states and footer unchanged. Correct the top left label only: it must read exactly "OFF GRID AI · IN YOUR BROWSER". There MUST be a clear ordinary word space between GRID and AI, and the separator MUST be the centred dot character · (U+00B7), not a hyphen. It is three separate words OFF [space] GRID [space] AI. Set this exact line in clean, correctly spaced Geist Mono. Verify that both buttons remain fully visible with the exact texts "Skip, set it up" and "Continue". Retain the exact 1536 x 1024 pixel canvas.
 
 exec
-/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-62e5-74a1-8d67-85b750fddd50/exec-5877e4b1-5a2a-4741-940b-e536a2279f43.png e1-what.png && sips -g pixelWidth -g pixelHeight e1-what.png && tesseract e1-what.png stdout --psm 11 2>/dev/null' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-62e5-74a1-8d67-85b750fddd50/exec-5877e4b1-5a2a-4741-940b-e536a2279f43.png e1-what.png && sips -g pixelWidth -g pixelHeight e1-what.png && tesseract e1-what.png stdout --psm 11 2>/dev/null' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 326ms:
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png
   pixelWidth: 1536
   pixelHeight: 1024
 e OFF GRID AI
@@ -1046,19 +1046,19 @@ Passwords and sync
 
 _—
 
-Works with Off Grid Al on your computer. Nothing goes to a cloud
+Works with BD Al on your computer. Nothing goes to a cloud
 
 WHAT YOU WANT
 
 Skip, set it up
 
 exec
-/bin/zsh -lc 'cat prompts/e1-what.txt' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cat prompts/e1-what.txt' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 5ms:
 Use case: ui-mockup
-Asset type: flat, high-fidelity screenshot of the Off Grid AI browser extension welcome page, immediately after installation, step 1 of 5.
+Asset type: flat, high-fidelity screenshot of the BD browser extension welcome page, immediately after installation, step 1 of 5.
 Generate one landscape PNG at exactly 1536 x 1024 pixels.
-Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real Off Grid AI desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
+Input image 1 is the visual design and layout reference: desktop-groups.jpg. Match its real BD desktop onboarding style closely. Replace its screen content with only the exact content specified below. This is a new screen, not a photograph of a screen.
 
 Style: near-black #0A0A0A canvas, subtle fine regular dot lattice across the page, one soft diffuse emerald light near the upper centre-right. Preserve the reference's quiet, understated translucent dark glass tiles, hairline borders, slight top highlights, generous wide composition, and rounded corners. Geist sans for all reading text: large light title, regular names and body. Geist Mono for small muted uppercase labels with restrained tracking. Everything is neutral grey except emerald #34D399 for selected edges, selected check dots, the single primary button and first progress segment. Thin Phosphor-style line icons. No bold oversized icons, no coloured badges. No PRO labels are needed. No illustration, 3D, device frame, browser chrome, watermark, or extra copy.
 
@@ -1091,7 +1091,7 @@ Tile 5, second row centre, unselected:
 "Passwords and sync"
 
 Footer: full width thin dark bottom bar with a neutral hairline top divider at about y=950. Left aligned muted sentence, sufficiently small to fit fully on one line without colliding with the centre progress:
-"Works with Off Grid AI on your computer. Nothing goes to a cloud."
+"Works with BD on your computer. Nothing goes to a cloud."
 Centre: exactly five short horizontal progress segments, only segment 1 emerald, remaining four neutral dark grey. Tiny muted uppercase mono label directly beneath:
 "WHAT YOU WANT"
 Right: quiet text button followed by one rounded emerald primary button with dark text:
@@ -1102,11 +1102,11 @@ No Back button. No additional screen numbers, names, headings, captions, promoti
 Correction pass: Input image 1 is the generated screen to correct. Input image 2 is the original style reference. Keep the generated screen's composition, all five tiles, all other text, colours, selection states and footer unchanged. Correct the top left label only: it must read exactly "OFF GRID AI · IN YOUR BROWSER". There MUST be a clear ordinary word space between GRID and AI, and the separator MUST be the centred dot character · (U+00B7), not a hyphen. It is three separate words OFF [space] GRID [space] AI. Set this exact line in clean, correctly spaced Geist Mono. Verify that both buttons remain fully visible with the exact texts "Skip, set it up" and "Continue". Retain the exact 1536 x 1024 pixel canvas.
 
 codex
-Saved [e1-what.png](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png) and the [final prompt](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt).
+Saved [e1-what.png](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png) and the [final prompt](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt).
 
 Used built-in image generation. Regenerated once to correct the header spacing. Checked all text and confirmed 1536 × 1024 dimensions.
 tokens used
 33,039
-Saved [e1-what.png](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png) and the [final prompt](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt).
+Saved [e1-what.png](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e1-what.png) and the [final prompt](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e1-what.txt).
 
 Used built-in image generation. Regenerated once to correct the header spacing. Checked all text and confirmed 1536 × 1024 dimensions.

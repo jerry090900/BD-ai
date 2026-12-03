@@ -12,10 +12,7 @@ import { SPACING, TYPOGRAPHY } from '../constants';
 import { AnimatedListItem } from '../components/AnimatedListItem';
 import { useFocusTrigger } from '../hooks/useFocusTrigger';
 import { GITHUB_URL } from '../utils/sharePrompt';
-import { withUtm } from '../utils/utm';
 import { appVersion } from '../utils/appVersion';
-
-const WEDNESDAY_MOBILE_URL = withUtm('https://wednesday.is', 'about');
 
 export const AboutScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -31,7 +28,7 @@ export const AboutScreen: React.FC = () => {
         {/* App identity */}
         <View style={styles.heroSection}>
           <Image source={require('../assets/logo.png')} style={staticStyles.appIcon} />
-          <Text style={styles.appName}>Off Grid AI</Text>
+          <Text style={styles.appName}>BD</Text>
           <Text style={styles.version}>Version {appVersion()}</Text>
           <Text style={styles.description}>
             Local AI that runs entirely on your phone. Your chats and files never leave your device.
@@ -44,7 +41,7 @@ export const AboutScreen: React.FC = () => {
             index={0}
             staggerMs={40}
             trigger={focusTrigger}
-            style={styles.navItem}
+            style={[styles.navItem, styles.navItemLast]}
             onPress={() => Linking.openURL(GITHUB_URL)}
           >
             <View style={styles.navItemIcon}>
@@ -56,28 +53,9 @@ export const AboutScreen: React.FC = () => {
             </View>
             <Icon name="external-link" size={14} color={colors.textMuted} />
           </AnimatedListItem>
-        {/* X and Slack live once, in Settings > Community (one home per thing; hand test 84). */}
-        {/* Built by Wednesday row */}
-          <AnimatedListItem
-            index={1}
-            staggerMs={40}
-            trigger={focusTrigger}
-            style={[styles.navItem, styles.navItemLast]}
-            onPress={() => Linking.openURL(WEDNESDAY_MOBILE_URL)}
-          >
-            <View style={styles.navItemIcon}>
-              <Image source={require('../assets/wednesday_logo.png')} style={[styles.wednesdayLogo, { tintColor: colors.textSecondary }]} />
-            </View>
-            <View style={styles.navItemContent}>
-              <Text style={styles.navItemTitle}>Built by Wednesday</Text>
-              <Text style={styles.navItemDesc}>We build mobile apps for enterprise teams</Text>
-            </View>
-            <Icon name="external-link" size={14} color={colors.textMuted} />
-          </AnimatedListItem>
         </View>
       </ScrollView>
 
-      {/* No footer credit here: the Built by Wednesday row above is its one home (hand test 86). */}
     </AliveScreen>
   );
 };
@@ -153,5 +131,4 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   navItemContent: { flex: 1 },
   navItemTitle: { ...TYPOGRAPHY.body, color: colors.text },
   navItemDesc: { ...TYPOGRAPHY.bodySmall, color: colors.textMuted, marginTop: 2 },
-  wednesdayLogo: { width: 24, height: 24, resizeMode: 'contain' as const },
 });

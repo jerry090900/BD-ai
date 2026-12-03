@@ -1,7 +1,7 @@
 /**
  * A chat through a gateway saved with a /v1 address reaches the chat route and streams (2164a727).
  *
- * SPEC (OGAM user's view): I add my gateway as `http://192.168.1.20:1234/v1`, pick its model and
+ * SPEC (BD user's view): I add my gateway as `http://192.168.1.20:1234/v1`, pick its model and
  * chat. My message reaches the server's chat route and the reply streams into the chat, then the
  * chat is idle again (no Stop button). If I press Stop before the request has gone out, nothing is
  * sent and the chat goes back to idle.

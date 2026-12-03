@@ -209,7 +209,7 @@ function defaultModelIds(catalog: RemoteModelCatalog): RemoteMediaModelIds {
 }
 
 /**
- * The Off Grid AI Desktop gateway tags every /v1/models entry with a modality
+ * The BD Desktop gateway tags every /v1/models entry with a modality
  * `kind` (chat | vision | image | speech | transcription). Only chat/vision are
  * text models that belong in the chat model picker — image, speech (TTS) and
  * transcription (STT) models must not be listed as text. Servers that don't send

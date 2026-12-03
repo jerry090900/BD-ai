@@ -1,7 +1,7 @@
 /**
  * Make it real, tapped while the storyboard's stills are still being drawn, makes the film.
  *
- * SPEC (OGAM user's view): on my iPhone I describe a clip, then Make it a story. The storyboard starts
+ * SPEC (BD user's view): on my iPhone I describe a clip, then Make it a story. The storyboard starts
  * drawing a still for each shot with my image model. I tap Make it real at once. The film waits for the
  * stills, then is made on the phone; it never fails with "Video generation is already running."
  * (iPhone 17 Pro Max, 2026-10-28: it did, because stills and clips share the phone's one sd.cpp engine.)

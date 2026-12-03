@@ -107,13 +107,13 @@ export const NetworkSection: React.FC<{
       {!isCheckingNetwork && !hasServers && (
         <>
           <Text style={styles.emptyText}>
-            No Off Grid AI Desktop, Ollama, or LM Studio server found. Scan again or add one.
+            No BD Desktop, Ollama, or LM Studio server found. Scan again or add one.
           </Text>
           <TouchableOpacity
             onPress={() => Linking.openURL(withUtm(OFF_GRID_DESKTOP_URL, 'model-download')).catch(() => {})}
             testID="onboarding-get-desktop"
           >
-            <Text style={[styles.getDesktopLink, { color: colors.primary }]}>Get Off Grid AI Desktop</Text>
+            <Text style={[styles.getDesktopLink, { color: colors.primary }]}>Get BD Desktop</Text>
           </TouchableOpacity>
         </>
       )}

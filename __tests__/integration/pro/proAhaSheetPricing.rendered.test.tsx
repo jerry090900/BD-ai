@@ -1,8 +1,8 @@
 /**
  * The Pro offer that appears in chat names the plans, not a price.
  *
- * SPEC (OGAM user's view): after a free user has had enough real conversations to know the
- * product (their 10th completed reply), chat offers Off Grid AI Pro once. That offer names the
+ * SPEC (BD user's view): after a free user has had enough real conversations to know the
+ * product (their 10th completed reply), chat offers BD Pro once. That offer names the
  * two plans - once for life, or monthly - and no dollar price (the checkout sheet shows the live
  * one) and no yearly plan ("/yr", "year"). Before the 10th reply, no offer is on screen.
  *

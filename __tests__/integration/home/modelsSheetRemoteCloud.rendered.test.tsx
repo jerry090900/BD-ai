@@ -1,7 +1,7 @@
 /**
  * DEVICE 2026-07-14 (IMG report) — the Models manager sheet's TEXT row showed a remote model
- * (Qwen3.5-2B on the Off Grid AI Gateway) with NO remote marker: indistinguishable from a local
- * model. SPEC (OGAM user's view): a remote selection carries the cloud marker hugging the right
+ * (Qwen3.5-2B on the BD Gateway) with NO remote marker: indistinguishable from a local
+ * model. SPEC (BD user's view): a remote selection carries the cloud marker hugging the right
  * of the model name (matching the chat header's remote indicator), so a remote model is never
  * mistaken for local. A LOCAL/absent selection shows no cloud (falsified both ways).
  *
@@ -44,7 +44,7 @@ describe('Models manager sheet — remote TEXT selection carries the cloud marke
   const connectServerViaUI = async (env: ReturnType<typeof setup>) => {
     const { React, rtl, RemoteServerEditorScreen } = env;
     const srv = rtl.render(React.createElement(RemoteServerEditorScreen));
-    rtl.fireEvent.changeText(await rtl.waitFor(() => srv.getByPlaceholderText('Off Grid AI Desktop')), 'My LM Studio');
+    rtl.fireEvent.changeText(await rtl.waitFor(() => srv.getByPlaceholderText('BD Desktop')), 'My LM Studio');
     rtl.fireEvent.changeText(srv.getByPlaceholderText('http://192.168.1.50:7878'), 'http://localhost:1234');
     rtl.fireEvent.press(srv.getByTestId('test-connection'));
     await rtl.waitFor(() => { expect(srv.queryByText(/Connected \(/)).not.toBeNull(); }, { timeout: 4000 });

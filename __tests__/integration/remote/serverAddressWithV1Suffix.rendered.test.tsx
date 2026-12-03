@@ -1,7 +1,7 @@
 /**
  * A server address typed with a trailing /v1 checks and lists its models like the bare address (16479c4d).
  *
- * SPEC (OGAM user's view): I add my LM Studio and type its address the way its own UI shows it,
+ * SPEC (BD user's view): I add my LM Studio and type its address the way its own UI shows it,
  * `http://192.168.1.20:1234/v1`. The check says Connected with its model, the saved server reads
  * Connected, and the model picker lists the model with what it can do (Tool calling) - exactly as
  * when I type `http://192.168.1.20:1234`.

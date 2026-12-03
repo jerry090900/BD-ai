@@ -54,7 +54,7 @@ describe('opening a file that arrived from another device', () => {
     expect(nav.routes).toEqual([
       { name: 'Gallery', params: { conversationId: 'chat-7' } },
     ]);
-    // Handled in-app: handing an image to the OS viewer would drop the user out of Off Grid entirely.
+    // Handled in-app: handing an image to the OS viewer would drop the user out of BD entirely.
     expect(view).not.toHaveBeenCalled();
   });
 

@@ -5,7 +5,7 @@
 import * as Keychain from 'react-native-keychain';
 import { webSearchKeyName, type WebSearchProviderId } from '@offgrid/models';
 
-const KEYCHAIN_SERVICE = 'ai.offgridmobile.websearch';
+const KEYCHAIN_SERVICE = 'com.jerry090900.bd.websearch';
 
 const serviceFor = (provider: WebSearchProviderId) => `${KEYCHAIN_SERVICE}.${provider}`;
 

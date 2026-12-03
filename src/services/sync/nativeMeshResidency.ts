@@ -1,7 +1,7 @@
 import { NativeModules } from 'react-native';
 
 /**
- * Keeping the Personal Mesh reachable while Off Grid is not in the foreground.
+ * Keeping the Personal Mesh reachable while BD is not in the foreground.
  *
  * Discovery, the TCP listener and in-flight transfers all die when the OS suspends the app, which
  * makes a "Connected" row a lie the moment the phone goes in a pocket. Android can hold a

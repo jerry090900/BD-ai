@@ -1,7 +1,7 @@
 /**
  * A film whose clip was made before an iOS update or reinstall still joins.
  *
- * SPEC (OGAM user's view): on my iPhone I make a clip and Make it a story. The app is updated (iOS gives
+ * SPEC (BD user's view): on my iPhone I make a clip and Make it a story. The app is updated (iOS gives
  * it a new container; my clip moves with it). I open the film's storyboard and Make it real: the film is
  * joined and plays. It never fails with "A clip has no video." (iPhone 17 Pro Max, 2026-10-28: it did,
  * because the clip's saved path still named the old container.)

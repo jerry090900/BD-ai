@@ -1,7 +1,7 @@
 # Device test findings — Android from-device wire-capture run (2026-07-11)
 
 Device: OPPO CPH2707, **Snapdragon 8s Gen 3 (SM8635)**, qnnVariant `min`, hasNPU `true`, Android 16,
-**11.8GB total / ~4.8GB available** at launch. Build: `ai.offgridmobile.dev` (debug, all `[WIRE-*]` loggers).
+**11.8GB total / ~4.8GB available** at launch. Build: `com.jerry090900.bd.dev` (debug, all `[WIRE-*]` loggers).
 
 Evidence lives in `docs/wire-captures/` (timestamped `wire-*.log` + `debug-*.log` snapshots).
 User's verbatim commentary in `DEVICE_SESSION_COMMENTARY.md` (gitignored).

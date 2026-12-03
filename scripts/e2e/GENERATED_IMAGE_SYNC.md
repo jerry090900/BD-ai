@@ -18,7 +18,7 @@ It verifies:
 - All devices are already paired and connected on the mesh.
 - Android is visible to `adb`.
 - WebDriverAgent is available at `WDA_URL` for the iPhone.
-- Off Grid Desktop runs with CDP on local port 9222 for macOS.
+- BD Desktop runs with CDP on local port 9222 for macOS.
 - The Windows CDP tunnel uses local port 9224.
 - Android has an image model downloaded. The test selects it through forced image mode.
 
@@ -50,7 +50,7 @@ and error.
 
 ```sh
 adb devices -l
-adb -s 505b53a0 shell pidof ai.offgridmobile.dev
+adb -s 505b53a0 shell pidof com.jerry090900.bd.dev
 ```
 
 ### 2. Start WebDriverAgent on the correct iPhone
@@ -86,7 +86,7 @@ curl -fsS "$WDA_URL/status"
 
 The result must say `ready: true`. If `xcodebuild` exits before WDA serves, keep the phone unlocked,
 accept its trust prompt, and run the explicit `xcodebuild test-without-building` command once to see
-the device error. Do not navigate in Off Grid while repairing WDA.
+the device error. Do not navigate in BD while repairing WDA.
 
 ### 3. Start both Desktop apps with CDP
 

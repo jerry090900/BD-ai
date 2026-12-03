@@ -102,7 +102,7 @@ Pro-gating, and storage management.
 
 - System / call-audio capture (OS-restricted on iOS and Android).
 - Speaker diarization (who-said-what).
-- Cross-device sync of recordings (would route through Off Grid Sync later).
+- Cross-device sync of recordings (would route through Device Sync later).
 
 ## Reuse map (build on, do not fork)
 

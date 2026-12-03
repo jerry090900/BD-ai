@@ -35,7 +35,7 @@ if (!['on', 'off'].includes(enhancement)) {
 const freshChat = flag('fresh-chat', 'true') === 'true';
 const serial = flag('android', '505b53a0');
 const appiumUrl = flag('appium', process.env.APPIUM_URL ?? 'http://127.0.0.1:4723');
-const packageName = flag('package', 'ai.offgridmobile.dev');
+const packageName = flag('package', 'com.jerry090900.bd.dev');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const adb = new AdbClient(serial);

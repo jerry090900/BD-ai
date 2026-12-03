@@ -1,7 +1,7 @@
 /**
  * Searching Hugging Face for an sd.cpp checkpoint offers only weights the phone can load.
  *
- * SPEC (OGAM user's view): a result can be downloaded and then used. A pack is read from the top of
+ * SPEC (BD user's view): a result can be downloaded and then used. A pack is read from the top of
  * its folder, so a checkpoint inside a sub-folder of a repository is not offered (it would download
  * in full and then not be found). A root-level checkpoint is offered with its plain file URL.
  *

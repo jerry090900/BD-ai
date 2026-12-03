@@ -147,7 +147,7 @@ interface ScreenshotEvent {
 
 const desktopDevice: DeviceInfo = {
   id: 'desktop-ambient-peer',
-  name: 'Off Grid AI Desktop',
+  name: 'BD Desktop',
   platform: 'macos',
   version: '1',
   host: '127.0.0.1',

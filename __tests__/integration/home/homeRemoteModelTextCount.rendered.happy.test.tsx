@@ -7,7 +7,7 @@
  * remote model. Confirm the chat works despite the 0." Also B18: a remote model can be active with no local
  * models present.
  *
- * PRODUCT-CORRECT OUTCOME (OGAM user's view): with a remote text model active and ZERO local text models,
+ * PRODUCT-CORRECT OUTCOME (BD user's view): with a remote text model active and ZERO local text models,
  * the Home "Text" summary must show BOTH truths at once so it is not a misleading desync —
  *   (a) the count numeral is the LITERAL local count (0), not the remote model (it is a LOCAL-download count);
  *   (b) the "Text" type still reads ACTIVE (a text model IS represented / usable — the remote one), i.e. it is
@@ -68,7 +68,7 @@ describe('T097 (rendered) — Home Text count with a remote model active is not 
   const connectServerViaUI = async (env: ReturnType<typeof setup>) => {
     const { React, rtl, RemoteServerEditorScreen } = env;
     const srv = rtl.render(React.createElement(RemoteServerEditorScreen));
-    rtl.fireEvent.changeText(await rtl.waitFor(() => srv.getByPlaceholderText('Off Grid AI Desktop')), 'My LM Studio');
+    rtl.fireEvent.changeText(await rtl.waitFor(() => srv.getByPlaceholderText('BD Desktop')), 'My LM Studio');
     rtl.fireEvent.changeText(srv.getByPlaceholderText('http://192.168.1.50:7878'), 'http://localhost:1234');
     rtl.fireEvent.press(srv.getByTestId('test-connection'));
     await rtl.waitFor(() => { expect(srv.queryByText(/Connected \(/)).not.toBeNull(); }, { timeout: 4000 });

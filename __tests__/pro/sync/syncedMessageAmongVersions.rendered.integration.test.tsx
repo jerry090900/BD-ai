@@ -6,7 +6,7 @@
  * second version of an answer landed with no parent - an orphan that showed on every branch, or on
  * none.
  *
- * SPEC (OGAM user's view): I retried an answer on my phone, so it has two versions and I am reading
+ * SPEC (BD user's view): I retried an answer on my phone, so it has two versions and I am reading
  * the second. I carry on from my Desktop. On the phone, the Desktop's turn shows after the version it
  * followed, once. Stepping back to the first version shows the first branch without the Desktop turn;
  * stepping forward brings both back.

@@ -322,7 +322,7 @@ it('M15: the Pro purchase action opens the checkout sheet page', async () => {
   const undoReach = websiteReach(true);
   try {
     app.rtl.fireEvent.press(app.view.getByTestId('settings-tab'));
-    app.rtl.fireEvent.press(await app.view.findByLabelText(/^Off Grid AI Pro\. /));
+    app.rtl.fireEvent.press(await app.view.findByLabelText(/^BD Pro\. /));
     app.rtl.fireEvent.press(await app.view.findByRole('button', { name: 'Get Pro' }));
     await app.rtl.waitFor(() => expect(browserAddress).toMatch(/^https:\/\/getoffgridai\.co\/pro\/app\/\?theme=(dark|light)&utm_source=off-grid-mobile-app/));
   } finally {

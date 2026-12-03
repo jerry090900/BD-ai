@@ -63,7 +63,7 @@ describe('remote server reconnect', () => {
         {
           endpoint: endpointB,
           type: 'gateway',
-          name: 'Off Grid AI Gateway (192.168.1.20)',
+          name: 'BD Gateway (192.168.1.20)',
         },
       ],
     });

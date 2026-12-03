@@ -10,7 +10,7 @@ import { AdbClient } from '../android/adb-client.mjs';
 import { flag, specFor } from './mesh-config.mjs';
 import { connectSurface } from './sync-surface.mjs';
 
-const PACKAGE = flag('package', 'ai.offgridmobile.dev');
+const PACKAGE = flag('package', 'com.jerry090900.bd.dev');
 const ANDROID_NAME = flag('android-name', 'OnePlus Nord 5 (Debug)');
 const adb = new AdbClient(flag('android', '505b53a0'));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

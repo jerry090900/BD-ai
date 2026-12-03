@@ -71,8 +71,6 @@ interface ChatInputProps {
   onToolsPress?: () => void;
   enabledToolCount?: number;
   supportsToolCalling?: boolean;
-  mcpToolCount?: number;
-  onMcpPress?: () => void;
   supportsThinking?: boolean;
   onRepairVision?: () => void;
   /** Whether the active text model is a remote (server) model. Remote models
@@ -200,8 +198,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   enabledToolCount = 0,
   supportsToolCalling = false,
   supportsThinking = false,
-  mcpToolCount = 0,
-  onMcpPress,
   onRepairVision,
   isRemote = false,
   showSettingsDot = false,
@@ -473,7 +469,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setAlertState(
       showAlert(
         'Videos are made on your computer',
-        'Find your computer running Off Grid AI Desktop, and videos are made there.',
+        'Find your computer running BD Desktop, and videos are made there.',
         onFindComputer
           ? [
               { text: 'Not now' },
@@ -587,26 +583,19 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   const assistantGate =
-    assistantAvailability === 'no-pro'
+    assistantAvailability === 'no-pro' || assistantAvailability === 'unavailable'
       ? {
-          title: 'Assistant requires Pro',
-          body: 'Assistant uses Web Use and Computer Use on a connected Desktop.',
-          action: 'View Pro',
-          onPress: onAssistantUpgrade,
+          title: 'Assistant unavailable',
+          body: 'Assistant needs a connected Desktop with Web Use or Computer Use allowed.',
+          action: 'OK',
+          onPress: undefined,
         }
-      : assistantAvailability === 'unavailable'
-        ? {
-            title: 'Desktop tasks unavailable',
-            body: 'This Desktop is connected, but Web Use and Computer Use are not available. Allow remote tasks on the Desktop and try again.',
-            action: 'OK',
-            onPress: undefined,
-          }
-        : {
-            title: 'Connect a Desktop',
-            body: 'Set up Sync and connect Off Grid AI Desktop to use Web Use and Computer Use.',
-            action: 'Set up Sync',
-            onPress: onAssistantSetupSync,
-          };
+      : {
+          title: 'Connect a Desktop',
+          body: 'Set up Sync and connect BD Desktop to use Web Use and Computer Use.',
+          action: 'Set up Sync',
+          onPress: onAssistantSetupSync,
+        };
 
   // Each picker reports its own failure to the user; a rejection here is only logged.
   const settle = (picking: Promise<unknown>) => {
@@ -680,8 +669,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         onVideoModeToggle={handleVideoModeToggle}
         onThinkingToggle={handleThinkingToggle}
         onToolsPress={onToolsPress}
-        onMcpPress={onMcpPress}
-        mcpToolCount={mcpToolCount}
         attachChoices={attachChoices}
         onAttachPress={handleAttachPress}
         attachPicker={attachPicker}
@@ -909,8 +896,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         enabledToolCount={enabledToolCount}
         onToolsPress={onToolsPress}
         onToolsUnsupported={() => setBlocked(modelReadiness({ need: 'tools', ready: false, canChoose: !!onChooseModel }))}
-        mcpToolCount={mcpToolCount}
-        onMcpPress={onMcpPress}
       />
       <CustomAlert
         visible={alertState.visible}

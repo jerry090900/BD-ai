@@ -1,12 +1,12 @@
 # Fastlane Appfile — app identifiers
 # Docs: https://docs.fastlane.tools/advanced/#appfile
 
-# Google Play package name. Play lists the app as co.getoffgridai; the Fastfile builds the Play AAB with this
-# id (android/app/build.gradle offgridApplicationId). APKs for the website and other stores keep ai.offgridmobile.
-package_name("co.getoffgridai")
+# Google Play package name. Play lists the app as com.jerry090900.bd; the Fastfile builds the Play AAB with this
+# id (android/app/build.gradle bdApplicationId). APKs for the website and other stores keep com.jerry090900.bd.
+package_name("com.jerry090900.bd")
 
 # iOS bundle identifier (from ios project PRODUCT_BUNDLE_IDENTIFIER).
-app_identifier("ai.offgridmobile")
+app_identifier("com.jerry090900.bd")
 
 # Apple ID and team are read from environment so no personal data is committed.
 # Set these in CI secrets / a local .env (see fastlane/.env.example):

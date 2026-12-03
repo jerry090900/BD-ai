@@ -3,7 +3,7 @@
  * server list the onboarding screen actually shows.
  *
  * Device symptom (user, on device): on the onboarding "Set Up Your AI" screen the user taps
- * "Scan Network"; a sheet says servers were NOT found; they dismiss it; and THEN the Off Grid AI
+ * "Scan Network"; a sheet says servers were NOT found; they dismiss it; and THEN the BD
  * Gateway (192.168.1.50) appears in the list. The "not found" alert is WRONG — the server is present
  * (or gets discovered a moment later).
  *
@@ -15,7 +15,7 @@
  * EMPTY set WITHOUT actually checking — so the alert fires even though the auto-check is about to (and
  * does) render the reachable server. That is the alert-vs-list race the user saw.
  *
- * Product-correct outcome (OGAM user's view): the user must NEVER see "not found" while a server is —
+ * Product-correct outcome (BD user's view): the user must NEVER see "not found" while a server is —
  * or is about to be — listed. The alert only fires on a genuinely empty network. When a server is
  * present (persisted / auto-discovered / just scanned), no alert; its row shows.
  *
@@ -135,7 +135,7 @@ describe('Scan Network — alert matches the rendered list (device state-mismatc
 
     // Terminal artifact: the discovered gateway row is present (its name renders)...
     await waitFor(() => {
-      expect(ui.queryByText(/Off Grid AI Gateway/)).not.toBeNull();
+      expect(ui.queryByText(/BD Gateway/)).not.toBeNull();
     }, { timeout: 5000 });
     // ...and the "not found" alert is NOT shown. The alert and the list AGREE.
     expect(ui.queryByText('No Servers Found')).toBeNull();

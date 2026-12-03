@@ -1,6 +1,6 @@
-# OGAM play ledger
+# BD play ledger
 
-Branch `feature/experience-redesign` (mobile and shared, from main). iPhone 17 Pro Max, dev app. Goal: a new user learns Off Grid AI alone and loves it.
+Branch `feature/experience-redesign` (mobile and shared, from main). iPhone 17 Pro Max, dev app. Goal: a new user learns BD alone and loves it.
 Milestones: **M1** P0s · **M2** chat surface · **M3** Geist type, list primitive, copy · **M4** home, fresh-install first run, alive layer.
 Each round: expected / found / root cause / change / commit / screenshots.
 
@@ -180,7 +180,7 @@ Pass: 2, 3, 4, 6, 9, 10. Partial: 1 (light gone while held), 7 (Sync row 3 lines
 - **Mac:** the one design philosophy is `brand/DESIGN_PHILOSOPHY.md` (approved); everything points there and the other copies go. Mobile's old design docs removed and pointers fixed (`a9d1678e3`); skills oga-ux and hygiene point at brand; desktop and ui-library copies sent to the desktop session (its branch from main). Brand's Mobile profile applied: h2 screen title, 8 px buttons and chips, 24 px screen padding.
 - **Supervisor now tests by hand** (drives the phone via WDA as a new user) and judges every screenshot against brand, oga-ux, oga-cpto and the checklist. The loop's prompt is updated to say so.
 - **Fixed from hand test 1:** a new chat searched an empty knowledge base and answered "no passages" (`c956c9911`: knowledge search only when the chat or project has a document; the quick-settings count follows the same rule). Confirmed answered in hand test 2.
-- **Home:** "Off Grid AI", the promise "Nothing you type leaves this phone." on its own line (/mac-voice), the not-tried showcase (each a tap; hidden once all are tried), chips (`5bed503e0`, `338859012`).
+- **Home:** "BD", the promise "Nothing you type leaves this phone." on its own line (/mac-voice), the not-tried showcase (each a tap; hidden once all are tried), chips (`5bed503e0`, `338859012`).
 - **Chat:** the living field, desktop's floating composer with an emerald focus glow, Geist input (`9d40f35e7`). Tools-sent list only with generation details on (`f8d2dddcc`).
 - **Chats:** one line per chat under Today / Yesterday / This week / Older, with its time and a quiet icon for image or video chats; each day one hairline surface (`464b7233e`). Preview line dropped: waiting on Mac.
 
@@ -209,7 +209,7 @@ Did not work on the phone: "In use" (the Text list uses the compact card, which 
 3. Storage: never call an in-use projector orphaned; a loading state, not 0 B; plain copy. Then Pro's licence section.
 
 ## Hand test 6 and the phone (19:41)
-- The retry attached WDA without a bundleId and drove an older Off Grid app on the phone (six were installed), so its findings ("Work done", no field, slab New Chat) were from that app, not the dev build. It sent one [test] chat there and pressed Cancel on a memory sheet; nothing deleted. Mac asked to remove the others: only Off Grid AI Debug (ai.offgridmobile.dev) and WDA remain. The loop's supervisor is now pinned to ai.offgridmobile.dev and waits out the start.
+- The retry attached WDA without a bundleId and drove an older BD app on the phone (six were installed), so its findings ("Work done", no field, slab New Chat) were from that app, not the dev build. It sent one [test] chat there and pressed Cancel on a memory sheet; nothing deleted. Mac asked to remove the others: only BD Debug (com.jerry090900.bd.dev) and WDA remain. The loop's supervisor is now pinned to com.jerry090900.bd.dev and waits out the start.
 - Slow start: the debug build waits 2 s for Metro, then about 10 s to load its bundle; the rest looks like Sync catching up at boot (Recent showed Oct 29 chats and 1150 for about 70 s). Not proven; needs one start with Sync paused (Mac's setting).
 - Fixed since: Pro licence on the card surface (`30b5ba557`); voice bubble plain titles, email tool "Writing the email", nine stale tests (`2555affba`).
 
@@ -476,13 +476,13 @@ Milestone shots: docs/play/r12-milestone/{settings,downloads,chat}-after.png.
 ## Supervisor 10:40 (hand test 46, build at 2b9acb8ee) — first-run walk
 
 Chats header compact again, failed row tighter, Models and Settings pass. Top 3:
-1. First reply to "What can you do here?" claims Tongyi Lab and a browser; nothing about Off Grid AI. The built-in prompt should say what the app is and does.
+1. First reply to "What can you do here?" claims Tongyi Lab and a browser; nothing about BD. The built-in prompt should say what the app is and does.
 2. Downloads failed/paused rows: Retry and Delete still on their own line; put them on the title line.
 3. Tab switches take 2 s+ (1269 chats); Chats Select/New 38 pt. Also: attach hides while typing (intended?), Sync row uses "-" not "·", "Multilingual MiniLM L12" is jargon.
 
 ## Supervisor 11:20 (hand test 47, build at 6229eb69b)
 
-"I am Off Grid AI, running privately on this phone" (pass); Built-in prompt row, Downloads actions on the title line, Chats search, Sync "·" pass. Top 3:
+"I am BD, running privately on this phone" (pass); Built-in prompt row, Downloads actions on the title line, Chats search, Sync "·" pass. Top 3:
 1. The first answer lists GitHub, web search and URL fetch: the 5 tools on by default. Mac's call (asked).
 2. The project sheet opens ~6 s after the tap (1270 chats); a late sheet caught the next tap. Title "Select Project" → sentence case.
 3. Paused 0-byte download: drop the bar row and the duplicate "Paused"; search clear shows ~3 s late; Downloads a11y says "2 in progress" with no visible badge.

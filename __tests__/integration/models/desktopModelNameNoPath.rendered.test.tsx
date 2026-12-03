@@ -1,5 +1,5 @@
 /**
- * A model that Off Grid AI Desktop serves from a file it found on disk is shown on the phone by a
+ * A model that BD Desktop serves from a file it found on disk is shown on the phone by a
  * readable name, never by that file's path.
  *
  * Product-correct outcome (the person's view): Desktop has a model it picked up from a folder on the
@@ -29,7 +29,7 @@ const MODEL_ID = 'external:5b1f0c3e9a7d4e2b8c6f1a0d3e5b7c9f2a4d6e8b0c1f3a5d7e9b2
 const CLEAN_NAME = 'Qwen3.5-9B-Q4_K_M';
 const RENDER_WAIT = { timeout: 8000 };
 
-/** Off Grid AI Desktop's gateway: one external model, installed and active for text. */
+/** BD Desktop's gateway: one external model, installed and active for text. */
 function installDesktopGateway(): () => void {
   const originalFetch = globalThis.fetch;
   let activeText: string | null = MODEL_ID;

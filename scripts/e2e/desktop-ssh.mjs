@@ -1,5 +1,5 @@
 /**
- * The third device: Off Grid AI Desktop, driven over SSH.
+ * The third device: BD Desktop, driven over SSH.
  *
  * A mesh test needs all three participants in ONE process, but the Mac is not this Mac - the phones hang off this
  * machine's USB while the desktop under test is another box on the LAN. So this speaks to it over ssh and reads
@@ -25,7 +25,7 @@ const run = promisify(execFile);
 const HOST = process.env.E2E_DESKTOP_HOST ?? '192.168.1.64';
 const USER = process.env.E2E_DESKTOP_USER ?? 'admin';
 const PASSWORD = process.env.E2E_DESKTOP_PASSWORD ?? '1234';
-const APP_PROCESS = process.env.E2E_DESKTOP_APP ?? 'Off Grid AI Desktop';
+const APP_PROCESS = process.env.E2E_DESKTOP_APP ?? 'BD Desktop';
 
 export class DesktopSshClient {
   platform = 'macos';

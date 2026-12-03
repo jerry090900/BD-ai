@@ -1,4 +1,4 @@
-# Off Grid Mobile — QA Test Plan
+# BD — QA Test Plan
 
 > Every flow in the app. Written so a manual QA tester can follow step-by-step.
 

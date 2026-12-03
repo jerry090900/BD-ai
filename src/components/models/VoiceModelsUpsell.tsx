@@ -1,29 +1,16 @@
 import React from 'react';
-import { View, Text, Linking } from 'react-native';
-import { TouchableOpacity } from '../Touchable';
+import { View, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { Button } from '../Button';
 import { useTheme, useThemedStyles } from '../../theme';
 import type { ThemeColors } from '../../theme';
-import {
-  TYPOGRAPHY,
-  SPACING,
-  OFF_GRID_DESKTOP_BENEFIT,
-  OFF_GRID_DESKTOP_URL,
-} from '../../constants';
-import { withUtm } from '../../utils/utm';
+import { TYPOGRAPHY, SPACING } from '../../constants';
 
 interface VoiceModelsUpsellProps {
-  /** Navigates to the Pro detail screen. */
-  onGetPro: () => void;
+  onGetPro?: () => void;
 }
 
-/**
- * Shown in the Voice tab when no voice engine is registered (free / non-pro
- * builds). The pro feature fills the modelsScreen.voiceTab slot; when it's
- * absent the tab still renders so users can see what Pro adds.
- */
-export const VoiceModelsUpsell: React.FC<VoiceModelsUpsellProps> = ({ onGetPro }) => {
+/** Shown in the Voice tab when this build has no voice engine. */
+export const VoiceModelsUpsell: React.FC<VoiceModelsUpsellProps> = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -34,20 +21,9 @@ export const VoiceModelsUpsell: React.FC<VoiceModelsUpsellProps> = ({ onGetPro }
       </View>
       <Text style={styles.title}>Voice models</Text>
       <Text style={styles.body}>
-        Off Grid AI Pro adds on-device text-to-speech. The voice model runs in your
-        phone's RAM, so what you hear is generated on the device and never sent
-        anywhere. Download a voice and the assistant can speak its replies.
+        Voice is not included in this build. Text-to-speech stays on the device
+        when a voice engine is present.
       </Text>
-      <Button title="Get Pro" variant="hero" size="medium" onPress={onGetPro} style={styles.button} />
-      <TouchableOpacity
-        style={styles.desktopLink}
-        onPress={() => Linking.openURL(withUtm(OFF_GRID_DESKTOP_URL, 'voice-upsell')).catch(() => {})}
-        accessibilityRole="link"
-        accessibilityLabel="Get Off Grid AI Desktop"
-      >
-        <Icon name="monitor" size={14} color={colors.textMuted} />
-        <Text style={styles.desktopLinkText}>{OFF_GRID_DESKTOP_BENEFIT}</Text>
-      </TouchableOpacity>
     </View>
   );
 };
@@ -77,13 +53,4 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 22,
       marginBottom: SPACING.xl,
     },
-    button: { minWidth: 160 },
-    desktopLink: {
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
-      gap: SPACING.xs,
-      marginTop: SPACING.lg,
-      paddingVertical: SPACING.xs,
-    },
-    desktopLinkText: { ...TYPOGRAPHY.bodySmall, color: colors.textMuted },
   });

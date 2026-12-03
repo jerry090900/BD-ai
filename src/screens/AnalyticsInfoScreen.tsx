@@ -29,7 +29,7 @@ const WE_NEVER_SHARE = [
   'Web addresses or server addresses.',
   'What you search for.',
   'Names of models you imported yourself.',
-  'Your email, license key, account or device ID.',
+  'Your email, account or device ID.',
 ];
 
 const ListBlock: React.FC<{
@@ -66,7 +66,7 @@ export const AnalyticsInfoScreen: React.FC = () => {
       <ScreenHeader title="What we share" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
-          Off by default. If you turn on Anonymous stats or Crash reports, Off Grid AI sends counts of
+          Off by default. If you turn on Anonymous stats or Crash reports, BD sends counts of
           what was used and error reports that help us fix what breaks. We never see your prompts, replies or
           files. Turn it off any time in Settings.
         </Text>

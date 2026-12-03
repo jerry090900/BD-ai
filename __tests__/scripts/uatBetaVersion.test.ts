@@ -1,6 +1,6 @@
 /**
  * Which version the next beta targets (scripts/uat.sh next_beta_target), against a real git repository
- * with the tags OGAM had on 2026-11-10: 0.0.122 promoted, 0.0.123 only ever a beta.
+ * with the tags BD had on 2026-11-10: 0.0.122 promoted, 0.0.123 only ever a beta.
  *
  * Ali, 2026-11-10: a second cut of an unreleased 0.0.123 should be "0.0.123-beta.2", not 0.0.124-beta.1.
  */

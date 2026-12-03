@@ -9,7 +9,6 @@ import {
   DEFAULT_PICKS,
   onboardingGroups,
   partsFor,
-  tierOf,
   toggleGroupPick,
 } from '@offgrid/features';
 import { AliveScreen } from '../../components/AliveScreen';
@@ -28,14 +27,6 @@ import { pickedTopics } from '../../services/onboardingPicks';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'OnboardingGroups'>;
-};
-
-/** A group reads as Pro when everything in it on the phone is Pro. */
-const groupIsPro = (id: string): boolean => {
-  const parts = partsFor([id], PICKS_PLATFORM);
-  return (
-    parts.length > 0 && parts.every(p => tierOf(p, PICKS_PLATFORM) === 'pro')
-  );
 };
 
 export const OnboardingGroupsScreen: React.FC<Props> = ({ navigation }) => {
@@ -60,7 +51,7 @@ export const OnboardingGroupsScreen: React.FC<Props> = ({ navigation }) => {
         }
         pictureIds={pickedTopics(picks)}
       >
-        <Text style={styles.eyebrow}>Off Grid AI · Setup</Text>
+        <Text style={styles.eyebrow}>BD · Setup</Text>
         <Text style={styles.title}>What do you want to do?</Text>
         <Text style={styles.description}>
           Pick any. Next you choose the details.
@@ -71,7 +62,6 @@ export const OnboardingGroupsScreen: React.FC<Props> = ({ navigation }) => {
             icon={GROUP_ICONS[g.id] ?? 'circle'}
             title={g.name}
             line={g.does}
-            pro={groupIsPro(g.id)}
             on={picks.groups.includes(g.id)}
             onPress={() =>
               setPicks(toggleGroupPick(picks, g.id, PICKS_PLATFORM))

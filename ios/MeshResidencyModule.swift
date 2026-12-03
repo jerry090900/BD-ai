@@ -6,7 +6,7 @@ import UIKit
 ///
 /// iOS grants no indefinite background execution to an app like this. `beginBackgroundTask` buys a
 /// short finite window to finish work in flight; after that the process is suspended and the mesh
-/// goes unreachable until the user foregrounds Off Grid again.
+/// goes unreachable until the user foregrounds BD again.
 ///
 /// So this module deliberately reports `survivesBackground: false`. Claiming otherwise would put a
 /// "Connected" row on the peer's screen for a device that cannot answer. The capability is data the
@@ -17,7 +17,7 @@ class MeshResidencyModule: NSObject {
   private static let backgroundGraceSeconds: Double = 30
 
   private var taskId: UIBackgroundTaskIdentifier = .invalid
-  private let queue = DispatchQueue(label: "ai.offgridmobile.mesh-residency")
+  private let queue = DispatchQueue(label: "com.jerry090900.bd.mesh-residency")
 
   @objc
   static func requiresMainQueueSetup() -> Bool {

@@ -5,7 +5,7 @@
  * had been removed, while the same images - sent to the Mac and back under the same id - sat in
  * shared_files. The Gallery drew a blank tile over bytes that were still on the device.
  *
- * SPEC (OGAM user's view): if this phone holds the picture, the Gallery shows it. A record whose
+ * SPEC (BD user's view): if this phone holds the picture, the Gallery shows it. A record whose
  * original file is missing, once the synced copy is on the phone, shows the picture from that copy.
  *
  * Journey: the phone's disk holds a Gallery record whose generated_images file is gone (restored as
@@ -113,7 +113,7 @@ jest.mock('react-native-fs', () => {
 
 const desktopDevice: DeviceInfo = {
   id: 'desktop-gallery-peer',
-  name: 'Off Grid AI Desktop',
+  name: 'BD Desktop',
   platform: 'macos',
   version: '1',
   host: '127.0.0.1',

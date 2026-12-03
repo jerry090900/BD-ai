@@ -17,7 +17,7 @@ final class BlobChannelUploader {
   }
 
   private final class LiveUploads {
-    private let queue = DispatchQueue(label: "ai.offgridmobile.blob-uploads")
+    private let queue = DispatchQueue(label: "com.jerry090900.bd.blob-uploads")
     private var connections: [String: NWConnection] = [:]
 
     func hold(_ requestId: String, _ connection: NWConnection) {
@@ -65,7 +65,7 @@ final class BlobChannelUploader {
       host: NWEndpoint.Host(host),
       port: NWEndpoint.Port(integerLiteral: UInt16(port)),
       using: .tcp)
-    let queue = DispatchQueue(label: "ai.offgridmobile.blob-upload")
+    let queue = DispatchQueue(label: "com.jerry090900.bd.blob-upload")
     let ready = DispatchSemaphore(value: 0)
     var problem: Error?
     connection.stateUpdateHandler = { state in
@@ -124,7 +124,7 @@ final class BlobChannelUploader {
 
   private static func failure(_ message: String) -> NSError {
     NSError(
-      domain: "ai.offgridmobile.blob", code: 2,
+      domain: "com.jerry090900.bd.blob", code: 2,
       userInfo: [NSLocalizedDescriptionKey: message])
   }
 
@@ -174,7 +174,7 @@ final class BlobChannelUploader {
     )
     guard answer.hasPrefix("HTTP/1.1 200") else {
       throw NSError(
-        domain: "ai.offgridmobile.blob", code: 1,
+        domain: "com.jerry090900.bd.blob", code: 1,
         userInfo: [NSLocalizedDescriptionKey: "the endpoint answered \(answer.prefix(32))"])
     }
   }

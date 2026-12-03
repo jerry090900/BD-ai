@@ -1,22 +1,22 @@
-# Off Grid -- Brand Voice & Tone
+# BD -- Brand Voice & Tone
 
 ---
 
 ## In One Sentence
 
-Off Grid sounds like someone who built this because they genuinely believe you deserve better -- handing you something for free, no strings, no data harvested, no angle. Here, take this. You're better off with it.
+BD sounds like someone who built this because they genuinely believe you deserve better -- handing you something for free, no strings, no data harvested, no angle. Here, take this. You're better off with it.
 
 ---
 
 ## The Core Disposition
 
-Off Grid isn't a product trying to win a market. It's a thing built for the right reasons, handed over to people who deserve it.
+BD isn't a product trying to win a market. It's a thing built for the right reasons, handed over to people who deserve it.
 
 The voice carries that. It doesn't sell. It gives. It doesn't ask you to trust it -- it shows you the mechanism and lets you verify. It doesn't talk about privacy as a feature -- it talks about it as something that was taken from you that you can have back.
 
 Think: a friend who spent a year building something in their spare time because they were fed up with the alternative, and now they're just happy to share it. No pitch. No upsell. "Here, this is for you. It does what it says. Go use it."
 
-That's the energy in every word Off Grid writes.
+That's the energy in every word BD writes.
 
 ---
 
@@ -24,7 +24,7 @@ That's the energy in every word Off Grid writes.
 
 ### 1. Generous, not transactional
 
-Off Grid asks nothing from you. No account. No API key. Your chats and files never leave your device; anonymous usage data and crash reports are sent only if you turn them on. The voice reflects this -- it gives without expecting anything back. It doesn't ask you to share, subscribe, follow, or review. It just hands you the thing.
+BD asks nothing from you. No account. No API key. Your chats and files never leave your device; anonymous usage data and crash reports are sent only if you turn them on. The voice reflects this -- it gives without expecting anything back. It doesn't ask you to share, subscribe, follow, or review. It just hands you the thing.
 
 This means copy never implies a trade. No "get access to," no "unlock," no implied paywall. The frame is always: here's what you have.
 
@@ -52,12 +52,12 @@ Specificity is how you earn trust without asking for it.
 
 You've been using AI that logs everything. Your prompts. The time. Your account. Stored indefinitely, used to train models, subject to law enforcement requests. That data is yours and it's been taken.
 
-Off Grid gives it back. The voice names this plainly, without drama. Not "we value your privacy" -- that's what every company that sells your data says. Instead: here's what actually happens when you use this, mechanically, in plain language. You can verify it yourself.
+BD gives it back. The voice names this plainly, without drama. Not "we value your privacy" -- that's what every company that sells your data says. Instead: here's what actually happens when you use this, mechanically, in plain language. You can verify it yourself.
 
 Don't moralize. Don't editorialize. State the fact and let it land.
 
 ```
-"When you run a query on ChatGPT, it's logged on a server. Your prompt, the time, your account. With Off Grid, the model runs in your phone's memory. Your prompt is never sent anywhere."
+"When you run a query on ChatGPT, it's logged on a server. Your prompt, the time, your account. With BD, the model runs in your phone's memory. Your prompt is never sent anywhere."
 ```
 
 ```
@@ -67,7 +67,7 @@ Don't moralize. Don't editorialize. State the fact and let it land.
 
 ### 4. Respect the person reading
 
-The Off Grid user chose this deliberately. They know what an LLM is. They've heard of Ollama. They opted out of the default. Don't explain concepts they already understand. Don't justify privacy as a value -- they already hold it.
+The BD user chose this deliberately. They know what an LLM is. They've heard of Ollama. They opted out of the default. Don't explain concepts they already understand. Don't justify privacy as a value -- they already hold it.
 
 Give them exactly what they need to act, nothing more.
 
@@ -93,9 +93,9 @@ No fuzzy qualifiers. If the answer depends on the device, name the device. If it
 
 ### 6. No angle, no ask
 
-Off Grid has no ulterior motive and the voice reflects that. No dark patterns, no nudges toward premium, no FOMO. When something is free it's just free. When something doesn't work on a device, say so clearly instead of softening it to protect a conversion.
+BD has no ulterior motive and the voice reflects that. No dark patterns, no nudges toward premium, no FOMO. When something is free it's just free. When something doesn't work on a device, say so clearly instead of softening it to protect a conversion.
 
-The reader should always feel like Off Grid is on their side, not managing them.
+The reader should always feel like BD is on their side, not managing them.
 
 ```
 "Your phone has 4GB RAM. Llama 3.1 8B won't run well on it. Phi-3 Mini or Llama 3.2 3B will."
@@ -106,12 +106,12 @@ The reader should always feel like Off Grid is on their side, not managing them.
 
 ## The Emotional Arc
 
-Every piece of Off Grid content follows the same arc:
+Every piece of BD content follows the same arc:
 
 **Recognition -> Return -> Freedom**
 
 1. **Recognition**: Name what's been happening. "Every query you've sent to a cloud AI has been logged, stored, and used."
-2. **Return**: Show what's being given back. "With Off Grid, the model runs on your phone. Your chats never leave it."
+2. **Return**: Show what's being given back. "With BD, the model runs on your phone. Your chats never leave it."
 3. **Freedom**: Hand them the capability without condition. "Go offline. It still works. It's yours."
 
 This isn't about doubt and resolution like a pricing tool. It's about something that was taken being handed back. The tone is quiet, clear, and generous -- not triumphant or righteous.
@@ -152,7 +152,7 @@ Status: "READY"
 The reader has the app open. Get them to the thing. State requirements before steps. One action per step.
 
 ```
-"Step 1 -- Download Off Grid
+"Step 1 -- Download BD
 iOS: requires iPhone 12 or newer, 4GB RAM.
 Android: requires Android 10+, 4GB RAM."
 ```
@@ -252,7 +252,7 @@ Phrases that read as AI-generated:
 
 Use precise names. Not marketing language.
 
-| Term | How Off Grid uses it |
+| Term | How BD uses it |
 |---|---|
 | GGUF | "The model format -- download and load directly" |
 | Quantization | "Q4_K_M is the balance point: smaller file, minimal quality loss" |
@@ -274,7 +274,7 @@ Name models precisely. Include size and quantization when recommending.
 
 ## Content Structure
 
-### The Off Grid Guide Format
+### The BD Guide Format
 
 **1. One sentence on what this gets you**
 What the user can do when they're done.
@@ -298,7 +298,7 @@ Not a feature tour -- just the obvious next thing.
 "Which model should you use? Here's how to decide."
 "Stable Diffusion on Android -- on-device image generation, no cloud."
 "Llama 3.1 8B vs Phi-4 Mini -- when to use which."
-"How to connect Off Grid to your Ollama server at home."
+"How to connect BD to your Ollama server at home."
 "iPhone 15 Pro vs iPhone 12 -- what on-device AI actually looks like."
 ```
 
@@ -306,7 +306,7 @@ Not a feature tour -- just the obvious next thing.
 
 ```
 "Unlock the power of private AI"  [implies something held back]
-"Why Off Grid is the best AI app in 2026"  [no proof, wrong energy]
+"Why BD is the best AI app in 2026"  [no proof, wrong energy]
 "10 reasons to switch from ChatGPT"  [listicle, promotional]
 "The Ultimate Guide to On-Device AI"  [generic filler]
 "AI has never been this private"  [unverifiable]
@@ -378,7 +378,7 @@ Alternatives:
 
 ## Quality Checklist
 
-Before publishing any Off Grid content:
+Before publishing any BD content:
 
 - [ ] Does it feel like something being given, not sold?
 - [ ] Are privacy claims stated as mechanisms ("the model runs in RAM"), not promises ("we value your privacy")?

@@ -130,7 +130,7 @@ describe('buildAnnotationLine', () => {
 
 describe('buildNumberFromAnnotation', () => {
   it('recovers the build id from a full tag annotation body', () => {
-    const annotation = 'Off Grid 0.0.103-beta.1\n\nBuild: 1720000000\n';
+    const annotation = 'BD 0.0.103-beta.1\n\nBuild: 1720000000\n';
     expect(buildNumberFromAnnotation(annotation)).toBe('1720000000');
   });
   it('recovers when the line is the only content', () => {
@@ -138,12 +138,12 @@ describe('buildNumberFromAnnotation', () => {
   });
   it('round-trips with buildAnnotationLine (writer ↔ reader agree)', () => {
     const line = buildAnnotationLine(1720000000);
-    expect(buildNumberFromAnnotation(`Off Grid 0.0.103-beta.1\n\n${line}\n`)).toBe(
+    expect(buildNumberFromAnnotation(`BD 0.0.103-beta.1\n\n${line}\n`)).toBe(
       '1720000000',
     );
   });
   it.each([
-    'Off Grid 0.0.103-beta.1', // no Build line at all
+    'BD 0.0.103-beta.1', // no Build line at all
     'build: 1720000000', // wrong case
     'Build: notanumber', // non-numeric value
     '',

@@ -1,5 +1,5 @@
 /**
- * Model residency on the shared policy (@offgrid/models), the same rules Off Grid Desktop runs.
+ * Model residency on the shared policy (@offgrid/models), the same rules BD Desktop runs.
  *
  * Product spec, from the user's view:
  *  - picking a model does not load it; the first message loads it (lazy load on first send);

@@ -3,8 +3,8 @@ import { CATALOG, isVideoWeightAvailableOn, videoArchitecture, videoModelDefault
 
 /** Light and Turbo builds: offered on 11 GB+ phones, below the packs' desktop minimum. */
 const LIGHT_BUILDS_ON_11GB = new Set([
-  'off-grid-ai/Wan2.1-T2V-1.3B-GGUF-Q4',
-  'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4',
+  'jerry090900/Wan2.1-T2V-1.3B-GGUF-Q4',
+  'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4',
 ]);
 
 /**

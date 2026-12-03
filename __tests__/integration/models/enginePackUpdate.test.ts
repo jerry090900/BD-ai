@@ -15,8 +15,8 @@ import { NativeModules } from 'react-native';
 import { GB, installNativeBoundary, type NativeBoundary } from '../../harness/nativeBoundary';
 import { createDownloadedModel } from '../../utils/factories';
 
-const MANIFEST = 'https://mobile-runtime.getoffgridai.co/android/manifest.json';
-const PACK_URL = 'https://mobile-runtime.getoffgridai.co/android/0.13.0-b12032/engine-pack-arm64-v8a.zip';
+const MANIFEST = 'https://mobile-runtime.bd.app/android/manifest.json';
+const PACK_URL = 'https://mobile-runtime.bd.app/android/0.13.0-b12032/engine-pack-arm64-v8a.zip';
 const VERSION = '0.13.0-b12032';
 const BUNDLED_BUILD = 11385;
 const BUNDLED_VERSION = '0.13.0-b11385';

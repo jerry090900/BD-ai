@@ -172,7 +172,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # pro/ is needed: jest.config.js measures and gates it only when it is checked out.
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
         with:
@@ -310,28 +309,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.head_ref }}
-          PRO_TOKEN: ${{ secrets.PRO_SUBMODULE_PAT }}
         run: |
           video=false
           # Native tests run on main, on a dispatch, and on a pull request that touches what they
-          # build: native code, dependencies and their patches, the pro pin, or CI itself. A JS-only
+          # build: native code, dependencies and their patches, or CI itself. A JS-only
           # pull request skips the macOS runner (the 14-minute critical path, 2026-11-10).
           native=true
           if [ -n "$PR" ]; then
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
             if grep -Eq '^(scripts/video/|scripts/prepare-video-runtime\.sh$|scripts/build-video-ios\.sh$)' "$RUNNER_TEMP/files.txt"; then video=true; fi
             native=false
-            if grep -Eq '^(ios/|android/|patches/|pro$|\.github/|package(-lock)?\.json$|Gemfile|react-native\.config\.js$|app\.json$|scripts/video/|scripts/(test-ios|test-android|ios-simulator-id|download-prebuilt-binaries|xcode-ccache)[^/]*$)' "$RUNNER_TEMP/files.txt"; then native=true; fi
-            # CI builds pro's matching branch, whose native changes this pull request's files do not list.
-            # Fail-safe: no token (a fork) or a failed lookup runs the native tests; only "no such branch" (2) skips.
-            if [ -z "$PRO_TOKEN" ]; then
-              native=true
-            else
-              status=0
-              git -c http.https://github.com/.extraheader= ls-remote --exit-code --heads \
-                "https://x-access-token:${PRO_TOKEN}@github.com/off-grid-ai/mobile-pro.git" "$HEAD_REF" >/dev/null 2>&1 || status=$?
-              [ "$status" = 2 ] || native=true
-            fi
+            if grep -Eq '^(ios/|android/|patches/|\.github/|package(-lock)?\.json$|Gemfile|react-native\.config\.js$|app\.json$|scripts/video/|scripts/(test-ios|test-android|ios-simulator-id|download-prebuilt-binaries|xcode-ccache)[^/]*$)' "$RUNNER_TEMP/files.txt"; then native=true; fi
           fi
           echo "video=$video" | tee -a "$GITHUB_OUTPUT"
           echo "native=$native" | tee -a "$GITHUB_OUTPUT"

@@ -91,7 +91,7 @@ export function clearRemoteServers(): void {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Off Grid AI Desktop as the image server: its gateway runs every image as an ASYNC JOB.
+// BD Desktop as the image server: its gateway runs every image as an ASYNC JOB.
 //
 // Wire shapes are Desktop's own (desktop/src/main/model-server.ts):
 //  - POST /v1/images/generations with `"async": true` answers 202 { request_id, object: 'request', status };
@@ -116,7 +116,7 @@ export interface DesktopImageJobs {
 }
 
 /**
- * Off Grid AI Desktop's gateway with one installed image model. Each image job runs one poll as
+ * BD Desktop's gateway with one installed image model. Each image job runs one poll as
  * `running` (with progress), then ends. A job whose submission does not carry
  * `allow_unsafe_memory_override: true` ends `failed` with Desktop's image memory guard (`memoryReason`);
  * an overridden job completes with an image. By default the code rides in the message, as Desktop sends

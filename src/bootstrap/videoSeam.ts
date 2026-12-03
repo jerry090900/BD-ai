@@ -18,13 +18,13 @@ export const videoSeam = {
     styleId?: string;
   }): Promise<unknown> =>
     callHook<Promise<unknown>>(HOOKS.videoGenerate, input) ??
-    Promise.reject(new Error('Video needs Off Grid AI Pro.')),
+    Promise.reject(new Error('Video is not included in this build.')),
   defer: (
     conversationId: string,
     input: { prompt: string; film?: boolean; startImage?: 'last_image' },
   ): void => {
     if (!hasHook(HOOKS.videoDefer))
-      throw new Error('Video needs Off Grid AI Pro.');
+      throw new Error('Video is not included in this build.');
     callHook(HOOKS.videoDefer, conversationId, input);
   },
   finishDeferred: (conversationId: string, stopped: boolean): Promise<void> =>

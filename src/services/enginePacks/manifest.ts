@@ -2,7 +2,7 @@ import nacl from 'tweetnacl';
 import { decodeBase64, decodeUTF8 } from 'tweetnacl-util';
 
 /**
- * The signed list of Android llama.cpp engine packs that off-grid-ai/llama.rn publishes with each
+ * The signed list of Android llama.cpp engine packs that jerry090900/llama.rn publishes with each
  * release (its README, "Android engine packs"). One pack per ABI: the full librnllama*.so set,
  * built for one React Native version and one Java/JS bridge. The manifest is trusted only when its
  * ed25519 signature matches the key the app pins; each pack is then pinned by the sha256 of its
@@ -34,7 +34,7 @@ const VERSION = /^[A-Za-z0-9._-]+$/;
 const FILE = /^(?!\/)(?!.*\.\.)[A-Za-z0-9._/-]+$/;
 
 /** Hosts a pack may come from: the signature is the trust, this keeps a signed typo from fetching elsewhere. */
-const PACK_HOSTS = ['mobile-runtime.getoffgridai.co', 'github.com'];
+const PACK_HOSTS = ['mobile-runtime.bd.app', 'github.com'];
 
 interface RawPack {
   abi?: unknown;

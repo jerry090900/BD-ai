@@ -1,5 +1,5 @@
 /**
- * The engine-pack manifest (off-grid-ai/llama.rn's schema 1) is trusted only when its ed25519
+ * The engine-pack manifest (jerry090900/llama.rn's schema 1) is trusted only when its ed25519
  * signature verifies against the pinned key, and only packs this app build can load are chosen.
  * Signed here with a real key pair.
  */
@@ -14,7 +14,7 @@ const sign = (body: string) => encodeBase64(nacl.sign.detached(decodeUTF8(body),
 const hash = (c: string) => c.repeat(64);
 const rawPack = (over: Record<string, unknown> = {}) => ({
   abi: 'arm64-v8a',
-  url: 'https://mobile-runtime.getoffgridai.co/android/0.13.0-b12032/engine-pack-arm64-v8a.zip',
+  url: 'https://mobile-runtime.bd.app/android/0.13.0-b12032/engine-pack-arm64-v8a.zip',
   sha256: hash('a'),
   size: 40_000_000,
   files: [
@@ -76,7 +76,7 @@ describe('verifyManifest', () => {
   });
 
   it.each([
-    ['an http url', { url: 'http://mobile-runtime.getoffgridai.co/x.zip' }],
+    ['an http url', { url: 'http://mobile-runtime.bd.app/x.zip' }],
     ['another host', { url: 'https://example.com/x.zip' }],
     ['a broken url', { url: 'not a url' }],
     ['no abi', { abi: undefined }],

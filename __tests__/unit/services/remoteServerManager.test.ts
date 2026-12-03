@@ -26,7 +26,7 @@ jest.mock('react-native-keychain', () => require('../../harness/keyedRemoteServe
 const ORIGIN = 'https://studio.example.test';
 const KEY = 'studio-key';
 const MODEL = 'qwen2.5-7b-instruct';
-const SERVICE = (id: string) => `ai.offgridmobile.servers.${id}`;
+const SERVICE = (id: string) => `com.jerry090900.bd.servers.${id}`;
 
 let server: KeyedServerHandle;
 let manager: typeof import('../../../src/services/remoteServerManager').remoteServerManager;

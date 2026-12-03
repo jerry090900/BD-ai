@@ -1,7 +1,7 @@
 /**
  * Films shaped on one device are on the other: Video Studio stories and characters over Sync.
  *
- * SPEC (OGAM user's view): after I pair my Mac, a film I storyboarded there — and the person kept in
+ * SPEC (BD user's view): after I pair my Mac, a film I storyboarded there — and the person kept in
  * it — shows in Your videos on the phone, and opening it shows its shots and that person. A change I
  * make to it on the phone reaches the Mac. A film I delete on the Mac leaves the phone too.
  *

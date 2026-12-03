@@ -1,6 +1,6 @@
 /**
  * Opens Scribe (its Improve screen) with a sentence to fix, so a person sees what it does at once.
- * Without Pro the Scribe screen is not registered: Get Pro opens instead. Turned off in Settings,
+ * When the Scribe screen is not registered this falls back to a neutral notice. Turned off in Settings,
  * it does nothing (and the places that offer it hide).
  */
 import { useNavigation } from '@react-navigation/native';

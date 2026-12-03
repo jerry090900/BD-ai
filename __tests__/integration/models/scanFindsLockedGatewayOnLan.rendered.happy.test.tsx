@@ -1,7 +1,7 @@
 /**
- * Scanning a network whose Off Grid AI Desktop asks for an API key.
+ * Scanning a network whose BD Desktop asks for an API key.
  *
- * SPEC (OGAM user's view): the computer is on my Wi-Fi but its gateway needs a key. The scan must not
+ * SPEC (BD user's view): the computer is on my Wi-Fi but its gateway needs a key. The scan must not
  * report "No new servers"; it adds the computer to my list and takes me to where I enter its key.
  *
  * Device ground truth (2026-10-27): the Mac answered 401 to the phone; the saved key was rejected.

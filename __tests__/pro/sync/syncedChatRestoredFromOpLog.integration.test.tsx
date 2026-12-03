@@ -6,7 +6,7 @@
  * next launch when the chat itself was not saved - the app killed after a synced turn reached the
  * sync history but before the chat list was written to disk.
  *
- * SPEC (OGAM user's view): a message that synced to this phone is still there, word for word, after
+ * SPEC (BD user's view): a message that synced to this phone is still there, word for word, after
  * the app is reopened.
  *
  * Journey: a real sync round over the real engine (in-memory TCP, real SQLite op store). The Desktop
@@ -172,7 +172,7 @@ describe('synced chat restored from the sync history on relaunch', () => {
   it('shows the synced message in full after a relaunch that lost the saved chat list', async () => {
     const remoteDevice: DeviceInfo = {
       id: 'desktop-history-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',
@@ -308,7 +308,7 @@ describe('synced chat restored from the sync history on relaunch', () => {
 
     const desktop = await startPairedPeer({
       mesh,
-      device: { id: 'desktop-repair-peer', name: 'Off Grid AI Desktop' },
+      device: { id: 'desktop-repair-peer', name: 'BD Desktop' },
     });
     remote = { engine: desktop.engine } as unknown as ReturnType<typeof buildSyncEngine>;
     const at = (minute: number) => `2026-10-08T07:0${minute}:00.000Z`;

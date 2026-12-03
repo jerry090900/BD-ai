@@ -17,9 +17,9 @@ import { connectDevice } from './device.mjs';
 
 const run = promisify(execFile);
 const SHOTS =
-  '/private/tmp/claude-501/-Users-user-wednesday-off-grid-ai/cc8ce253-368c-4fc5-b1cf-8cab1fe50446/scratchpad';
+  '/private/tmp/claude-501/-Users-user-wednesday-jerry090900/cc8ce253-368c-4fc5-b1cf-8cab1fe50446/scratchpad';
 const HOST = '192.168.1.64';
-const LOG = '/Users/admin/Library/Application Support/Off Grid AI Desktop/logs/off-grid-ai-desktop.log';
+const LOG = '/Users/admin/Library/Application Support/BD Desktop/logs/jerry090900-desktop.log';
 const MAC_ID = process.env.MAC_SYNC_ID ?? 'd0e933934ac1be2b3ecf50ce0d7fbc85';
 const CODE = process.env.MAC_PAIRING_CODE;
 
@@ -37,7 +37,7 @@ const mac = async (command) => {
 const interesting = (labels) =>
   labels.filter((l) => /connected|offline|reconnect|repair|pair|code|failed|error|match|MacOS|Win/i.test(l));
 
-// netstat, not lsof: lsof's COMMAND column truncates "Off Grid AI Desktop", so grepping it finds
+// netstat, not lsof: lsof's COMMAND column truncates "BD Desktop", so grepping it finds
 // nothing even while the port is plainly bound. That cost a wrong "no mesh listener" read earlier.
 const listeners = () =>
   mac('netstat -an -p tcp | grep -i listen | grep -v "127.0.0.1\\|::1\\|\\*\\.22"').catch(() => '');

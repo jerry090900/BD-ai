@@ -42,8 +42,8 @@ final class BlobChannelServer {
   /// inside cannot report that it is ready - the report is queued behind the block waiting for it -
   /// and the port is not knowable until it does. That deadlock is silent: no error, no endpoint, a
   /// transfer that simply never begins.
-  private let queue = DispatchQueue(label: "ai.offgridmobile.blob-channel")
-  private let network = DispatchQueue(label: "ai.offgridmobile.blob-channel.network")
+  private let queue = DispatchQueue(label: "com.jerry090900.bd.blob-channel")
+  private let network = DispatchQueue(label: "com.jerry090900.bd.blob-channel.network")
   private let onProgress: (String, Int) -> Void
   private let onOutcome: (String, Bool) -> Void
   private var listener: NWListener?

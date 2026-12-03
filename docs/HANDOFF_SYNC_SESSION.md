@@ -1,4 +1,4 @@
-# Handoff — Off Grid Personal Mesh (session 3, 2026-07-31 afternoon)
+# Handoff — BD Personal Mesh (session 3, 2026-07-31 afternoon)
 
 Read `mobile/rules.md`, the workspace `CLAUDE.md`, and `brand/DESIGN_PHILOSOPHY.md` before touching
 anything. The rules that governed this session:
@@ -17,16 +17,16 @@ anything. The rules that governed this session:
 
 ## Devices and how to drive them
 
-- **Android** (OnePlus, `ai.offgridmobile.dev`): `adb` works. `adb exec-out screencap -p > x.png` to
+- **Android** (OnePlus, `com.jerry090900.bd.dev`): `adb` works. `adb exec-out screencap -p > x.png` to
   see the screen - but do not screenshot while the user is in a personal app. JS logs ARE in logcat:
   `adb logcat -d | grep ReactNativeJS`. Native rebuild: `npx react-native run-android --mode=debug
-  --appId ai.offgridmobile.dev --no-packager`.
+  --appId com.jerry090900.bd.dev --no-packager`.
 - **iOS** (Mac's iPhone, physical): `IOS_DEVICE_ID=00008150-000225103CD8C01C bash scripts/ios-device.sh`.
   Takes several minutes. If install hangs on "Enabling developer disk image services", the Mac-side
   `CoreDeviceService.xpc` is wedged - kill it, do not reboot the phone.
 - **Desktop**: `npm run dev` in `desktop/`. **Only ever ONE instance.** Killing electron-vite while
   Electron lives leaves a zombie pointing at a dead :5173 (`ERR_CONNECTION_REFUSED`) - kill BOTH
-  (`pkill -f electron-vite; pkill -f off-grid-ai/desktop/node_modules/electron`) then start once.
+  (`pkill -f electron-vite; pkill -f jerry090900/desktop/node_modules/electron`) then start once.
   Main-process changes need a restart; renderer hot-reloads.
 - The user pastes images into the chat. `~/Downloads` is unreadable to the agent (macOS TCC).
 

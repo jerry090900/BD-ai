@@ -5,7 +5,7 @@
  *   node scripts/e2e/crash-smoke-journey.mjs --platform android|ios|both [--model Qwen3.5-2B-Q4_K_M]
  *
  * After EVERY step:
- *   Android  `pidof ai.offgridmobile.dev` is the pid the cold start produced (no silent restart), and
+ *   Android  `pidof com.jerry090900.bd.dev` is the pid the cold start produced (no silent restart), and
  *            `adb logcat -b crash,main` since the start has no "FATAL", "Fatal signal" or
  *            "ForegroundServiceDidNotStart".
  *   iOS      the app is still in the foreground (XCUIApplicationState 4) and no new crash report for

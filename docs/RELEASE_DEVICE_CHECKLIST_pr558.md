@@ -72,8 +72,8 @@ V3. **[both] Cold-load gesture continuity + NO ghost recording.** Trigger a cold
   device memory ceiling — the app's gate/Load-Anyway behaved correctly by warning first.
 
 ## iOS build-config (verify on the next Debug install)
-13. **[iPhone] Debug build home-screen name = "Off Grid AI Debug".** After installing the .dev (Debug)
-    build, the app icon label must read "Off Grid AI Debug" (distinct from the release "Off Grid AI").
+13. **[iPhone] Debug build home-screen name = "BD Debug".** After installing the .dev (Debug)
+    build, the app icon label must read "BD Debug" (distinct from the release "BD").
     NOTE: this is a build-time plist-variable expansion — config is set correctly but only a real Debug
     build confirms the name renders. If it shows literally "$(INFOPLIST_KEY_CFBundleDisplayName)" or blank,
     the var didn't expand → flag it.

@@ -4,7 +4,7 @@ Your phone and computer can share data directly. There is no relay between them.
 
 ## Requirements
 
-- Off Grid Pro must be active on each device.
+- Both devices run BD.
 - Pair each device once on the same Wi-Fi network.
 - Use Sync port `37878` on every device, unless you set one different port on every device.
 - Restart each app after you change the Sync port.
@@ -20,7 +20,7 @@ Open **Settings > Sync**. The two controls have different jobs.
 | Control | When it is on | When it is off |
 | --- | --- | --- |
 | **Discoverable to new devices** | Other devices can find this device for pairing. | This device is Hidden. It does not advertise itself. It can still find other devices, and an existing paired connection stays active. |
-| **Find nearby devices** | This device looks for other Off Grid AI devices. | This device stops looking. It can still be discoverable to other devices, and active connections stay active. |
+| **Find nearby devices** | This device looks for other BD devices. | This device stops looking. It can still be discoverable to other devices, and active connections stay active. |
 
 If you save Hidden, the app starts Hidden after a full quit or phone restart. It does not advertise
 first and hide later.
@@ -49,7 +49,7 @@ Use this when discovery cannot reach a paired device across a private network, V
    `apples-macbook-pro-2`.
 6. Select **Save and connect**.
 
-Enter only the address or name. Do not enter `http://`, a path, or a port. Off Grid uses the Sync
+Enter only the address or name. Do not enter `http://`, a path, or a port. BD uses the Sync
 port from Connection settings. The saved address belongs to that device only.
 
 ## What success looks like

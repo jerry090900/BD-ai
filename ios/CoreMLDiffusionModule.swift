@@ -21,7 +21,7 @@ class CoreMLDiffusionModule: RCTEventEmitter {
   private var cancelRequested = false
 
   // Serial queue for all pipeline operations
-  private let pipelineQueue = DispatchQueue(label: "ai.offgridmobile.coreml.diffusion", qos: .userInitiated)
+  private let pipelineQueue = DispatchQueue(label: "com.jerry090900.bd.coreml.diffusion", qos: .userInitiated)
 
   override init() {
     super.init()

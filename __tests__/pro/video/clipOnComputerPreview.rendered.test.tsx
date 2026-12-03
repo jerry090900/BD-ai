@@ -1,7 +1,7 @@
 /**
  * A clip made on the paired computer shows its first frame while it is made.
  *
- * SPEC (OGAM user's view): while my computer makes a clip I described in a chat, the chat shows its
+ * SPEC (BD user's view): while my computer makes a clip I described in a chat, the chat shows its
  * progress and, once the computer has one, a live preview of the clip; when the clip lands the
  * preview gives way to it.
  *

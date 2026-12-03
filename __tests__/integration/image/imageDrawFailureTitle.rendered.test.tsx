@@ -1,7 +1,7 @@
 /**
  * The failure card says where an image failed.
  *
- * SPEC (OGAM user's view): a model that loaded and then could not draw the image did not "fail to load".
+ * SPEC (BD user's view): a model that loaded and then could not draw the image did not "fail to load".
  * Its card reads "Image model: Couldn't make the image", gives the engine's one-line reason, and offers
  * Retry. A model that fails to load keeps "Failed to load model".
  *

@@ -17,14 +17,12 @@ import {
   hideAlert,
   showAlert,
   SharePromptSheet,
-  ProAhaSheet,
 } from '../../components';
 import { useEjectAllModels } from '../../hooks/useEjectAllModels';
 import {
   subscribeSharePrompt,
   type ShareVariant,
 } from '../../utils/sharePrompt';
-import { subscribeProPrompt } from '../../services/proPrompt';
 import type { Message } from '../../types';
 import { useTheme, useThemedStyles } from '../../theme';
 import { createStyles } from './styles';
@@ -55,7 +53,6 @@ import { useChatStore } from '../../stores';
 import { useNextMessageStore } from '../../stores/nextMessageStore';
 import { useIsFocused } from '@react-navigation/native';
 import { LivingField } from '../../components/LivingField';
-import { useGetPro } from '../../hooks/useGetPro';
 
 function countConversationImages(messages: Message[] | undefined): number {
   return (messages || []).reduce(
@@ -70,7 +67,6 @@ export const ChatScreen: React.FC = () => {
   const rootNavigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
-  const getPro = useGetPro();
   const styles = useThemedStyles(createStyles);
   const isFocused = useIsFocused();
   const chat = useChatScreen();
@@ -206,17 +202,6 @@ export const ChatScreen: React.FC = () => {
     [],
   );
 
-  const [proAhaVisible, setProAhaVisible] = useState(false);
-  const proAhaShownThisSession = useRef(false);
-  useEffect(
-    () =>
-      subscribeProPrompt(() => {
-        if (proAhaShownThisSession.current) return;
-        proAhaShownThisSession.current = true;
-        setProAhaVisible(true);
-      }),
-    [],
-  );
   // Only ONE AttachStep mounted at a time to avoid waypoint dots/lines.
 
   React.useEffect(() => {
@@ -470,11 +455,6 @@ export const ChatScreen: React.FC = () => {
         visible={sharePromptVisible}
         trigger={sharePromptTrigger}
         onClose={() => setSharePromptVisible(false)}
-      />
-      <ProAhaSheet
-        visible={proAhaVisible}
-        onClose={() => setProAhaVisible(false)}
-        onRegister={() => getPro('pro-aha')}
       />
     </SafeAreaView>
   );

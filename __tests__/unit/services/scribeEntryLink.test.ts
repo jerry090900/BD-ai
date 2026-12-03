@@ -4,7 +4,7 @@
  * SPEC: the Share extension opens its own build with `<bundle id>://improve?text=<shared text>`, so
  * with a dev and a release build on one phone the text reaches the build it was shared to. The text
  * travels in the link because iOS keeps a named pasteboard from a share extension. That link, and the
- * older `offgrid://improve`, open Improve on the shared text, exactly as shared. Any other link does not.
+ * older `bd://improve`, open Improve on the shared text, exactly as shared. Any other link does not.
  *
  * The real App with Pro decided by a real licence, its real navigator and the real Improve screen.
  * Device boundaries only: the native Scribe entry module, the OS link events, and the boundaries the
@@ -91,7 +91,7 @@ describePro('Share → Improve link', () => {
     delete require('react-native').NativeModules.ScribeEntryModule;
   });
 
-  it.each(['ai.offgridmobile.dev', 'ai.offgridmobile', 'offgrid'])(
+  it.each(['com.jerry090900.bd.dev', 'com.jerry090900.bd', 'offgrid'])(
     '%s://improve opens Improve on the shared text',
     async scheme => {
       const { app: { view }, phone } = await launchOnIPhone();
@@ -105,7 +105,7 @@ describePro('Share → Improve link', () => {
   it('the text arrives exactly as shared: plus signs, ampersands and emoji included', async () => {
     const { app: { view }, phone } = await launchOnIPhone();
 
-    phone.share('Q3: 2+2 & more — café 🌱', 'ai.offgridmobile');
+    phone.share('Q3: 2+2 & more — café 🌱', 'com.jerry090900.bd');
 
     expect(await view.findByTestId('improve-original')).toHaveTextContent('Q3: 2+2 & more — café 🌱');
   });
@@ -113,8 +113,8 @@ describePro('Share → Improve link', () => {
   it('another link into the app, or an improve link with no text, does not open Improve', async () => {
     const { app: { view }, phone } = await launchOnIPhone();
 
-    phone.openLink('offgrid://oauth/callback?code=1');
-    phone.openLink('ai.offgridmobile://improve?text=%20%20');
+    phone.openLink('bd://oauth/callback?code=1');
+    phone.openLink('com.jerry090900.bd://improve?text=%20%20');
 
     expect(view.queryByTestId('improve-original')).toBeNull();
     phone.share('What we do:', 'offgrid');

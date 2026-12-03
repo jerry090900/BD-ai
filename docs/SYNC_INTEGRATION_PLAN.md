@@ -1,6 +1,6 @@
-# Off Grid Mobile — `@offgrid/sync` integration plan
+# BD — `@offgrid/sync` integration plan
 
-Integrate the device-to-device Sync engine into Off Grid Mobile. Built in parallel with a desktop
+Integrate the device-to-device Sync engine into BD. Built in parallel with a desktop
 session; both converge automatically because **both apps consume the same public `@offgrid/sync`
 package** — the wire protocol, mDNS service type (`_offgrid._tcp.local`), crypto, and op-log schema
 all live in the package, so there is no per-app protocol to keep in sync and no rework.

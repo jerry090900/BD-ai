@@ -1,10 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  DEFAULT_FEATURE_SWITCHES,
-  FEATURE_NAMES,
-  type FeatureSwitches,
-} from '@offgrid/features';
-import {
   AppState,
   StyleSheet,
   Text,
@@ -15,16 +10,12 @@ import { ScrollView } from '../../../components/ScrollView';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import IconMC from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AnimatedPressable } from '../../../components/AnimatedPressable';
 import { useTheme, useThemedStyles } from '../../../theme';
 import type { ThemeColors } from '../../../theme';
 import { cardSurface } from '../../../theme/surface';
 import { SPACING, TYPOGRAPHY } from '../../../constants';
 import { useWideLayout } from '../../../hooks/useWideLayout';
-import { boostPromoCopy } from '@offgrid/models';
-
-const BOOST_COPY = boostPromoCopy('phone');
 
 export interface ShowcaseFeature {
   key: string;
@@ -33,10 +24,6 @@ export interface ShowcaseFeature {
   title: string;
   /** The first step, in one line. */
   line: string;
-  /** Part of Pro: the card says so, and opens Pro for someone without it. */
-  pro?: boolean;
-  /** Lives in Off Grid AI Desktop: the card says so, and opens the Mac app's page. */
-  mac?: boolean;
   onPress: () => void;
 }
 
@@ -49,69 +36,27 @@ const GRID_CARD_MIN = 240;
 
 export interface FeatureUse {
   imagesMade: number;
-  videosMade: number;
-  hasVoice: boolean;
   hasSpeech: boolean;
-  /** The private cloud offer still open (not closed on Models). */
-  showBoost: boolean;
 }
 
 export interface FeatureOpeners {
   image: () => void;
-  video: () => void;
-  voice: () => void;
   speech: () => void;
   documents: () => void;
-  sync: () => void;
-  tools: () => void;
-  notes: () => void;
-  /** Where Improve can be tried on this phone (Notes' Improve this paragraph). */
-  improve: () => void;
-  vault: () => void;
-  pro: () => void;
-  desktop: () => void;
-  /** The private cloud offer page. */
-  boost: () => void;
-  /** The info guide's page on one topic: what it does, and Get Pro from there. */
-  explain: (topicId: string) => void;
 }
 
-/** The info guide's page for each phone Pro card: without Pro, a card explains before it sells. */
-const SHOWCASE_GUIDE_TOPIC: Record<string, string> = {
-  video: 'phone-video',
-  voice: 'phone-voice',
-  tools: 'phone-tools',
-  notes: 'phone-notes',
-  improve: 'phone-improve',
-  vault: 'phone-vault',
-  sync: 'phone-sync',
-};
-
-/** Cards of a feature that can be turned off in Settings: off, the card is gone. */
-const SWITCHED_BY: Record<string, keyof FeatureSwitches> = {
-  improve: 'scribe',
-  vault: 'vault',
-};
-
 /**
- * Everything Off Grid AI does, free and Pro side by side, in the words of what you get. Home is the
- * one place Pro is offered (brand Mobile profile), so a Pro card opens Pro for someone without it.
- * What you have not tried comes first.
+ * The short list of what this build does, in plain words. No tiers, no locks,
+ * no cross-sell: just the things you can start right now.
  */
 export function showcaseFeatures(
   use: FeatureUse,
   open: FeatureOpeners,
-  isPro: boolean,
-  switches: FeatureSwitches = DEFAULT_FEATURE_SWITCHES,
 ): ShowcaseFeature[] {
-  // What you get, in plain words, across the phone, Pro and the Mac app. What this phone does free
-  // comes first, so the row reads as discovery before any Pro or Mac card (hand test 82). Copy in
-  // Mac's voice: the outcome first, nothing to unlock (Mac, 2026-11-06).
-  const all: Array<ShowcaseFeature & { tried: boolean }> = [
+  return [
     {
       key: 'image',
       icon: 'image',
-      tried: use.imagesMade > 0,
       title: 'Describe a picture and watch it appear.',
       line: 'Made on this phone, with no internet.',
       onPress: open.image,
@@ -119,7 +64,6 @@ export function showcaseFeatures(
     {
       key: 'speech',
       icon: 'mic',
-      tried: use.hasSpeech,
       title: 'Talk instead of typing.',
       line: 'Your words turn to text right here.',
       onPress: open.speech,
@@ -127,161 +71,11 @@ export function showcaseFeatures(
     {
       key: 'documents',
       icon: 'file-text',
-      tried: false,
       title: 'Ask your own files.',
       line: 'Add a PDF to a project, then ask it.',
       onPress: open.documents,
     },
-    ...(use.showBoost
-      ? [
-          {
-            key: 'boost',
-            icon: 'cloud',
-            tried: false,
-            title: BOOST_COPY.title,
-            line: BOOST_COPY.line,
-            onPress: open.boost,
-          },
-        ]
-      : []),
-    {
-      key: 'video',
-      icon: 'film',
-      pro: true,
-      tried: use.videosMade > 0,
-      title: 'Turn a line into a clip.',
-      line: 'Short videos, made on this phone.',
-      onPress: open.video,
-    },
-    {
-      key: 'mac-models',
-      icon: 'monitor',
-      mac: true,
-      tried: false,
-      title: 'Smarter answers from your computer.',
-      line: 'Your phone uses its bigger models.',
-      onPress: open.desktop,
-    },
-    {
-      key: 'voice',
-      icon: 'volume-2',
-      pro: true,
-      tried: use.hasVoice,
-      title: 'Hear every answer.',
-      line: 'Replies read aloud in a voice you pick.',
-      onPress: open.voice,
-    },
-    {
-      key: 'mac-dictation',
-      icon: 'type',
-      mac: true,
-      pro: true,
-      tried: false,
-      title: 'Talk, and it types where you are.',
-      line: 'Hold one shortcut in any app on your computer.',
-      onPress: open.desktop,
-    },
-    {
-      key: 'tools',
-      icon: 'calendar',
-      pro: true,
-      tried: false,
-      title: 'Have it draft your emails.',
-      line: 'It writes them. You check and send.',
-      onPress: open.tools,
-    },
-    {
-      key: 'notes',
-      icon: 'file-text',
-      pro: true,
-      tried: false,
-      title: 'Notes that stay on your phone.',
-      line: 'Folders, headings with /, and help rewriting.',
-      onPress: open.notes,
-    },
-    {
-      key: 'improve',
-      icon: 'edit-3',
-      pro: true,
-      tried: false,
-      title: 'Clearer writing in any app.',
-      line: 'Share your text to Off Grid AI. It comes back better.',
-      onPress: open.improve,
-    },
-    {
-      key: 'vault',
-      icon: 'lock',
-      pro: true,
-      tried: false,
-      title: 'Your passwords, locked on this phone.',
-      line: 'Open with your face or fingerprint.',
-      onPress: open.vault,
-    },
-    {
-      key: 'mac-recall',
-      icon: 'search',
-      mac: true,
-      pro: true,
-      tried: false,
-      title: 'Find anything that was on your screen.',
-      line: 'Search what your computer saw, meetings too.',
-      onPress: open.desktop,
-    },
-    {
-      key: 'sync',
-      icon: 'refresh-cw',
-      pro: true,
-      tried: false,
-      title: FEATURE_NAMES.sync,
-      line: 'Start on your computer, finish here.',
-      onPress: open.sync,
-    },
-    {
-      key: 'mac-meetings',
-      icon: 'users',
-      mac: true,
-      pro: true,
-      tried: false,
-      title: 'Meetings, written up for you.',
-      line: 'With Off Grid AI on your Mac: recorded and written up there.',
-      onPress: open.desktop,
-    },
-    {
-      key: 'mac-clipboard',
-      icon: 'clipboard',
-      mac: true,
-      pro: true,
-      tried: false,
-      title: 'Everything you copy, saved.',
-      line: 'Paste any of it back on your computer.',
-      onPress: open.desktop,
-    },
   ];
-  // Free phone features lead, then Pro and Mac; inside each group, what has not been tried yet first.
-  const isFree = (f: { pro?: boolean; mac?: boolean }) => !f.pro && !f.mac;
-  const shown = all.filter(
-    f => !(f.key in SWITCHED_BY) || switches[SWITCHED_BY[f.key]],
-  );
-  const ordered = [
-    ...shown.filter(f => isFree(f) && !f.tried),
-    ...shown.filter(f => isFree(f) && f.tried),
-    ...shown.filter(f => !isFree(f) && !f.tried),
-    ...shown.filter(f => !isFree(f) && f.tried),
-  ];
-  return ordered.map(({ tried: _tried, ...feature }) => {
-    // A Mac feature opens the Mac app's page. Without Pro, a phone Pro feature opens its page in the
-    // info guide, which says what it does and offers Pro from there (Mac, 2026-11-18).
-    const topic = SHOWCASE_GUIDE_TOPIC[feature.key];
-    const explain = !feature.mac && feature.pro && !isPro;
-    return {
-      ...feature,
-      onPress: explain
-        ? topic
-          ? () => open.explain(topic)
-          : open.pro
-        : feature.onPress,
-    };
-  });
 }
 
 /**
@@ -385,23 +179,10 @@ export const FeatureShowcase: React.FC<{
         feature.onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${feature.title} ${feature.line}${
-        feature.mac ? ' On your computer.' : ''
-      }${feature.pro ? ' Pro.' : ''}`}
+      accessibilityLabel={`${feature.title} ${feature.line}`}
       testID={`feature-showcase-${feature.key}`}
       style={style}
     >
-      {/* Pro is a crown badge on the card's corner, half on and half off (the crown Home uses for
-          Pro), not a line of its own: the tag ate a whole line (Mac, 2026-12-02). A computer card
-          needs no badge: its own icon says computer. */}
-      {feature.pro ? (
-        <View
-          style={styles.proBadge}
-          testID={`feature-showcase-${feature.key}-pro`}
-        >
-          <IconMC name="crown" size={BADGE} color={colors.primary} />
-        </View>
-      ) : null}
       <View style={styles.cardTop}>
         <Icon
           name={feature.icon}
@@ -492,10 +273,6 @@ export const FeatureShowcase: React.FC<{
 };
 
 const ICON = 16;
-const BADGE = 12;
-const BADGE_BOX = 22;
-/** How far the badge reaches past the card's top and right edges: under the 8 pt gap between cards. */
-const BADGE_OUT = 7;
 const TITLE_LINE = 18;
 
 /** Grows the 20 pt pip row's targets to 44 pt. */
@@ -512,19 +289,15 @@ const createStyles = (colors: ThemeColors) => ({
     color: colors.textMuted,
   },
   // Full bleed to the screen edge so the next card peeks in; the track keeps the page gutter.
-  scroller: { marginHorizontal: -SPACING.xl, marginTop: -BADGE_OUT },
+  scroller: { marginHorizontal: -SPACING.xl },
   // The extra right padding lets the last card snap to the gutter like the others, so its index is exact.
-  // The top padding keeps the Pro badge's upper half inside the scroller, which clips its content;
-  // the scroller's negative margin gives that space back.
   // Wide: every card at once, two or more to a row as the column allows, each the same width.
   grid: {
     flexDirection: 'row' as const,
     flexWrap: 'wrap' as const,
     gap: SPACING.sm,
-    paddingTop: BADGE_OUT,
   },
   track: {
-    paddingTop: BADGE_OUT,
     paddingLeft: SPACING.xl,
     paddingRight: SPACING.xl + PEEK,
     gap: SPACING.sm,
@@ -546,21 +319,6 @@ const createStyles = (colors: ThemeColors) => ({
   },
   // Centred on the title's first line: the line is TITLE_LINE tall, the icon ICON.
   icon: { marginTop: (TITLE_LINE - ICON) / 2 },
-  // Sits on the top-right corner itself, like a notification badge (Mac, 2026-12-02). It reaches
-  // BADGE_OUT past the right edge: less than the gap between cards, so it never covers the next one.
-  proBadge: {
-    position: 'absolute' as const,
-    top: -BADGE_OUT,
-    right: -BADGE_OUT,
-    width: BADGE_BOX,
-    height: BADGE_BOX,
-    borderRadius: BADGE_BOX / 2,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: colors.background,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.primary,
-  },
   // Card title and line use the doc's card roles (h3, bodySmall), not the screen title's.
   title: {
     ...TYPOGRAPHY.h3,

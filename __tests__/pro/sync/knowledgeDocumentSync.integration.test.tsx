@@ -184,14 +184,14 @@ describe('Pro mobile knowledge document sync journey', () => {
     await registerThisPhone(mesh);
     mesh.register({
       id: 'desktop-knowledge-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
     });
     Keychain.setGenericPassword.mockResolvedValue(true);
 
     const remoteDevice = {
       id: 'desktop-knowledge-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',

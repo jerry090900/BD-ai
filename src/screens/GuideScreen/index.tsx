@@ -1,7 +1,7 @@
 /**
  * "What it does for you", opened from the info button on Home. Two tabs:
  *
- * - Ask: ask anything about Off Grid AI, answered by the chat model on this phone from the same
+ * - Ask: ask anything about BD, answered by the chat model on this phone from the same
  *   facts the page shows; answers carry pictures of what they name. Before anything is asked,
  *   starter questions and a first look.
  * - Features: everything, grouped, one tap from its own page.
@@ -51,7 +51,6 @@ import { cardSurface } from '../../theme/surface';
 import { SPACING, TYPOGRAPHY } from '../../constants';
 import { SCROLL_DEPTH_PROPS } from '../../constants/scrollDepth';
 import { useAppStore } from '../../stores';
-import { selectHasProAccess } from '../../stores/proAccessSlice';
 import type { RootStackParamList } from '../../navigation/types';
 import { askGuide, type GuideTurn } from '../../services/guideAsk';
 import { guideQuestionVector } from '../../services/guideVector';
@@ -249,7 +248,7 @@ const AskPane: React.FC<{
       >
         {turns.length === 0 ? (
           <View style={styles.intro}>
-            <Text style={styles.introTitle}>Ask about Off Grid AI</Text>
+            <Text style={styles.introTitle}>Ask about BD</Text>
             <Text style={styles.introBody}>
               What it can do on this phone, your computer or your browser.
               Answered by the chat model on this phone.
@@ -440,7 +439,7 @@ const AskPane: React.FC<{
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder="Ask anything about Off Grid AI"
+          placeholder="Ask anything about BD"
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           returnKeyType="send"
@@ -578,7 +577,6 @@ const FeaturesPane: React.FC<{
 }> = ({ topics, onShow }) => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const hasPro = useAppStore(selectHasProAccess);
   return (
     <ScrollView
       {...SCROLL_DEPTH_PROPS}
@@ -617,14 +615,6 @@ const FeaturesPane: React.FC<{
                       {t.tagline}
                     </Text>
                   </View>
-                  {t.pro && !hasPro ? (
-                    <Icon
-                      name="lock"
-                      size={12}
-                      color={colors.textMuted}
-                      accessibilityLabel="Pro"
-                    />
-                  ) : null}
                   <Icon
                     name="chevron-right"
                     size={16}

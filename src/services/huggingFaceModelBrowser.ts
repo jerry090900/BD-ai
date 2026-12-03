@@ -179,14 +179,14 @@ const QWEN_IMAGE_WEIGHT = QWEN_IMAGE_21_WEIGHT;
  * Replaced models stay in this list so an install keeps its name and files; see getOfferedSDImageModels. */
 export function getSDImageModels(): HFImageModel[] {
   // The bundled sd.cpp packs, plus every single-file image model the phone's catalog file
-  // (OGAM catalog/models.json) lists: a new image model ships without an app update.
+  // (BD catalog/models.json) lists: a new image model ships without an app update.
   const listed = new Set((useModelCatalogStore.getState().remote.models ?? [])
     .filter(model => model.kind === 'image').map(model => model.id));
   return withRemoteCatalog('models', CATALOG).filter(model => {
     const weight = model.files?.[0]?.name;
     if (model.kind !== 'image' || !weight || !isImageWeightAvailableOn(weight, Platform.OS)) return false;
     const pack = sdImagePackFor(weight);
-    // Qwen-Image's Off Grid AI builds need 24 GB or more: phones list leejet's pack only.
+    // Qwen-Image's BD builds need 24 GB or more: phones list leejet's pack only.
     if (pack) return pack.family !== 'qwen-image-2.1' || model.id === 'leejet/Qwen-Image-2.1-GGUF';
     return model.files.length === 1 &&
       (listed.has(model.id) || /^(off-?grid-ai\/|mzwing\/SDXL-Lightning|OlegSkutte\/sdxl-turbo)/i.test(model.id));

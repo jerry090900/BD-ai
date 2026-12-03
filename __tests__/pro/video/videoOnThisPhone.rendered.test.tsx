@@ -1,7 +1,7 @@
 /**
  * A video model downloaded to the phone, and clips made on the phone with it.
  *
- * SPEC (OGAM user's view): in Models › Video I find a video model, see its size and the memory it
+ * SPEC (BD user's view): in Models › Video I find a video model, see its size and the memory it
  * suggests, and download it: every file of it, with progress, until the card says it is on the
  * phone. I pick it on Home and describe a clip in a chat in video mode: the clip is made on this
  * phone, shows its progress while it runs, and lands as a clip card. I can stop a clip midway. A whole film

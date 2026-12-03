@@ -11,7 +11,7 @@
  */
 import { installNativeBoundary, requireRTL, GB } from '../../harness/nativeBoundary';
 
-const CATALOG_URL = 'https://raw.githubusercontent.com/off-grid-ai/OGAM/main/catalog/models.json';
+const CATALOG_URL = 'https://raw.githubusercontent.com/jerry090900/BD/main/catalog/models.json';
 
 /** The catalog file as it is published: the envelope with the sections the app reads. */
 function catalogFile(text: unknown[], models: unknown[] = []): string {

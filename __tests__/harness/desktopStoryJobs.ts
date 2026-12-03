@@ -1,5 +1,5 @@
 /**
- * Off Grid AI Desktop rendering a whole film, at the network boundary (fetch + the RNFS download),
+ * BD Desktop rendering a whole film, at the network boundary (fetch + the RNFS download),
  * layered over the other Desktop fakes (serveDesktopVideoJobs / serveDesktopModelPulls).
  *
  * Wire shapes are Desktop's own (desktop/pro/main/video/studio/gateway.ts, storyGatewayRoute):

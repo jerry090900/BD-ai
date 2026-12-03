@@ -22,8 +22,6 @@ import type { RootStackParamList } from '../navigation/types';
 import { useRemoteServerForm } from '../components/RemoteServerEditor/useRemoteServerForm';
 import { RemoteModelField } from '../components/RemoteServerEditor/RemoteModelField';
 import { createStyles } from '../components/RemoteServerEditor/styles';
-import { BOOST_SERVER } from '@offgrid/models';
-import { useOpenBoost } from '../hooks/useOpenBoost';
 import type { RemoteModel } from '../types';
 
 /** What the server says a text model can do, in the shape the model cards' badges read. */
@@ -57,16 +55,12 @@ export const RemoteServerEditorScreen: React.FC = () => {
   const [showApiKey, setShowApiKey] = useState(false);
   const [removeAlert, setRemoveAlert] = useState<AlertState>(initialAlertState);
   const close = () => navigation.goBack();
-  const boost = !server && route.params?.preset === 'boost';
   const form = useRemoteServerForm({
     server,
-    preset: boost ? BOOST_SERVER : undefined,
     visible: true,
     onClose: close,
   });
-  const needsKey = route.params?.needsKey === true || boost;
-  const [boostOffline, setBoostOffline] = useState(false);
-  const openBoost = useOpenBoost('remote_servers', () => setBoostOffline(true));
+  const needsKey = route.params?.needsKey === true;
   // Remove lives here, beside Test connection, so the list keeps one action per row (hand test 64).
   const confirmRemove = () => {
     if (!server) return;
@@ -104,7 +98,7 @@ export const RemoteServerEditorScreen: React.FC = () => {
   return (
     <AliveScreen style={styles.screen} edges={['top']}>
       <ScreenHeader
-        title={server ? 'Edit server' : boost ? 'Set up Boost' : 'Add a server'}
+        title={server ? 'Edit server' : 'Add a server'}
         onBack={close}
       />
       <ScrollView
@@ -117,7 +111,7 @@ export const RemoteServerEditorScreen: React.FC = () => {
           style={[styles.input, form.errors.name && styles.inputError]}
           value={form.name}
           onChangeText={form.setName}
-          placeholder="Off Grid AI Desktop"
+          placeholder="BD Desktop"
           placeholderTextColor={theme.colors.textMuted}
         />
         {form.errors.name ? (
@@ -156,31 +150,9 @@ export const RemoteServerEditorScreen: React.FC = () => {
         <Text style={styles.label}>
           {needsKey ? 'API key' : 'API key (optional)'}
         </Text>
-        {boost ? (
-          <View style={styles.boostKeyRow}>
-            <Text
-              style={[styles.helperText, styles.boostKeyLine]}
-              testID="server-boost-key"
-            >
-              {boostOffline
-                ? 'You are offline. Connect to get a key.'
-                : 'Paste the key from your Boost account.'}
-            </Text>
-            <TouchableOpacity
-              onPress={() => {
-                // A retry starts clean: the offline line comes back only if this one fails too.
-                setBoostOffline(false);
-                openBoost();
-              }}
-              accessibilityRole="link"
-              testID="server-boost-get-key"
-            >
-              <Text style={styles.boostKeyLink}>Get a key</Text>
-            </TouchableOpacity>
-          </View>
-        ) : needsKey ? (
+        {needsKey ? (
           <Text style={styles.helperText} testID="server-needs-key">
-            This computer asks for a key. Copy one from Off Grid AI Desktop,
+            This computer asks for a key. Copy one from BD Desktop,
             Gateway, API keys.
           </Text>
         ) : null}

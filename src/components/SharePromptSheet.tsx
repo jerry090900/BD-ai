@@ -81,7 +81,7 @@ export const SharePromptSheet: React.FC<SharePromptSheetProps> = ({ visible, onC
         </Text>
 
         <Button
-          title="Rate Off Grid AI"
+          title="Rate BD"
           variant="hero"
           onPress={() => close('rate')}
           style={styles.rateButton}

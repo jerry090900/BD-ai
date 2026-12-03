@@ -6,7 +6,7 @@ index 481a8012..09f53ea1 100644
                  supp = false;
              }
          }
-+        // Off Grid: HMX keeps attention scores and activations in F16 tiles. Explicit F32
++        // BD: HMX keeps attention scores and activations in F16 tiles. Explicit F32
 +        // precision requests (video attention) run on another backend.
 +        if (supp && op->op == GGML_OP_FLASH_ATTN_EXT && ggml_get_op_params_i32(op, 3) == GGML_PREC_F32) {
 +            supp = false;

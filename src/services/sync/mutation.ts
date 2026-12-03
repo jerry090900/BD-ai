@@ -22,7 +22,7 @@ import type { Conversation, Message, Project } from '../../types';
 import type { KnowledgeDocumentSnapshot } from './knowledgeDocument';
 import { serializeMessageContext } from './messageContext';
 
-/** Stable wire entity names shared with Off Grid Desktop. */
+/** Stable wire entity names shared with BD Desktop. */
 export const CORE_SYNC_ENTITIES = {
   // Dependency order is wire order: parents must materialize before children.
   project: 'project',

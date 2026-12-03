@@ -9,7 +9,7 @@ describe('Home with a saved remote Text selection', () => {
       state: {
         servers: [{
           id: 'gateway',
-          name: 'Off Grid AI Gateway',
+          name: 'BD Gateway',
           endpoint: 'http://192.168.1.50:7878',
           providerType: 'openai-compatible',
           createdAt: '2026-09-12T00:00:00.000Z',

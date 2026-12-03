@@ -1,34 +1,34 @@
 {
-  "name": "Off Grid",
-  "identifier": "ai.offgridmobile.source",
+  "name": "BD",
+  "identifier": "com.jerry090900.bd.source",
   "subtitle": "On-device AI apps",
-  "description": "AltStore source for Off Grid — run LLMs, generate images, and transcribe speech entirely on-device.",
-  "iconURL": "https://raw.githubusercontent.com/alichherawalla/offline-mobile-llm-manager/main/ios/OffgridMobile/Images.xcassets/AppIcon.appiconset/icon.png",
+  "description": "AltStore source for BD — run LLMs, generate images, and transcribe speech entirely on-device.",
+  "iconURL": "https://raw.githubusercontent.com/jerry090900/BD/main/ios/OffgridMobile/Images.xcassets/AppIcon.appiconset/icon.png",
   "headerURL": "",
-  "website": "https://github.com/alichherawalla/off-grid-mobile",
-  "sourceURL": "https://raw.githubusercontent.com/alichherawalla/offline-mobile-llm-manager/main/altstore-source.json",
+  "website": "https://github.com/jerry090900/BD",
+  "sourceURL": "https://raw.githubusercontent.com/jerry090900/BD/main/altstore-source.json",
   "apps": [
     {
-      "name": "Off Grid",
-      "bundleIdentifier": "ai.offgridmobile",
-      "developerName": "Off Grid",
+      "name": "BD",
+      "bundleIdentifier": "com.jerry090900.bd",
+      "developerName": "BD",
       "subtitle": "On-device AI",
       "localizedDescription": "Run large language models, generate images with Stable Diffusion, and transcribe speech with Whisper — all on-device, fully offline, no cloud required. Your chats and files never leave your device.",
-      "iconURL": "https://raw.githubusercontent.com/alichherawalla/offline-mobile-llm-manager/main/ios/OffgridMobile/Images.xcassets/AppIcon.appiconset/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/jerry090900/BD/main/ios/OffgridMobile/Images.xcassets/AppIcon.appiconset/icon.png",
       "tintColor": "000000",
       "versions": [
         {
           "version": "0.0.42",
           "date": "2026-02-14",
           "size": 13056961,
-          "downloadURL": "https://github.com/alichherawalla/off-grid-mobile/releases/download/v0.0.42/OffgridMobile-v0.0.42.ipa",
+          "downloadURL": "https://github.com/jerry090900/BD/releases/download/v0.0.42/OffgridMobile-v0.0.42.ipa",
           "localizedDescription": "Update to v0.0.42"
         },
         {
           "version": "0.0.32",
           "date": "2026-02-14",
           "size": 0,
-          "downloadURL": "https://github.com/alichherawalla/off-grid-mobile/releases/latest/download/OffgridMobile.ipa",
+          "downloadURL": "https://github.com/jerry090900/BD/releases/latest/download/OffgridMobile.ipa",
           "localizedDescription": "Initial AltStore release."
         }
       ]

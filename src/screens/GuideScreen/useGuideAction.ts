@@ -8,18 +8,16 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { useAppStore, useRemoteServerStore } from '../../stores';
-import { selectHasProAccess } from '../../stores/proAccessSlice';
 import { useHasRegisteredScreen } from '../../navigation/screenRegistry';
 import { useGetPro } from '../../hooks/useGetPro';
 import { useOpenSync } from '../../hooks/useOpenSync';
-import { useOpenProTools } from '../../hooks/useOpenProTools';
 import { useOtherProduct } from '../../hooks/useOtherProduct';
 import type { GuideOpen, MobileGuideTopic } from './guideTopics';
 
 export interface GuideAction {
   label: string;
   icon: string;
-  /** Pro the person does not have yet: the button leads to Get Pro. */
+  /** Whether the action needs a capability this build does not have. */
   locked: boolean;
   external: boolean;
   onPress: () => void;
@@ -35,27 +33,34 @@ const OPEN_LABEL: Record<GuideOpen, string> = {
   vault: 'Open Vault',
   sync: 'Open Sync',
   clipboard: 'Open Clipboard',
-  tools: 'Open Connectors',
+  tools: 'Open Tools',
   improve: 'Try Scribe',
 };
 
-/** Pro screens: they exist on this phone only when Pro registered them. */
+/** Screens that exist on this phone only when something registered them at run time. */
 const PRO_SCREEN: Partial<Record<GuideOpen, keyof RootStackParamList | string>> = {
   notes: 'Notes',
   vault: 'Vault',
   clipboard: 'Clipboard',
 };
 
+/** Topics whose only way in is one of those screens: hidden when the screen is absent. */
+const NEEDS_SCREEN: Partial<Record<GuideOpen, string>> = {
+  notes: 'Notes',
+  vault: 'Vault',
+  clipboard: 'Clipboard',
+  sync: 'Sync',
+  improve: 'ScribeImprove',
+};
+
 export function useGuideAction(): (topic: MobileGuideTopic) => GuideAction | null {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const hasPro = useAppStore(selectHasProAccess);
   const hasChatModel = useAppStore(s => Boolean(s.activeModelId));
   const hasImageModel = useAppStore(s => s.downloadedImageModels.length > 0);
   const hasVideoModel = useAppStore(s => s.downloadedVideoModels.length > 0);
   const remoteMedia = useRemoteServerStore(s => s.activeRemoteMediaServerIds);
   const getPro = useGetPro();
   const { openSync } = useOpenSync();
-  const openTools = useOpenProTools();
   const openScribe = useOpenScribe();
   const otherProduct = useOtherProduct('guide');
   // Turned off in Settings: its guide page has no button.
@@ -67,6 +72,8 @@ export function useGuideAction(): (topic: MobileGuideTopic) => GuideAction | nul
     Notes: useHasRegisteredScreen('Notes'),
     Vault: useHasRegisteredScreen('Vault'),
     Clipboard: useHasRegisteredScreen('Clipboard'),
+    Sync: useHasRegisteredScreen('Sync'),
+    ScribeImprove: useHasRegisteredScreen('ScribeImprove'),
   };
 
   const go = (open: GuideOpen): void => {
@@ -97,7 +104,7 @@ export function useGuideAction(): (topic: MobileGuideTopic) => GuideAction | nul
         openSync();
         return;
       case 'tools':
-        openTools();
+        navigation.navigate('Tools');
         return;
       case 'improve':
         openScribe();
@@ -114,10 +121,12 @@ export function useGuideAction(): (topic: MobileGuideTopic) => GuideAction | nul
     if (topic.open) {
       const open = topic.open;
       if (off[open]) return null;
-      const locked = topic.pro && !hasPro;
+      const need = NEEDS_SCREEN[open];
+      if (need && !registered[need]) return null;
+      const locked = false;
       return {
-        label: locked ? 'Get Pro' : OPEN_LABEL[open],
-        icon: locked ? 'lock' : 'arrow-right',
+        label: OPEN_LABEL[open],
+        icon: 'arrow-right',
         locked,
         external: false,
         onPress: () => (locked ? getPro('guide') : go(open)),

@@ -1,5 +1,5 @@
 /**
- * The share loop: an image or a reply goes to the system share sheet as a picture with the Off Grid AI
+ * The share loop: an image or a reply goes to the system share sheet as a picture with the BD
  * mark, and the plain download link in the text.
  *
  * Boundaries: the native capture (react-native-view-shot), the OS share sheet (Share on iOS,
@@ -49,7 +49,7 @@ async function drawn(view: ReturnType<typeof render>): Promise<void> {
 
 describe('share text', () => {
   it('is the mark, then the plain download link: no tags, no tracking', () => {
-    expect(shareCard.shareText()).toBe('Made offline on my phone · Off Grid AI\nhttps://getoffgridai.co/download');
+    expect(shareCard.shareText()).toBe('Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download');
     expect(shareCard.shareText()).not.toMatch(/utm_|\?/);
   });
 
@@ -75,12 +75,12 @@ describe('ShareCardHost', () => {
     const shared = shareCard.shareReplyCard('The capital of France is Paris.');
     // The card holds the reply and the mark.
     await waitFor(() => expect(view.getByText('The capital of France is Paris.', { includeHiddenElements: true })).toBeTruthy());
-    expect(view.getByText('Made offline on my phone · Off Grid AI', { includeHiddenElements: true })).toBeTruthy();
+    expect(view.getByText('Made offline on my phone · BD', { includeHiddenElements: true })).toBeTruthy();
     await drawn(view);
     await shared;
     expect(Share.share).toHaveBeenCalledWith({
-      url: expect.stringMatching(/^file:\/\/.*\/share-cards\/off-grid-ai-\d+\.png$/),
-      message: 'Made offline on my phone · Off Grid AI\nhttps://getoffgridai.co/download',
+      url: expect.stringMatching(/^file:\/\/.*\/share-cards\/jerry090900-\d+\.png$/),
+      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download',
     });
     expect(RNFS.moveFile).toHaveBeenCalledWith('/tmp/ReactNative/capture.png', expect.stringContaining('/share-cards/'));
     expect(view.queryByTestId('share-card', { includeHiddenElements: true })).toBeNull();
@@ -144,7 +144,7 @@ describe('Share as card in the message menu', () => {
     await waitFor(() => expect(view.getByTestId('share-card-reply', { includeHiddenElements: true })).toHaveTextContent('A clear answer.'));
     await drawn(view);
     await waitFor(() => expect(Share.share).toHaveBeenCalledWith({
-      url: expect.stringMatching(/\/share-cards\/off-grid-ai-\d+\.png$/),
+      url: expect.stringMatching(/\/share-cards\/jerry090900-\d+\.png$/),
       message: shareCard.shareText(),
     }));
   });

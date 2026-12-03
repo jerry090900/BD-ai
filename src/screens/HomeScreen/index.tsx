@@ -1,20 +1,15 @@
 import { videoModelDisplayName } from '../../utils/modelHelpers';
-import { useOpenScribe } from '../../hooks/useOpenScribe';
 import { useAppStore } from '../../stores/appStore';
-import React, { useCallback, useEffect } from 'react';
-import { View, Text, Image, Linking } from 'react-native';
-import { OFF_GRID_DESKTOP_URL } from '../../constants';
-import { withUtm } from '../../utils/utm';
+import React from 'react';
+import { View, Text, Image } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { TouchableOpacity } from '../../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useIsFocused } from '@react-navigation/native';
 import {
   Button,
   Card,
   CustomAlert,
   hideAlert,
-  showAlert,
   ModelSelectorModal,
 } from '../../components';
 import { AnimatedEntry } from '../../components/AnimatedEntry';
@@ -24,17 +19,13 @@ import { useAliveScrollRef } from '../../components/AliveProvider';
 import { ListGroup } from '../../components/ListGroup';
 import { useFocusTrigger } from '../../hooks/useFocusTrigger';
 import Icon from 'react-native-vector-icons/Feather';
-import IconMC from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useThemedStyles, useTheme } from '../../theme';
 import { createStyles } from './styles';
 import { useHomeScreen, HomeScreenNavigationProp } from './hooks/useHomeScreen';
 import { RecentConversations } from './components/RecentConversations';
 import { LoadingOverlay } from './components/LoadingOverlay';
-import { DesktopPromoCard } from './components/DesktopPromoCard';
 import { HomePicks } from './components/HomePicks';
 import { FeatureShowcase, showcaseFeatures } from './components/FeatureShowcase';
-import { useIsProActive } from '../../hooks/useIsProActive';
-import { useOpenProTools } from '../../hooks/useOpenProTools';
 import { ModelsSummaryRow } from '../../components/models/ModelsSummaryRow';
 import {
   ModelsManagerSheet,
@@ -49,26 +40,10 @@ import { WHISPER_MODELS } from '../../services';
 import { transcriptionModelName } from '../../services/whisperModels';
 import { useWithRemoteCatalog } from '../../stores/modelCatalogStore';
 import { useUiModeStore } from '../../stores/uiModeStore';
-import { SLOTS, useSlot } from '../../bootstrap/slotRegistry';
-import { useHasRegisteredScreen } from '../../navigation/screenRegistry';
-import { useOpenSync } from '../../hooks/useOpenSync';
 import { useActiveRemoteModelLabels } from '../../hooks/useActiveRemoteModelLabels';
 import { openSupportEmail } from '../../utils/supportEmail';
 import { SCROLL_DEPTH_PROPS } from '../../constants/scrollDepth';
-import { useGetPro } from '../../hooks/useGetPro';
-import { boostPromoVisible } from '@offgrid/models';
-import { boostPromo } from '../../services/analytics/analytics';
-import { useOpenBoost } from '../../hooks/useOpenBoost';
 import { useWideLayout } from '../../hooks/useWideLayout';
-
-/** The private cloud offer is one of Home's cards: counted shown with Home, like the Models card with Models. */
-const BoostShownOnFocus: React.FC<{ shown: boolean }> = ({ shown }) => {
-  const isFocused = useIsFocused();
-  useEffect(() => {
-    if (shown && isFocused) boostPromo('shown', 'home');
-  }, [shown, isFocused]);
-  return null;
-};
 
 type HomeScreenProps = {
   navigation: HomeScreenNavigationProp;
@@ -103,18 +78,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   // columns end near the same line instead of one running on past a blank half.
   const picksBeside = wide && portrait;
   const styles = useThemedStyles(createStyles);
-  const SyncHomeCard = useSlot(SLOTS.homeSyncCard);
-  const HomeNotificationsButton = useSlot(SLOTS.homeNotificationsButton);
-  const { isSyncUnlocked, openSync, openSyncNotifications } = useOpenSync();
-  const getPro = useGetPro();
-  // Notes is Pro: without it the row leads to the upgrade screen.
-  const notesUnlocked = useHasRegisteredScreen('Notes');
-  // Vault is Pro too, reached the same way.
-  const vaultUnlocked = useHasRegisteredScreen('Vault');
-  // Turned off in Settings: its card is gone, upgrade offer included.
-  const featureSwitches = useAppStore(s => s.featureSwitches);
-  const isProActive = useIsProActive();
-  const openProTools = useOpenProTools();
 
   const {
     pickerType,
@@ -193,44 +156,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     voice: voiceSummary ? 1 : 0,
   };
 
-  const boostClosedVersion = useAppStore(s => s.boostPromoClosedVersion);
-  const homeBoostShown = boostPromoVisible(boostClosedVersion);
-  // The offer is one of Home's cards: counted shown with Home, like the Models card with Models.
-  // Counted from a small child that reads focus, so a tab switch does not re-render all of Home.
-  // The top of Home: everything it does, free and Pro, what this person has not tried first.
-  const openScribe = useOpenScribe();
-  const openBoost = useOpenBoost('home', useCallback(
-    () => setAlertState(showAlert("You're offline", 'Connect to the internet to see the offer.')),
-    [setAlertState],
-  ));
   const showcase = showcaseFeatures(
     {
       imagesMade: generatedImages.length,
-      videosMade: generatedVideos.length,
-      hasVoice: (modelCounts.voice ?? 0) > 0,
       hasSpeech: (modelCounts.speech ?? 0) > 0,
-      showBoost: homeBoostShown,
     },
     {
-      // A picture or a clip: the chat opens in that mode (it picks the model), as the guide does. A plain
-      // New chat did nothing once the models were ejected, and opened a text chat when it worked.
       image: () => (downloadedImageModels.length > 0 ? navigation.navigate('Chat', { mode: 'image' }) : presentModelSheet('image')),
-      video: () => ((modelCounts.video ?? 0) > 0 ? navigation.navigate('Chat', { mode: 'video' }) : presentModelSheet('video')),
-      voice: () => presentModelSheet('voice'),
       speech: () => presentModelSheet('speech'),
       documents: () => navigation.navigate('Main', { screen: 'ProjectsTab' }),
-      sync: openSync,
-      tools: openProTools,
-      notes: () => navigation.navigate('Notes' as never),
-      improve: openScribe,
-      vault: () => navigation.navigate('Vault' as never),
-      pro: () => getPro('home-showcase'),
-      explain: topicId => navigation.navigate('GuideTopic', { id: topicId }),
-      desktop: () => { Linking.openURL(withUtm(OFF_GRID_DESKTOP_URL, 'home-showcase')).catch(() => {}); },
-      boost: openBoost,
     },
-    isProActive,
-    featureSwitches,
   );
 
   // Stash an action and close the manager; the action runs from the manager's
@@ -329,7 +264,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View testID="home-screen" style={styles.scrollView}>
         <ScreenField />
-        <BoostShownOnFocus shown={homeBoostShown} />
         <Animated.ScrollView
           ref={scrollRef}
           {...SCROLL_DEPTH_PROPS}
@@ -348,11 +282,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                   accessible={false}
                   testID="home-app-logo"
                 />
-                <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>Off Grid AI</Text>
+                <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>BD</Text>
               </View>
               <View style={styles.headerActions}>
-                {/* What it does for you: every feature, and an Ask box (Mac, 2026-11-17).
-                    Order: info, notifications, Pro (Mac, 2026-11-17). */}
+                {/* What it does for you: every feature, and an Ask box.
+                    Order: info, notifications. */}
                 <TouchableOpacity
                   onPress={() => navigation.navigate('Guide')}
                   style={styles.crownButton}
@@ -362,20 +296,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 >
                   <Icon name="info" size={18} color={colors.textSecondary} />
                 </TouchableOpacity>
-                {HomeNotificationsButton ? (
-                  <HomeNotificationsButton onOpen={openSyncNotifications} />
-                ) : null}
-                <TouchableOpacity
-                  onPress={() => getPro('home-crown')}
-                  style={styles.crownButton}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Off Grid AI Pro"
-                >
-                  <IconMC name="crown" size={18} color={colors.textSecondary} />
-                </TouchableOpacity>
               </View>
             </View>
-            {/* Two rows (hand check 2026-11-06: one row cut the name to "Off Grid AI…"): the name with
+            {/* Two rows (hand check 2026-11-06: one row cut the name to "BD…"): the name with
                 its icons above, the promise with the one main action below. */}
             <View style={styles.promiseRow}>
               {/* The brand's promise, word for word (brand_tone_voice: never "nothing leaves your device"). Balanced
@@ -431,21 +354,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           </View>
           <View style={wide ? styles.wideSide : styles.stack}>
           {wide ? modelsAndSetup : null}
-          {/* After your recent work: Clipboard, Sync, Gallery, Notes and feedback in one surface with hairlines
-              (desktop's one surface), not a stack of boxes. Pro's Sync slot renders bare rows. */}
+          {/* After your recent work: Clipboard, Sync, Gallery, Notes and feedback in one surface with
+              hairlines (desktop's one surface), not a stack of boxes. */}
           <AnimatedEntry index={5} staggerMs={50} trigger={focusTrigger}>
             <ListGroup style={styles.linksGroup}>
-              {SyncHomeCard ? (
-                <SyncHomeCard
-                  isUnlocked={isSyncUnlocked}
-                  onOpen={openSync}
-                  onOpenClipboard={() =>
-                    isSyncUnlocked
-                      ? navigation.navigate('Clipboard' as never)
-                      : getPro('home-clipboard')
-                  }
-                />
-              ) : null}
               <AnimatedPressable
                 style={styles.galleryCard}
                 onPress={() => navigation.navigate('Gallery')}
@@ -464,61 +376,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 </View>
                 <Icon name="chevron-right" size={16} color={colors.textMuted} />
               </AnimatedPressable>
-              {/* Notes is Pro: a row like its neighbours; without Pro the crown says why it opens the upgrade page. */}
-              <AnimatedPressable
-                style={styles.galleryCard}
-                onPress={() =>
-                  notesUnlocked
-                    ? navigation.navigate('Notes' as never)
-                    : getPro('home-notes')
-                }
-                hapticType="selection"
-                testID="home-notes-card"
-                accessibilityRole="button"
-                accessibilityLabel={notesUnlocked ? 'Notes' : 'Notes, part of Off Grid AI Pro'}
-              >
-                <Icon name="file-text" size={18} color={colors.textSecondary} />
-                <View style={styles.galleryCardInfo}>
-                  <Text style={styles.galleryCardTitle}>Notes</Text>
-                  <Text style={styles.galleryCardMeta} numberOfLines={1}>Write privately, with your model's help.</Text>
-                </View>
-                {notesUnlocked ? null : (
-                  <IconMC name="crown" size={14} color={colors.textMuted} />
-                )}
-                <Icon name="chevron-right" size={16} color={colors.textMuted} />
-              </AnimatedPressable>
-              {/* Vault is Pro: the same row as Notes; without Pro the crown says why it opens the upgrade page. */}
-              {featureSwitches.vault ? (
-                <AnimatedPressable
-                  style={styles.galleryCard}
-                  onPress={() =>
-                    vaultUnlocked
-                      ? navigation.navigate('Vault' as never)
-                      : getPro('home-vault')
-                  }
-                  hapticType="selection"
-                  testID="home-vault-card"
-                  accessibilityRole="button"
-                  accessibilityLabel={vaultUnlocked ? 'Vault' : 'Vault, part of Off Grid AI Pro'}
-                >
-                  <Icon name="lock" size={18} color={colors.textSecondary} />
-                  <View style={styles.galleryCardInfo}>
-                    <Text style={styles.galleryCardTitle}>Vault</Text>
-                    <Text style={styles.galleryCardMeta} numberOfLines={1}>Your passwords, sealed on this phone.</Text>
-                  </View>
-                  {vaultUnlocked ? null : (
-                    <IconMC name="crown" size={14} color={colors.textMuted} />
-                  )}
-                  <Icon name="chevron-right" size={16} color={colors.textMuted} />
-                </AnimatedPressable>
-              ) : null}
               {/* A row like its neighbours, not a row with a button in it (design philosophy: rhythm). */}
               <AnimatedPressable
                 style={styles.galleryCard}
                 onPress={() =>
                   openSupportEmail({
-                    subject: '[Idea] Off Grid AI Mobile',
-                    body: 'Hi,\n\nI would like to see this in Off Grid AI Mobile:\n\n',
+                    subject: '[Idea] BD Mobile',
+                    body: 'Hi,\n\nI would like to see this in BD Mobile:\n\n',
                   })
                 }
                 hapticType="selection"
@@ -536,8 +400,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </ListGroup>
           </AnimatedEntry>
 
-          {/* Off Grid AI Desktop — live announcement; owns its own copy/dismiss state. */}
-          <DesktopPromoCard />
           {picksBeside ? <HomePicks /> : null}
           </View>
           </View>

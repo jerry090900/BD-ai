@@ -1,5 +1,5 @@
 /**
- * The way to another Off Grid AI app from this phone: the desktop app or the browser extension.
+ * The way to another BD app from this phone: the desktop app or the browser extension.
  * The label and the address are the shared rule's (productAction in @offgrid/features); this only
  * says what the phone knows (is a desktop paired) and does the tap.
  *

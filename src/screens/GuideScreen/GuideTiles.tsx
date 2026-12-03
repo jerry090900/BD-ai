@@ -118,7 +118,6 @@ export const GuideTiles: React.FC<{
       {onPick ? (
         <Text style={styles.title} numberOfLines={1}>
           {topic.label}
-          {topic.pro ? '  ·  Pro' : ''}
         </Text>
       ) : null}
       <Text style={styles.label} numberOfLines={2}>

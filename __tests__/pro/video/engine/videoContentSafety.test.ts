@@ -1,7 +1,7 @@
 /**
  * Video content safety on the phone (Google Play AI-Generated Content policy), the same rules as images.
  *
- * SPEC (OGAM): a clip described with sexual or nude words is refused before any model runs, and says
+ * SPEC (BD): a clip described with sexual or nude words is refused before any model runs, and says
  * why. Every finished clip is checked on the phone, frame by frame, before it reaches the chat or the
  * library; a clip the check marks is deleted and the card says it was not made, with no Retry. A safe
  * clip lands as before.

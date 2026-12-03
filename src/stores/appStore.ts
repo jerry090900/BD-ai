@@ -92,7 +92,7 @@ export type AppSettings = {
   videoNegative: string;
   enhanceVideoPrompts: boolean;
   imageSteps: number;
-  /** sd.cpp models keep their own steps, guidance and size, as on Off Grid Desktop (shared
+  /** sd.cpp models keep their own steps, guidance and size, as on BD Desktop (shared
    *  ImageParameterStore): one global value would give a 4-step Lightning model 50 steps. */
   imageParameterOverrides?: ImageParameterStore;
   imageGuidanceScale: number;

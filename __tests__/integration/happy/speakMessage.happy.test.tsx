@@ -1,5 +1,5 @@
 /**
- * HAPPY-PATH (UI, BEHAVIORAL) — speak an assistant reply aloud. OGAM spec: with TTS enabled, opening a reply's
+ * HAPPY-PATH (UI, BEHAVIORAL) — speak an assistant reply aloud. BD spec: with TTS enabled, opening a reply's
  * action menu and tapping "Speak" sends THAT message's text to the audio engine; and you can never "speak"
  * your own (user) message. Tested through BOTH menu-open paths (long-press AND 3-dots).
  *

@@ -22,7 +22,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SectionLabel } from '../components/SectionLabel';
 
 const CHECK_RESULT: Record<EngineCheckOutcome, string> = {
-  staged: 'A newer engine is ready. It switches on the next time you open Off Grid AI.',
+  staged: 'A newer engine is ready. It switches on the next time you open BD.',
   current: 'You have the newest engine.',
   failed: 'Could not check right now. Check your connection and try again.',
   off: 'Turn on engine updates to check.',
@@ -39,7 +39,7 @@ function lastChecked(at: number | null): string {
   return `Last checked ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))}`;
 }
 
-/** Settings → Engine updates: whether Off Grid AI takes newer engines without an app update. */
+/** Settings → Engine updates: whether BD takes newer engines without an app update. */
 export const EngineUpdatesScreen: React.FC = () => {
   const navigation = useNavigation();
   const { colors } = useTheme();
@@ -78,7 +78,7 @@ export const EngineUpdatesScreen: React.FC = () => {
                 <View style={styles.settingInfo}>
                   <Text style={styles.settingLabel}>Automatic engine updates</Text>
                   <Text style={styles.settingHint}>
-                    Off Grid AI gets faster engines and support for new models without an app update. They download in
+                    BD gets faster engines and support for new models without an app update. They download in
                     the background and switch on the next time you open the app.
                   </Text>
                 </View>
@@ -130,7 +130,7 @@ export const EngineUpdatesScreen: React.FC = () => {
           {info && !overTheAir ? (
             // A footnote, not another box (hand test 60).
             <Text style={styles.infoText} testID="engine-updates-with-app">
-                On iPhone, engines update with Off Grid AI. Update the app from the App Store to get the newest engine
+                On iPhone, engines update with BD. Update the app from the App Store to get the newest engine
                 and support for new models.
             </Text>
           ) : null}

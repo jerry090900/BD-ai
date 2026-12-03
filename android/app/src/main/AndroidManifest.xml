@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Off Grid Sync: NSD/mDNS multicast for device discovery (react-native-zeroconf). -->
+    <!-- Device Sync: NSD/mDNS multicast for device discovery (react-native-zeroconf). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -99,13 +99,13 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
-        <!-- Returns from the browser: offgrid://oauth/callback (MCP OAuth) and offgrid://pro/unlock (paid in the checkout sheet) -->
+        <!-- Returns from the browser: bd://oauth/callback (MCP OAuth) and bd://pro/unlock (kept for older links) -->
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="offgrid" android:host="oauth" />
-            <data android:scheme="offgrid" android:host="pro" />
+            <data android:scheme="bd" android:host="oauth" />
+            <data android:scheme="bd" android:host="pro" />
         </intent-filter>
       </activity>
 
@@ -113,7 +113,7 @@
            selection-menu action receives only the text the user chose and stores it until the
            existing clipboard sync owner can import it. -->
       <activity
-          android:name="ai.offgridmobile.clipboard.ProcessTextActivity"
+          android:name="com.jerry090900.bd.clipboard.ProcessTextActivity"
           android:label="@string/process_text_action_label"
           android:exported="true"
           android:excludeFromRecents="true"
@@ -129,7 +129,7 @@
       <!-- Scribe "Improve" in the selection menu: the app shows better versions and the chosen one
            replaces the selection in the calling app. Stays open, invisible, until then. -->
       <activity
-          android:name="ai.offgridmobile.scribe.ImproveTextActivity"
+          android:name="com.jerry090900.bd.scribe.ImproveTextActivity"
           android:label="@string/improve_text_action_label"
           android:exported="true"
           android:excludeFromRecents="true"
@@ -158,11 +158,11 @@
           tools:node="merge" />
 
       <!-- Personal Mesh residency: holds mDNS discovery, the TCP listener and in-flight
-           transfers open while Off Grid is backgrounded. Without it Android suspends the
+           transfers open while BD is backgrounded. Without it Android suspends the
            process and the peer keeps showing this device as connected. Not exported - only
            this app may start it. -->
       <service
-          android:name="ai.offgridmobile.sync.MeshResidencyService"
+          android:name="com.jerry090900.bd.sync.MeshResidencyService"
           android:enabled="true"
           android:exported="false"
           android:foregroundServiceType="connectedDevice" />

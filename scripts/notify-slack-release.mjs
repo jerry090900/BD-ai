@@ -12,7 +12,7 @@
 //   SLACK_BOT_TOKEN    a Bot User OAuth token (xoxb-…, chat:write) + SLACK_CHANNEL
 //   With neither set => no-op, exit 0.
 // Content env:
-//   PRODUCT          e.g. "Off Grid AI Desktop"
+//   PRODUCT          e.g. "BD Desktop"
 //   VERSION          e.g. "0.0.39-beta.63"
 //   CHANNEL_LABEL    "beta" | "stable" (optional, shown as a tag)
 //   NOTES_FILE       (default release-notes.md)
@@ -26,7 +26,7 @@ const token = process.env.SLACK_BOT_TOKEN;
 if (!webhook && !token) { warn('no SLACK_WEBHOOK_URL or SLACK_BOT_TOKEN set — skipping announcement (no-op).'); process.exit(0); }
 
 const channel = process.env.SLACK_CHANNEL || 'C0AFARY80HJ';
-const product = process.env.PRODUCT || 'Off Grid AI';
+const product = process.env.PRODUCT || 'BD';
 const version = process.env.VERSION || '';
 const label = (process.env.CHANNEL_LABEL || '').trim();
 const notesFile = process.env.NOTES_FILE || 'release-notes.md';

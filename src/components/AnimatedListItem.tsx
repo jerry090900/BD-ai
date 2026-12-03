@@ -29,7 +29,7 @@ export interface AnimatedListItemProps {
   testID?: string;
   /**
    * Accessibility label for the whole row. Without one, iOS concatenates every child into a single
-   * run-on name - a projects row read as "O, Off Grid AI …, , 0, Known Off Grid AI source materi…"
+   * run-on name - a projects row read as "O, BD …, , 0, Known BD source materi…"
    * - which is unusable to VoiceOver and leaves the row unaddressable by name.
    */
   accessibilityLabel?: string;

@@ -41,7 +41,7 @@ export const ShareCardHost: React.FC = () => {
       // The share sheet reads files from the app's own folder (Android's FileProvider root).
       await RNFS.unlink(SHARE_DIR).catch(() => {});
       await RNFS.mkdir(SHARE_DIR);
-      const path = `${SHARE_DIR}/off-grid-ai-${Date.now()}.png`;
+      const path = `${SHARE_DIR}/jerry090900-${Date.now()}.png`;
       await RNFS.moveFile(tmp.replace(/^file:\/\//, ''), path);
       job.resolve(path);
     } catch (error) {

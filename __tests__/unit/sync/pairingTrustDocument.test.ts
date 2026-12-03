@@ -21,7 +21,7 @@ describe('the pairing trust document', () => {
   const installation = {
     installationId: 'machine-1',
     syncDeviceId: 'desktop-peer',
-    deviceName: 'Off Grid AI Desktop',
+    deviceName: 'BD Desktop',
     platform: 'macos' as const,
     lastActiveAt: 1_700_000_000_000,
     createdAt: 1_700_000_000_000,

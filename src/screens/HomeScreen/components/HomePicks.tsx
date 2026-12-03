@@ -1,12 +1,11 @@
 /**
  * Home's "Your picks": what you picked in onboarding (or later in Settings), first on Home, each
- * one tap from where it lives. A Pro pick without Pro leads to Get Pro; one with no screen on the
- * phone opens its guide page. No picks: nothing shows, and Home is as it always was.
+ * one tap from where it lives. One with no screen on the phone opens its guide page. No picks:
+ * nothing shows, and Home is as it always was.
  */
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import IconMC from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AnimatedPressable } from '../../../components/AnimatedPressable';
@@ -52,11 +51,7 @@ export const HomePicks: React.FC = () => {
               hapticType="selection"
               testID={`home-pick-${topic.id}`}
               accessibilityRole="button"
-              accessibilityLabel={
-                action?.locked
-                  ? `${topic.label}, part of Off Grid AI Pro`
-                  : topic.label
-              }
+              accessibilityLabel={topic.label}
             >
               <Icon name={topic.icon} size={18} color={colors.textSecondary} />
               <View style={styles.info}>
@@ -65,9 +60,6 @@ export const HomePicks: React.FC = () => {
                   {topic.tagline}
                 </Text>
               </View>
-              {action?.locked ? (
-                <IconMC name="crown" size={14} color={colors.textMuted} />
-              ) : null}
               <Icon name="chevron-right" size={16} color={colors.textMuted} />
             </AnimatedPressable>
           );

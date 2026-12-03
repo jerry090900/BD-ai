@@ -231,7 +231,7 @@ ANDROID_CHANGELOG="$ROOT_DIR/fastlane/metadata/android/en-US/changelogs/${BUILD_
 gen_notes_with_claude() {
   command -v claude >/dev/null || return 1
   printf '%s\n' "$COMMITS" | claude -p \
-"Turn these git commits into concise user-facing beta release notes for testers of Off Grid AI (a private on-device AI app). Group under short markdown headings (Features / Fixes / Improvements). One bullet per user-visible change, plain language, focus on the outcome. Follow the brand voice: no em dashes, no exclamation marks, no words like revolutionary/seamlessly/robust. Output ONLY the markdown, no preamble." \
+"Turn these git commits into concise user-facing beta release notes for testers of BD (a private on-device AI app). Group under short markdown headings (Features / Fixes / Improvements). One bullet per user-visible change, plain language, focus on the outcome. Follow the brand voice: no em dashes, no exclamation marks, no words like revolutionary/seamlessly/robust. Output ONLY the markdown, no preamble." \
     2>/dev/null
 }
 
@@ -336,7 +336,7 @@ git commit -m "chore(beta): ${BETA_VERSION} (build ${BUILD_NUMBER}) [skip ci]"
 # is owned by scripts/lib/version.js so the writer here and the reader in promote can never
 # drift. Also stored in the GitHub prerelease body below as a redundant recovery path.
 BUILD_LINE=$(node scripts/lib/version.js build-line "$BUILD_NUMBER") || error "Could not format the build annotation for ${BUILD_NUMBER}"
-git tag -a "$TAG" -m "Off Grid ${BETA_VERSION}
+git tag -a "$TAG" -m "BD ${BETA_VERSION}
 
 ${BUILD_LINE}
 Shared: ${SHARED_SHA}"
@@ -354,13 +354,13 @@ cp build/OffgridMobile.ipa "$IPA_DST"; GH_ARGS+=("$IPA_DST")
 # Carry the tested build id into the prerelease body too (redundant with the annotated tag),
 # so `gh release view "$TAG"` is a second recovery path if the local tag object is missing.
 printf '\n\n%s\n' "$BUILD_LINE" >> "$NOTES_FILE"
-gh release create "$TAG" ${GH_ARGS[@]+"${GH_ARGS[@]}"} --prerelease --title "Off Grid ${BETA_VERSION} (beta)" --notes-file "$NOTES_FILE"
+gh release create "$TAG" ${GH_ARGS[@]+"${GH_ARGS[@]}"} --prerelease --title "BD ${BETA_VERSION} (beta)" --notes-file "$NOTES_FILE"
 
 # Announce the beta in Slack — fail-soft, a chat message must never fail a shipped build. Webhook comes
 # from .env.keygen locally (mirrors the SLACK_WEBHOOK_URL repo secret the release workflows use);
 # notify-slack-release.mjs no-ops if it is unset.
 SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL:-$(sed -n 's/^SLACK_WEBHOOK_URL=//p' "$ROOT_DIR/.env.keygen" 2>/dev/null)}" \
-  PRODUCT="Off Grid AI Mobile" VERSION="$BETA_VERSION" CHANNEL_LABEL="beta" \
+  PRODUCT="BD Mobile" VERSION="$BETA_VERSION" CHANNEL_LABEL="beta" \
   RELEASE_URL="$(gh release view "$TAG" --json url -q .url 2>/dev/null)" NOTES_FILE="$NOTES_FILE" \
   node "$ROOT_DIR/scripts/notify-slack-release.mjs" || true
 

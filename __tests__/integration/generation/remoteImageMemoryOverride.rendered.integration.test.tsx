@@ -81,7 +81,7 @@ describe('remote image memory refusal in Chat', () => {
 });
 
 /**
- * Item 8 (handoff 2026-10-17, commit 218b48963): Off Grid AI Desktop runs an image as an async job. When
+ * Item 8 (handoff 2026-10-17, commit 218b48963): BD Desktop runs an image as an async job. When
  * that JOB (not the HTTP submission) ends `failed` with Desktop's image memory guard, the chat shows the
  * reason in plain words (no `OFFGRID_IMAGE_MEMORY_LIMIT` prefix) and offers "Run anyway"; tapping it
  * resubmits with the memory override and the image appears in the chat.

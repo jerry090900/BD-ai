@@ -1,7 +1,7 @@
 /**
  * Which video model this phone uses, and how a person picks another.
  *
- * SPEC (OGAM user's view): Home › Video lists the video models on this phone. The one in use shows a
+ * SPEC (BD user's view): Home › Video lists the video models on this phone. The one in use shows a
  * check; any other shows an empty circle ("Use this model"). A tap on the row or the circle picks it.
  * (Which one is the default, Turbo first, is the pure rule in engine/phoneVideoPacks.test.ts.)
  *
@@ -13,7 +13,7 @@ import { closeStudioApp, launchStudioApp } from '../../harness/videoStudioApp';
 
 afterEach(() => closeStudioApp(), 90_000);
 
-const LIGHT21 = 'off-grid-ai/Wan2.1-T2V-1.3B-GGUF-Q4';
+const LIGHT21 = 'jerry090900/Wan2.1-T2V-1.3B-GGUF-Q4';
 const TURBO = 'hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF';
 
 function installOnPhone(rtl: typeof import('@testing-library/react-native'), ids: string[], active: string | null) {

@@ -2,7 +2,7 @@
  * WHERE the four devices are. One file, because it kept drifting.
  *
  * The Windows tunnel moved from 9223 to 9224 and `mesh-routes.mjs` went on defaulting to 9223, so a
- * sweep reported "no Off Grid page on 192.168.1.94:9223" - a live, healthy app read as a dead one.
+ * sweep reported "no BD page on 192.168.1.94:9223" - a live, healthy app read as a dead one.
  * That is the whole reason this exists: a flow asks for `macos` and gets wherever macOS actually is,
  * and moving a box is a one-line edit here rather than a grep across every flow.
  *

@@ -96,7 +96,7 @@ export interface NativeFileSystemModule {
  * The one RNFS boundary used by node tests.
  *
  * memfs owns the directory tree and byte storage. This adapter only translates that real tree to
- * the `react-native-fs` contract. Off Grid services stay real above this boundary.
+ * the `react-native-fs` contract. BD services stay real above this boundary.
  */
 export function createNativeFileSystemBoundary(
   options: NativeFileSystemOptions = {},

@@ -6,7 +6,7 @@
  * longest - and it evicted itself. The new device came on, and on the next launch this phone found
  * its own installation gone and dropped out of Pro.
  *
- * SPEC (OGAM user's view): I add a device from my phone when every seat is used. The device I have
+ * SPEC (BD user's view): I add a device from my phone when every seat is used. The device I have
  * not used for longest makes room. My phone is still Pro, today and after I reopen the app, and the
  * new device is in my list.
  *
@@ -41,8 +41,8 @@ const NEW_IPAD = { id: 'new-ipad', name: 'New iPad', platform: 'ios' };
 async function openProScreen(app: App) {
   const { view, rtl } = app;
   rtl.fireEvent.press(view.getByTestId('settings-tab'));
-  rtl.fireEvent.press(await view.findByText('Off Grid AI Pro'));
-  await view.findByText('Off Grid AI Pro');
+  rtl.fireEvent.press(await view.findByText('BD Pro'));
+  await view.findByText('BD Pro');
 }
 
 async function openDevicesFromSettings(app: App) {

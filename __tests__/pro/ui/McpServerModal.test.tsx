@@ -62,7 +62,7 @@ maybe('McpServerModal', () => {
     });
 
   const enableOAuth = () =>
-    configureOAuthAdapters({ redirectUri: 'offgrid://oauth/callback' });
+    configureOAuthAdapters({ redirectUri: 'bd://oauth/callback' });
 
   beforeEach(() => {
     jest.clearAllMocks();

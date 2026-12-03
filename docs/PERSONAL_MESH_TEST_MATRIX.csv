@@ -32,9 +32,9 @@
 31,7 Convergence,Offline edits converge on reconnect,Disconnect; edit on both; reconnect,"Deterministic result on both devices; no duplicate records",P0,,,,
 32,7 Convergence,Files transfer with integrity,Send a file each direction,"Byte-identical file lands; progress and completion are shown",P0,,,,
 33,7 Convergence,Interrupted transfer resumes or retries cleanly,Kill Wi-Fi mid-transfer,"Either resumes or fails with a retry - never a truncated file presented as complete",P0,,,,
-34,8 Clipboard,Off Grid transfer is labelled as a transfer,Copy on the Mac with clipboard sync on; check the phone,"Shown as received from the Mac over Off Grid",P0,,,,
-35,8 Clipboard,Apple Universal Clipboard is not claimed as ours,Turn Off Grid clipboard sync OFF; copy on the Mac; check the iPhone,"If the text appears it is labelled a local pasteboard observation, NOT an Off Grid transfer",P0,,,n/a,The exact dishonesty this guards
-36,8 Clipboard,Android clipboard semantics are labelled on their own terms,Copy on the Mac with sync on; check Android,"Arrives as an Off Grid transfer; Android has no Universal Clipboard so nothing arrives with sync off",P0,,n/a,,
+34,8 Clipboard,BD transfer is labelled as a transfer,Copy on the Mac with clipboard sync on; check the phone,"Shown as received from the Mac over BD",P0,,,,
+35,8 Clipboard,Apple Universal Clipboard is not claimed as ours,Turn BD clipboard sync OFF; copy on the Mac; check the iPhone,"If the text appears it is labelled a local pasteboard observation, NOT an BD transfer",P0,,,n/a,The exact dishonesty this guards
+36,8 Clipboard,Android clipboard semantics are labelled on their own terms,Copy on the Mac with sync on; check Android,"Arrives as an BD transfer; Android has no Universal Clipboard so nothing arrives with sync off",P0,,n/a,,
 37,9 Provider,Provider outage keeps verified devices working,Block api.keygen.sh; relaunch,"Pro still works; roster shows it is cached, not authoritative",P0,,,,
 38,9 Provider,Known eviction beats a cached credential,"Evict the device, then block the provider and relaunch it",Device does NOT present itself as Pro active,P0,,,,
 39,9 Provider,Freshness is visible,Compare a fresh load with an offline load,"Says updated just now vs showing saved roster - provider unavailable",P1,,,,

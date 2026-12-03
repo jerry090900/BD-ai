@@ -18,9 +18,9 @@ const { browser, storage, crypto: cryptoAdapter } = mcpOAuthNativeAdapters;
 describe('browser.authorize', () => {
   it('returns the callback URL on success', async () => {
     (InAppBrowser.isAvailable as jest.Mock).mockResolvedValue(true);
-    (InAppBrowser.openAuth as jest.Mock).mockResolvedValue({ type: 'success', url: 'offgrid://oauth/callback?code=abc' });
+    (InAppBrowser.openAuth as jest.Mock).mockResolvedValue({ type: 'success', url: 'bd://oauth/callback?code=abc' });
     await expect(browser.authorize('https://auth.example.com', MCP_OAUTH_REDIRECT_URI))
-      .resolves.toBe('offgrid://oauth/callback?code=abc');
+      .resolves.toBe('bd://oauth/callback?code=abc');
   });
 
   it('throws when no browser is available', async () => {

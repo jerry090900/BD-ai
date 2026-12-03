@@ -128,7 +128,7 @@ function downloadsAccessCopy(): AmbientDirectoryAccessCopy | undefined {
   return {
     configureLabel: access?.media ? 'Start watching' : 'Allow media access',
     description:
-      'New pictures and video saved to your Downloads folder go to your paired devices while the app is open. Android does not let apps pick this folder, so Off Grid AI asks for media access instead.',
+      'New pictures and video saved to your Downloads folder go to your paired devices while the app is open. Android does not let apps pick this folder, so BD asks for media access instead.',
     limitation:
       'Android only shows apps the pictures and video in Downloads. Sharing PDFs and other downloads needs all files access.',
     ...(access?.canRequestAllFiles !== false

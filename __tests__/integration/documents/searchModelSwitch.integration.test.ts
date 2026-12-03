@@ -1,7 +1,7 @@
 /**
  * Changing the search (embedding) model on the phone's document store.
  *
- * SPEC (OGAM user's view, PR #739): picking another search model takes effect at once and keeps every
+ * SPEC (BD user's view, PR #739): picking another search model takes effect at once and keeps every
  * document. The old model's vectors are dropped in the same transaction as the new choice, so search
  * never ranks vectors of two models together; keyword search answers until each document is re-embedded
  * the next time it is used.

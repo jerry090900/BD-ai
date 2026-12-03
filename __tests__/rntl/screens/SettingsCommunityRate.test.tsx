@@ -36,10 +36,10 @@ afterAll(() => setOS(originalPlatform));
 it('a Galaxy Store install asks for a rating on the Galaxy Store', async () => {
   installer.mockResolvedValue('com.sec.android.app.samsungapps');
   render(<Host />);
-  await waitFor(() => expect(screen.getByText('Rate Off Grid AI')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Rate BD')).toBeTruthy());
   expect(screen.queryByText('Rate on Google Play')).toBeNull();
-  fireEvent.press(screen.getByText('Rate Off Grid AI'));
-  await waitFor(() => expect(openURL).toHaveBeenCalledWith('samsungapps://ProductDetail/ai.offgridmobile'));
+  fireEvent.press(screen.getByText('Rate BD'));
+  await waitFor(() => expect(openURL).toHaveBeenCalledWith('samsungapps://ProductDetail/com.jerry090900.bd'));
 });
 
 it('a Play install keeps "Rate on Google Play"', async () => {

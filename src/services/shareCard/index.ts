@@ -1,6 +1,6 @@
 /**
  * The share loop: an image you made, or a reply you liked, goes out through the system share sheet with
- * a small mark ("Made offline on my phone · Off Grid AI") on the picture and the plain download link
+ * a small mark ("Made offline on my phone · BD") on the picture and the plain download link
  * in the share text. No tracking, no tagged link, no event: installs show up as direct and web installs.
  *
  * ShareCardHost (mounted once at the app root) draws the card off screen and captures it as a PNG; this
@@ -11,8 +11,8 @@ import { NativeModules, Platform, Share } from 'react-native';
 import { resolveDocumentPath } from '../../utils/resolveDocumentPath';
 
 /** Mac's words (2026-11-19). */
-export const SHARE_MARK = 'Made offline on my phone · Off Grid AI';
-const SHARE_LINK = 'https://getoffgridai.co/download';
+export const SHARE_MARK = 'Made offline on my phone · BD';
+const SHARE_LINK = 'https://github.com/jerry090900/BD/download';
 
 /** The text beside the shared picture: the mark, then the plain link. */
 export function shareText(): string {

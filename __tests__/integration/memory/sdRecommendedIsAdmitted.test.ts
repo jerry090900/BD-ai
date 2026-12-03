@@ -1,7 +1,7 @@
 /**
  * A recommended sd.cpp model is not then refused by the memory guard.
  *
- * SPEC (OGAM user's view): the Image tab recommends only sd.cpp models this phone can load, and loading
+ * SPEC (BD user's view): the Image tab recommends only sd.cpp models this phone can load, and loading
  * one at the phone's usual free memory works without "Run anyway". One estimate decides both: the
  * recommendation and the guard read hardwareService.estimateImageModelRam, which for sd.cpp follows the
  * device measurement (RealVisXL Lightning Q4, 2.67 GB file, peaked at 3.33 GB on a OnePlus SM8635).

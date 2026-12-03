@@ -46,7 +46,7 @@ export async function sendProblemReport(): Promise<void> {
   await flushDebugLogNow();
   const path = getDebugLogPath();
   const log = await readLog(path);
-  const subject = `[Problem] Off Grid AI v${appVersion()}`;
+  const subject = `[Problem] BD v${appVersion()}`;
   const header = `${appBuildLabel()}\n\nWhat went wrong:\n\n`;
   const attachLog = Platform.OS === 'ios' && log !== null;
   const body = attachLog || !log ? header : `${header}---\n${log.slice(-MAX_INLINE_LOG_CHARS)}`;

@@ -26,7 +26,7 @@ import { existsSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const TEAM = process.env.WDA_TEAM ?? '84V6KCAC49';
-const WDA_BUNDLE = process.env.WDA_BUNDLE ?? 'ai.offgridmobile.WebDriverAgentRunner';
+const WDA_BUNDLE = process.env.WDA_BUNDLE ?? 'com.jerry090900.bd.WebDriverAgentRunner';
 const WDA_ROOT =
   process.env.WDA_ROOT ??
   `${process.env.HOME}/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent`;
@@ -60,11 +60,11 @@ function neutraliseIconScript() {
   const script = join(WDA_ROOT, 'Scripts/embed-runner-icon.sh');
   if (!existsSync(script)) return;
   const body = readFileSync(script, 'utf8');
-  if (body.trim() === 'exit 0' || body.includes('Neutralised for Off Grid')) return;
+  if (body.trim() === 'exit 0' || body.includes('Neutralised for BD')) return;
   copyFileSync(script, `${script}.orig`);
   writeFileSync(
     script,
-    '#!/bin/bash\n# Neutralised for Off Grid: cosmetic, and it aborts build-for-testing on Xcode 26.\nexit 0\n',
+    '#!/bin/bash\n# Neutralised for BD: cosmetic, and it aborts build-for-testing on Xcode 26.\nexit 0\n',
   );
   log('neutralised embed-runner-icon.sh');
 }

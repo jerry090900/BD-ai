@@ -42,10 +42,10 @@ describe('unconfigured defaults', () => {
     expect(() => a.crypto.sha256('abc')).toThrow(/configureOAuthAdapters\(\)/);
   });
 
-  it('defaults carry a redirectUri of empty string and the Off Grid client name', () => {
+  it('defaults carry a redirectUri of empty string and the BD client name', () => {
     const a = getOAuthAdapters();
     expect(a.redirectUri).toBe('');
-    expect(a.clientName).toBe('Off Grid AI');
+    expect(a.clientName).toBe('BD');
   });
 
   it('isOAuthAvailable is false when unconfigured (both identity and empty-redirectUri conditions fail)', () => {
@@ -55,7 +55,7 @@ describe('unconfigured defaults', () => {
 
 describe('configureOAuthAdapters — partial merge', () => {
   it('overrides only the provided keys and preserves the rest of the defaults', () => {
-    const browser = { authorize: jest.fn(async () => 'offgrid://oauth/callback?code=z') };
+    const browser = { authorize: jest.fn(async () => 'bd://oauth/callback?code=z') };
     configureOAuthAdapters({ browser });
 
     const a = getOAuthAdapters();
@@ -65,17 +65,17 @@ describe('configureOAuthAdapters — partial merge', () => {
     expect(() => a.storage.getItem('k')).toThrow(/storage adapter not configured/i);
     expect(() => a.crypto.randomBytes(1)).toThrow(/crypto adapter not configured/i);
     // untouched scalar defaults preserved
-    expect(a.clientName).toBe('Off Grid AI');
+    expect(a.clientName).toBe('BD');
     expect(a.redirectUri).toBe('');
   });
 
   it('a real configured browser adapter actually runs (default no longer throws)', async () => {
-    const browser = { authorize: jest.fn(async () => 'offgrid://oauth/callback?code=abc') };
+    const browser = { authorize: jest.fn(async () => 'bd://oauth/callback?code=abc') };
     configureOAuthAdapters({ browser });
-    await expect(getOAuthAdapters().browser.authorize('https://auth', 'offgrid://oauth')).resolves.toBe(
-      'offgrid://oauth/callback?code=abc',
+    await expect(getOAuthAdapters().browser.authorize('https://auth', 'bd://oauth')).resolves.toBe(
+      'bd://oauth/callback?code=abc',
     );
-    expect(browser.authorize).toHaveBeenCalledWith('https://auth', 'offgrid://oauth');
+    expect(browser.authorize).toHaveBeenCalledWith('https://auth', 'bd://oauth');
   });
 
   it('successive calls compose (later call overrides earlier, other keys retained)', () => {
@@ -84,12 +84,12 @@ describe('configureOAuthAdapters — partial merge', () => {
       setItem: jest.fn(async () => undefined),
       removeItem: jest.fn(async () => undefined),
     };
-    configureOAuthAdapters({ redirectUri: 'offgrid://oauth/callback' });
+    configureOAuthAdapters({ redirectUri: 'bd://oauth/callback' });
     configureOAuthAdapters({ storage });
 
     const a = getOAuthAdapters();
     // from first call
-    expect(a.redirectUri).toBe('offgrid://oauth/callback');
+    expect(a.redirectUri).toBe('bd://oauth/callback');
     // from second call
     expect(a.storage).toBe(storage);
     // still-untouched key keeps the throwing default
@@ -120,7 +120,7 @@ describe('isOAuthAvailable — both branches of the && gate', () => {
   });
 
   it('becomes true once a non-empty redirectUri is configured (both conditions pass)', () => {
-    configureOAuthAdapters({ redirectUri: 'offgrid://oauth/callback' });
+    configureOAuthAdapters({ redirectUri: 'bd://oauth/callback' });
     expect(isOAuthAvailable()).toBe(true);
   });
 
@@ -133,7 +133,7 @@ describe('isOAuthAvailable — both branches of the && gate', () => {
 describe('_resetOAuthAdaptersForTesting', () => {
   it('restores the throwing unconfigured defaults after configuration', () => {
     configureOAuthAdapters({
-      redirectUri: 'offgrid://oauth/callback',
+      redirectUri: 'bd://oauth/callback',
       browser: { authorize: jest.fn(async () => 'ok') },
     });
     expect(isOAuthAvailable()).toBe(true);
@@ -165,8 +165,8 @@ describe('integration — configure then drive a full adapter set through the re
         randomBytes: async (n) => new Uint8Array(n).fill(7),
         sha256: async (input) => new Uint8Array([input.length % 256]),
       },
-      redirectUri: 'offgrid://oauth/callback',
-      clientName: 'Off Grid Test',
+      redirectUri: 'bd://oauth/callback',
+      clientName: 'BD Test',
     };
     configureOAuthAdapters(full);
 
@@ -174,10 +174,10 @@ describe('integration — configure then drive a full adapter set through the re
     expect(isOAuthAvailable()).toBe(true);
 
     const a = getOAuthAdapters();
-    expect(a.clientName).toBe('Off Grid Test');
+    expect(a.clientName).toBe('BD Test');
 
     // Drive each seam through the registry and assert observable outcomes.
-    await expect(a.browser.authorize('https://auth', 'offgrid://oauth')).resolves.toBe('offgrid://oauth?code=xyz');
+    await expect(a.browser.authorize('https://auth', 'bd://oauth')).resolves.toBe('bd://oauth?code=xyz');
 
     expect(await a.storage.getItem('missing')).toBeNull();
     await a.storage.setItem('token', 'secret');

@@ -4,17 +4,17 @@
     "types": ["jest", "node"],
     "paths": {
       "@offgrid/core/*": ["./src/*"],
-      "@offgrid/pro/*": ["./pro/*"],
       "react-native-fs": ["./src/shims/react-native-fs.ts"]
     },
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
-    "**/node_modules", "**/Pods", "pro/**",
-    // Tests that import the private pro/ submodule, which the public repo's CI does
-    // not check out — so tsc cannot resolve their imports there. Keep in lockstep
-    // with jest.config.js testPathIgnorePatterns; both lists exclude the same set.
+    "**/node_modules", "**/Pods",
+    // Tests that import the private @offgrid/pro package, which this build does not
+    // include. Keep in lockstep with jest.config.js testPathIgnorePatterns.
     "__tests__/unit/audio/**",
+    "__tests__/pro/**",
+    "__tests__/integration/pro/**",
     "__tests__/integration/audio/**",
     "__tests__/unit/engine/**",
     "__tests__/unit/audioProgressCaption.test.ts",
@@ -28,6 +28,13 @@
     "__tests__/rntl/components/KokoroTTSBridge.test.tsx",
     "__tests__/rntl/components/McpAddServerSheet.test.tsx",
     "__tests__/rntl/components/McpServersScreen.test.tsx",
-    "__tests__/unit/tools/mcpPresets.test.ts"
+    "__tests__/unit/tools/mcpPresets.test.ts",
+    "__tests__/hardening/batch5-kokoroDownloadError.test.ts",
+    "__tests__/hardening/batch5-playbackPausePreparing.test.ts",
+    "__tests__/integration/generation/toolExtensionLoop.test.ts",
+    "__tests__/integration/licensing/keygenAutomaticReplacement.test.ts",
+    "__tests__/integration/releaseCandidateE.rendered.test.tsx",
+    "__tests__/scripts/noMocksOfOurCode.test.ts",
+    "__tests__/unit/sync/personalMeshRegistryCache.test.ts"
   ]
 }

@@ -34,7 +34,7 @@ export interface PickItem {
   name: string;
   sizeBytes: number;
   state: PickState;
-  /** Off Grid AI built these files: its mark sits beside the size, as on the model cards. */
+  /** BD built these files: its mark sits beside the size, as on the model cards. */
   madeByOffGrid?: boolean;
 }
 

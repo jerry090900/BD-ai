@@ -58,7 +58,7 @@ Format:
   emit `litert_tool_call`). · Trace: n/a. · Hypothesis: to test it emergently the LiteRTFake would need (a) a
   per-load `maxNumTokens` override AND (b) an onSend rule that suppresses a scripted tool call when the
   tool-augmented prompt exceeds the clamp — but even then it only tests the fake's model of native behavior,
-  because no OGAM JS code produces or prevents it. The honest fix is an app-side guard ("tools don't fit the
+  because no BD JS code produces or prevents it. The honest fix is an app-side guard ("tools don't fit the
   clamped context → warn / disable tools"), which would then be UI-testable. · Status: OPEN — native-only;
   needs the app-side guard to become JS-testable, or a device check. Not a false red.
 - **[T021] vision-gguf mmproj-inflated estimate — DEFERRED (harness gap + surface mismatch)** —

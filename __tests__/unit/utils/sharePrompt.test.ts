@@ -84,10 +84,10 @@ describe('maybeScheduleSharePrompt — at most once per session', () => {
   });
 });
 
-const PLAY_APP = 'market://details?id=ai.offgridmobile';
-const PLAY_WEB = 'https://play.google.com/store/apps/details?id=ai.offgridmobile';
+const PLAY_APP = 'market://details?id=com.jerry090900.bd';
+const PLAY_WEB = 'https://play.google.com/store/apps/details?id=com.jerry090900.bd';
 const APP_STORE = 'https://apps.apple.com/app/id6759299882?action=write-review';
-const GALAXY_APP = 'samsungapps://ProductDetail/ai.offgridmobile';
+const GALAXY_APP = 'samsungapps://ProductDetail/com.jerry090900.bd';
 
 describe('rateOnStore - the store that installed the app', () => {
   const openURL = Linking.openURL as jest.Mock;

@@ -1,5 +1,5 @@
 /**
- * Off Grid AI Desktop's image gateway with ONE job that stays running until the test lets it end.
+ * BD Desktop's image gateway with ONE job that stays running until the test lets it end.
  *
  * Model management (catalog, installed, active, activate) is answered by serveDesktopImageJobs, so the
  * real remote-model picker works unchanged (chooseDesktopImageModel). This layer owns the job itself:

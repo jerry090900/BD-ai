@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>BAAppGroupID</key>
-	<string>group.ai.offgridmobile</string>
+	<string>group.com.jerry090900.bd</string>
 	<key>CFBundleDisplayName</key>
-	<string>Off Grid AI model download</string>
+	<string>BD model download</string>
 	<key>EXAppExtensionAttributes</key>
 	<dict>
 		<key>EXExtensionPointIdentifier</key>

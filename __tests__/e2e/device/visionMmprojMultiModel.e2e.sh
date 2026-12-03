@@ -22,7 +22,7 @@
 set -uo pipefail
 PLATFORM="${PLATFORM:-android}"
 IOS_UDID="${IOS_UDID:-00008150-000225103CD8C01C}"
-PKG=ai.offgridmobile.dev
+PKG=com.jerry090900.bd.dev
 
 models_ls() {
   if [ "$PLATFORM" = ios ]; then

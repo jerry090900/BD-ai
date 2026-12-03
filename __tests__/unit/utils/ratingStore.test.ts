@@ -51,18 +51,18 @@ describe('ratingStore - links name the package this build was installed as', () 
     return pick();
   };
 
-  afterEach(() => (require('react-native-device-info').getBundleId as jest.Mock).mockReturnValue('ai.offgridmobile'));
+  afterEach(() => (require('react-native-device-info').getBundleId as jest.Mock).mockReturnValue('com.jerry090900.bd'));
 
-  it('sends a Google Play install to the co.getoffgridai listing', async () => {
-    await expect(storeFor('co.getoffgridai', 'com.android.vending')).resolves.toMatchObject({
-      appUrl: 'market://details?id=co.getoffgridai',
-      webUrl: 'https://play.google.com/store/apps/details?id=co.getoffgridai',
+  it('sends a Google Play install to the com.jerry090900.bd listing', async () => {
+    await expect(storeFor('com.jerry090900.bd', 'com.android.vending')).resolves.toMatchObject({
+      appUrl: 'market://details?id=com.jerry090900.bd',
+      webUrl: 'https://play.google.com/store/apps/details?id=com.jerry090900.bd',
     });
   });
 
-  it('keeps an ai.offgridmobile install from another store on its own listing', async () => {
-    await expect(storeFor('ai.offgridmobile', 'com.sec.android.app.samsungapps')).resolves.toMatchObject({
-      appUrl: 'samsungapps://ProductDetail/ai.offgridmobile',
+  it('keeps an com.jerry090900.bd install from another store on its own listing', async () => {
+    await expect(storeFor('com.jerry090900.bd', 'com.sec.android.app.samsungapps')).resolves.toMatchObject({
+      appUrl: 'samsungapps://ProductDetail/com.jerry090900.bd',
     });
   });
 });
@@ -72,8 +72,8 @@ describe('openStoreListing - store app first, else the web page', () => {
 
   it('opens AppGallery by its app link (no web listing yet)', async () => {
     openURL.mockResolvedValue(undefined);
-    await openStoreListing({ id: 'appgallery', appUrl: 'appmarket://details?id=ai.offgridmobile', nativeReview: false });
-    expect(openURL.mock.calls).toEqual([['appmarket://details?id=ai.offgridmobile']]);
+    await openStoreListing({ id: 'appgallery', appUrl: 'appmarket://details?id=com.jerry090900.bd', nativeReview: false });
+    expect(openURL.mock.calls).toEqual([['appmarket://details?id=com.jerry090900.bd']]);
   });
 
   it('opens the web listing when the store app is missing', async () => {

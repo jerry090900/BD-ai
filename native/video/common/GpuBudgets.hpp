@@ -11,7 +11,7 @@ struct BudgetDevice {
 
 // HTP0 (the Hexagon NPU) keeps 1.5 GiB, but only on a phone that has it: stable-diffusion.cpp rejects
 // a budget for a backend it does not know, so a fixed "HTP0=1.5" failed every video model on Pixel,
-// Exynos and MediaTek phones (OGAM#787, "unknown --max-vram backend 'HTP0'"). The compute device gets
+// Exynos and MediaTek phones (BD#787, "unknown --max-vram backend 'HTP0'"). The compute device gets
 // the free RAM; every other GPU gets none (-1024 GiB), so nothing is placed there.
 inline std::string gpuBudgets(const std::vector<BudgetDevice> &devices, const std::string &computeDevice,
                               long availableKb) {

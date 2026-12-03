@@ -36,7 +36,7 @@ export interface ImproveNavigator {
 const native: ScribeEntryNative | undefined = NativeModules.ScribeEntryModule;
 /**
  * The Share extension opens `<this app's bundle id>://improve`, so with several builds installed
- * (dev, release) it opens the one it belongs to. `offgrid://improve` still works.
+ * (dev, release) it opens the one it belongs to. `bd://improve` still works.
  */
 const IMPROVE_URL = /^[a-z][a-z0-9+.-]*:\/\/improve(?:[/?#]|$)/i;
 /**

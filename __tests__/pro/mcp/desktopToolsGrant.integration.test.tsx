@@ -1,7 +1,7 @@
 /**
  * Desktop tools: run a paired desktop's tools from this phone.
  *
- * SPEC (OGAM user's view): Pro tools lists each paired desktop — only desktops; a paired phone or
+ * SPEC (BD user's view): Pro tools lists each paired desktop — only desktops; a paired phone or
  * tablet serves no tools and is not listed. Its switch is off until the desktop has granted its
  * tools here. Turning it on asks that desktop; when the desktop grants, the switch stays on and its
  * tools connect. Turning it off asks the desktop to take them back; when it revokes, the switch is off.
@@ -150,9 +150,9 @@ describe('Desktop tools in Pro tools', () => {
     if (!phone || !discovery?.publishedPort) throw new Error('Sync did not publish this phone');
     await desktop.engine.pair({ ...phone, host: '127.0.0.1', port: discovery.publishedPort }, await pairingCodeOnScreen(ui));
 
-    // Back to Settings › Off Grid AI Pro › Connectors.
+    // Back to Settings › BD Pro › Connectors.
     fireEvent.press(ui.getAllByLabelText('Back').pop()!);
-    fireEvent.press(await waitFor(() => ui!.getByText('Off Grid AI Pro')));
+    fireEvent.press(await waitFor(() => ui!.getByText('BD Pro')));
     fireEvent.press(await waitFor(() => ui!.getByText('Connectors')));
     const row = await waitFor(() => ui!.getByTestId(`companion-tools-${desktopDevice.id}`), { timeout: 10_000 });
     expect(row).toBeTruthy();

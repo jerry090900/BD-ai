@@ -1,7 +1,7 @@
 /**
  * A task started from the phone asks for an approval on the computer: the phone answers it.
  *
- * SPEC (OGAM user's view): my Mac is running a task from this chat and stops to ask "Send the
+ * SPEC (BD user's view): my Mac is running a task from this chat and stops to ask "Send the
  * email?". The task card on my phone shows the request with Approve and Reject. When I tap Approve,
  * the Mac receives my answer in the same request, still as its own request, so it runs the action.
  *

@@ -23,7 +23,7 @@ final class BlobChannelModule: RCTEventEmitter {
       self.sendEvent(
         withName: Self.outcomeEvent, body: ["requestId": requestId, "landed": landed])
     })
-  private let work = DispatchQueue(label: "ai.offgridmobile.blob-channel-module", attributes: .concurrent)
+  private let work = DispatchQueue(label: "com.jerry090900.bd.blob-channel-module", attributes: .concurrent)
 
   override static func requiresMainQueueSetup() -> Bool { false }
 

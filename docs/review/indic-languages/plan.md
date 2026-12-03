@@ -10,7 +10,7 @@ Date: 25 Nov 2026.
 
 ## In short
 
-- Add 11 Indian languages to OGAM (mobile) and OGAD (desktop): Hindi, Marathi, Gujarati, Telugu, Tamil, Kannada, Malayalam, Bengali, Punjabi, Odia, Assamese. These are the left-to-right languages the Indus Appstore lists. Urdu, the twelfth, is parked with all right-to-left work (see "Decided calls").
+- Add 11 Indian languages to BD (mobile) and OGAD (desktop): Hindi, Marathi, Gujarati, Telugu, Tamil, Kannada, Malayalam, Bengali, Punjabi, Odia, Assamese. These are the left-to-right languages the Indus Appstore lists. Urdu, the twelfth, is parked with all right-to-left work (see "Decided calls").
 - **The i18n layer already exists.** `@offgrid/i18n` (shared) ships 12 other languages today (de, es, fr, it, nl, pl, pt, tr, id, ru, ja, zh). See `../app-languages/plan.md`. This work adds locales to it. It adds no new library and no new architecture.
 - Most of the work is in three places: the drafts (11 × about 4,500 strings), fonts and line height for Indic scripts, and native strings.
 - The app list grows from 13 to 24 languages. The 11 join the one list after the current 12, with no group header.
@@ -96,7 +96,7 @@ Parked by the decided call "Urdu: not now". Nothing in this section is built now
 
 ## 7. Translations: how they are made and checked
 
-- **Drafts.** Claude drafts all 11, as for the current 12. Input: the English catalog, the keep-English list (Off Grid AI, model names), and the Indus store listing as the glossary (the words Indian users already saw on the store).
+- **Drafts.** Claude drafts all 11, as for the current 12. Input: the English catalog, the keep-English list (BD, model names), and the Indus store listing as the glossary (the words Indian users already saw on the store).
 - **Style.** Everyday words, not formal Sanskrit-heavy or Persian-heavy words. Common English tech words stay in English where people say them that way ("model", "chat", "download"), written in the script. Hindi uses "आप".
 - **Check.** `offgrid-i18n check` (placeholders, stale keys, gaps) in CI. Then one native speaker per language checks the main screens (onboarding, chat, models, settings) in the translate editor. Then a screen-review in Malayalam (long words) and Tamil (long words) for cut text.
 - **Model quality.** Small local models write Hindi, Bengali and Tamil well, but Odia and Assamese poorly. "Reply in my language" is opt-in: off until the person turns it on (`replyLanguageDefault`). The model picker can show which languages a model speaks.

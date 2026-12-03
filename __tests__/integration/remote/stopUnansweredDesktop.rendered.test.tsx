@@ -1,5 +1,5 @@
 /**
- * Calls to Off Grid AI Desktop have no deadline, so a Desktop that never answers must not hold the phone.
+ * Calls to BD Desktop have no deadline, so a Desktop that never answers must not hold the phone.
  *
  * Product-correct outcome (the person's view): the person picks Desktop's image model. Desktop never
  * answers (asleep, off the network). The row shows it is loading, with Stop. They tap Stop: the row is

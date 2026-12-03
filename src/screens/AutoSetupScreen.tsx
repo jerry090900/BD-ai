@@ -72,7 +72,7 @@ export const AutoSetupScreen: React.FC<Props> = ({
   // What was picked in onboarding: the wide window shows pictures of it beside the choices.
   const picks = useAppStore(s => s.onboardingPicks);
   const VoiceIndicator = useSlot(SLOTS.autoSetupVoiceIndicator);
-  // A paired Off Grid AI Desktop makes videos for a phone that cannot run a video model itself.
+  // A paired BD Desktop makes videos for a phone that cannot run a video model itself.
   const pairedComputer = useRemoteServerStore(state =>
     state.servers.find(server => server.modelManagement === 'offgrid-desktop-v1'),
   );

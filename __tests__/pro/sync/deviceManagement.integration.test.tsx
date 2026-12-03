@@ -601,12 +601,12 @@ describe('Pro mobile saved-device management journey', () => {
   it('removes a desktop from the mesh with X but keeps its license seat', async () => {
     mesh.register({
       id: 'desktop-managed-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
     });
     const remoteDevice: DeviceInfo = {
       id: 'desktop-managed-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',
@@ -639,7 +639,7 @@ describe('Pro mobile saved-device management journey', () => {
     await waitFor(() => expect(ui!.getByTestId(`sync-paired-${remoteDevice.id}`)).toBeTruthy());
     const licenseSeats = mesh.installations().length;
     expect(ui.getByTestId(`sync-disconnect-${remoteDevice.id}`).props.accessibilityLabel)
-      .toBe('Remove Off Grid AI Desktop from mesh');
+      .toBe('Remove BD Desktop from mesh');
     fireEvent.press(ui.getByTestId(`sync-disconnect-${remoteDevice.id}`));
     await waitFor(() =>
       expect(JSON.parse(storedPairings() ?? '{}').pairings[remoteDevice.id]).toBeUndefined(),
@@ -653,12 +653,12 @@ describe('Pro mobile saved-device management journey', () => {
     // built from installations, so a peer with none is a peer the phone cannot show.
     mesh.register({
       id: 'desktop-managed-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
     });
     const remoteDevice: DeviceInfo = {
       id: 'desktop-managed-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',
@@ -801,7 +801,7 @@ describe('Pro mobile saved-device management journey', () => {
     // that asks for the code the desktop shows now.
     fireEvent.press(ui.getByTestId(`sync-repair-${remoteDevice.id}`));
     await waitFor(() =>
-      expect(ui!.getByText('Pair with Off Grid AI Desktop')).toBeTruthy(),
+      expect(ui!.getByText('Pair with BD Desktop')).toBeTruthy(),
     );
     expect(ui.getByTestId('sync-pairing-code-input')).toBeTruthy();
     expect(ui.getByText('Pair again')).toBeTruthy();
@@ -858,10 +858,10 @@ describe('Pro mobile saved-device management journey', () => {
     // because evicting frees a seat as well as ending the trust.
     fireEvent.press(ui.getByTestId(`sync-forget-${remoteDevice.id}`));
     await waitFor(() =>
-      expect(ui!.getByText('Evict Off Grid AI Desktop?')).toBeTruthy(),
+      expect(ui!.getByText('Evict BD Desktop?')).toBeTruthy(),
     );
     expect(
-      ui.getByText(/removes Off Grid AI Desktop from your licensed devices/),
+      ui.getByText(/removes BD Desktop from your licensed devices/),
     ).toBeTruthy();
     fireEvent.press(ui.getByText('Evict device'));
     await waitFor(() =>
@@ -1170,12 +1170,12 @@ describe('Pro mobile saved-device management journey', () => {
     // design: the trust lands and is withdrawn moments later.
     mesh.register({
       id: 'desktop-mismatch-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
     });
     const remoteDevice: DeviceInfo = {
       id: 'desktop-mismatch-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',

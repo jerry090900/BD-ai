@@ -97,7 +97,7 @@ article-less visual requests ("draw dog", not just "draw a dog").
 
 **What changed:** persistent on-device log file sink (`Documents/offgrid-debug.log`,
 behind `__DEV__`); bottom-bar loader sized to the mic with matched gaps; Models sheet +
-Set-Up footer padding; **dismissable Off Grid AI Desktop promo card** on Home
+Set-Up footer padding; **dismissable BD Desktop promo card** on Home
 (`desktopPromoDismissed`, persisted).
 
 **Rigorously test:**

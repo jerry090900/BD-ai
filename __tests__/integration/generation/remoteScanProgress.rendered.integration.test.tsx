@@ -43,7 +43,7 @@ describe('remote server scan progress', () => {
     fireEvent(view.getByTestId('scan-kind-lmstudio'), 'valueChange', false);
     fireEvent.press(view.getByTestId('scan-network'));
 
-    await waitFor(() => { expect(view.queryByText(/Off Grid AI Gateway \(192\.168\.1\.2\)/)).not.toBeNull(); });
+    await waitFor(() => { expect(view.queryByText(/BD Gateway \(192\.168\.1\.2\)/)).not.toBeNull(); });
     expect(view.queryByTestId('stop-scan')).not.toBeNull();
     expect(view.queryByTestId('scan-network')).toBeNull();
     // 253 of 254 answered: the found count and the share checked, never raw probe numbers.

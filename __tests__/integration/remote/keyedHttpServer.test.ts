@@ -1,7 +1,7 @@
 /**
  * A saved API key on a private HTTP server (backlog item 1b).
  *
- * Off Grid Desktop serves its gateway as plain HTTP on the LAN, so the app sends a saved key to a
+ * BD Desktop serves its gateway as plain HTTP on the LAN, so the app sends a saved key to a
  * private-LAN or Tailscale HTTP endpoint the same way it does over HTTPS. The real endpoint check
  * and model discovery run; the remote server is the only fake, answering at the fetch boundary the
  * way a keyed gateway or llama.cpp server on the LAN would.

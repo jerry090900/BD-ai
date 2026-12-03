@@ -1,5 +1,5 @@
 /**
- * Off Grid AI Desktop as the video server, at the network boundary (fetch + the RNFS download).
+ * BD Desktop as the video server, at the network boundary (fetch + the RNFS download).
  *
  * Wire shapes are Desktop's own (desktop/pro/main/video/gateway.ts): OpenAI's video API with Off
  * Grid's extras. POST /v1/videos answers the Video object { id, object: 'video', status, progress,

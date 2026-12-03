@@ -1,5 +1,5 @@
 /**
- * Off Grid AI's own image builds carry its mark on the Image tab, in the picks and in the list,
+ * BD's own image builds carry its mark on the Image tab, in the picks and in the list,
  * as text and video models do. Another source's model does not.
  *
  * Real ModelsScreen, Image tab, picks row, cards and the shared credibility rule. Fakes only at the
@@ -7,8 +7,8 @@
  */
 import { installNativeBoundary, requireRTL, GB } from '../../harness/nativeBoundary';
 
-describe('Off Grid AI mark on image models', () => {
-  it('marks exactly Off Grid AI builds, in the list and the picks', async () => {
+describe('BD mark on image models', () => {
+  it('marks exactly BD builds, in the list and the picks', async () => {
     installNativeBoundary({ fs: true, ram: { platform: 'android', totalBytes: 12 * GB, availBytes: 8 * GB } });
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async () => new Response('[]', { status: 200 })) as typeof fetch;
@@ -25,11 +25,11 @@ describe('Off Grid AI mark on image models', () => {
 
       const models = render(React.createElement(ModelsScreen));
       fireEvent.press(models.getByText('Image'));
-      // Off Grid AI's own image builds (huggingface.co/offgrid-ai): the SDXL style family.
+      // BD's own image builds (huggingface.co/offgrid-ai): the SDXL style family.
       const OURS = /\b(RealVisXL|Juggernaut|DreamShaper|Animagine|Illustrious)\b/;
       await waitFor(() => expect(models.queryAllByTestId(/^image-model-card-\d+$/).length).toBeGreaterThan(0), { timeout: 4000 });
 
-      // Every card and pick shown: the mark appears exactly on Off Grid AI's builds, whatever this
+      // Every card and pick shown: the mark appears exactly on BD's builds, whatever this
       // phone is offered (the offer follows the phone's memory).
       const named = (node: any) => within(node).queryAllByText(/./).map((t: any) => String(t.props.children)).join(' ');
       const shown = [

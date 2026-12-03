@@ -361,7 +361,7 @@ export const ImageViewerModal: React.FC<{
   viewerImageUri: string | null;
   onClose: () => void;
   onSave: () => void;
-  /** Shares the picture with the Off Grid AI mark through the system share sheet. */
+  /** Shares the picture with the BD mark through the system share sheet. */
   onShare?: () => void;
   /** A generated picture can be reported (Play AI-generated content policy). */
   onReport?: () => void;

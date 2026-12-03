@@ -61,7 +61,7 @@ export const GuideTopicScreen: React.FC = () => {
   const heading = topic ? (
     <>
       <Text style={styles.meta}>
-        {guideWhereLabel('mobile', topic.where)} · {topic.pro ? 'Pro' : 'Free'}
+        {guideWhereLabel('mobile', topic.where)}
       </Text>
       <Text style={styles.tagline}>{topic.tagline}</Text>
     </>

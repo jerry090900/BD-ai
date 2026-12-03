@@ -24,7 +24,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const WDA = process.env.WDA_URL ?? 'http://192.168.1.54:8100';
-const BUNDLE = 'ai.offgridmobile.dev';
+const BUNDLE = 'com.jerry090900.bd.dev';
 const IOS_UDID = process.env.WDA_UDID ?? '4CF4A291-280A-598C-8AC5-851073C14B30';
 const PHRASE =
   process.env.PHRASE ?? 'tell me in one short sentence why rabbits make good pets';

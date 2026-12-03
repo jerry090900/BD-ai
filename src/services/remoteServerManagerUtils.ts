@@ -15,7 +15,7 @@ import logger from '../utils/logger';
 import { remoteAuthorizationHeaders } from './remoteTransportPolicy';
 import { activateOffGridDesktopModel } from './offGridDesktopModels';
 
-const KEYCHAIN_SERVICE = 'ai.offgridmobile.servers';
+const KEYCHAIN_SERVICE = 'com.jerry090900.bd.servers';
 
 // ---------------------------------------------------------------------------
 // Keychain helpers

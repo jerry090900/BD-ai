@@ -301,7 +301,7 @@ describe('mobile clipboard Sync journey', () => {
             copiedAt: BASE_TIME - 1_000,
             source: 'remote',
             sourceDeviceId: desktopDevice.id,
-            sourceDeviceName: 'Off Grid AI Desktop',
+            sourceDeviceName: 'BD Desktop',
           },
         ],
       }),
@@ -319,7 +319,7 @@ describe('mobile clipboard Sync journey', () => {
         connectedDeviceIds: () => [...connected],
         thisDeviceName: () => mobileDevice.name,
         deviceName: deviceId =>
-          deviceId === desktopDevice.id ? 'Off Grid AI Desktop' : undefined,
+          deviceId === desktopDevice.id ? 'BD Desktop' : undefined,
         onAppMessage: listener => {
           mobileAppListeners.add(listener);
           return () => mobileAppListeners.delete(listener);
@@ -404,7 +404,7 @@ describe('mobile clipboard Sync journey', () => {
             isLocal: false,
             provenance: {
               originDeviceId: desktopDevice.id,
-              originDeviceName: 'Off Grid AI Desktop',
+              originDeviceName: 'BD Desktop',
             },
           }),
           expect.objectContaining({
@@ -412,7 +412,7 @@ describe('mobile clipboard Sync journey', () => {
             isLocal: false,
             provenance: {
               originDeviceId: desktopDevice.id,
-              originDeviceName: 'Off Grid AI Desktop',
+              originDeviceName: 'BD Desktop',
             },
           }),
           expect.objectContaining({
@@ -456,7 +456,7 @@ describe('mobile clipboard Sync journey', () => {
         connectedDeviceIds: () => [...connected],
         thisDeviceName: () => mobileDevice.name,
         deviceName: deviceId =>
-          deviceId === desktopDevice.id ? 'Off Grid AI Desktop' : undefined,
+          deviceId === desktopDevice.id ? 'BD Desktop' : undefined,
         onAppMessage: listener => {
           mobileAppListeners.add(listener);
           return () => mobileAppListeners.delete(listener);
@@ -474,14 +474,14 @@ describe('mobile clipboard Sync journey', () => {
           text: 'saved before the update',
           provenance: {
             originDeviceId: desktopDevice.id,
-            originDeviceName: 'Off Grid AI Desktop',
+            originDeviceName: 'BD Desktop',
           },
         }),
         expect.objectContaining({
           text: 'copied on Mac',
           provenance: {
             originDeviceId: desktopDevice.id,
-            originDeviceName: 'Off Grid AI Desktop',
+            originDeviceName: 'BD Desktop',
           },
         }),
       ]),
@@ -527,7 +527,7 @@ describe('mobile clipboard Sync journey', () => {
 
     const remoteDevice: DeviceInfo = {
       id: 'clipboard-desktop',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',
@@ -594,7 +594,7 @@ describe('mobile clipboard Sync journey', () => {
     await waitFor(() => expect(ui!.getByText('Clipboard access')).toBeTruthy());
     expect(
       ui.getByText(
-        'Settings > Apps > Off Grid AI > Paste from Other Apps > Allow',
+        'Settings > Apps > BD > Paste from Other Apps > Allow',
       ),
     ).toBeTruthy();
     expect(ui.getByTestId('open-clipboard-permission-settings')).toBeTruthy();
@@ -650,15 +650,15 @@ describe('mobile clipboard Sync journey', () => {
     expect(clipboardList.props.windowSize).toBe(7);
     expect(ui.getAllByText('This phone')).toHaveLength(1);
     expect(ui.getByText('copied on Mac')).toBeTruthy();
-    expect(ui.getByText('From Off Grid AI Desktop')).toBeTruthy();
+    expect(ui.getByText('From BD Desktop')).toBeTruthy();
 
     nativeClipboardText = '';
     fireEvent.press(
-      ui.getAllByLabelText('Copy text from Off Grid AI Desktop')[0],
+      ui.getAllByLabelText('Copy text from BD Desktop')[0],
     );
     await waitFor(() => expect(nativeClipboardText).toBe('copied on Mac'));
 
-    fireEvent.press(ui.getByLabelText('Delete text from Off Grid AI Desktop'));
+    fireEvent.press(ui.getByLabelText('Delete text from BD Desktop'));
     await waitFor(() => expect(ui!.queryByText('copied on Mac')).toBeNull(), {
       timeout: 10_000,
     });
@@ -706,7 +706,7 @@ describe('mobile clipboard Sync journey', () => {
     );
 
     expect(
-      ui.getAllByText('Select text, then choose Copy to Off Grid AI.'),
+      ui.getAllByText('Select text, then choose Copy to BD.'),
     ).toBeTruthy();
     fireEvent(ui.getByTestId('sync-clipboard-toggle'), 'valueChange', true);
     await waitFor(() =>
@@ -715,7 +715,7 @@ describe('mobile clipboard Sync journey', () => {
     expect(ui.queryByText('Clipboard access')).toBeNull();
     expect(ui.queryByText(/Accessibility/i)).toBeNull();
     expect(ui.getByTestId('clipboard-android-copy-hint')).toHaveTextContent(
-      'Select text, then choose Copy to Off Grid AI.',
+      'Select text, then choose Copy to BD.',
     );
   });
 });

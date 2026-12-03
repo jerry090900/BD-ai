@@ -89,7 +89,7 @@ The guide's flows name UI labels in English. Example (`guide-kb/mobile.json`): s
 |---|---|---|
 | Model replies | The system prompt adds "Reply in the person's language" when the app language is not English and the setting "Reply in my language" is on (default on when the app is not English). See C4. | The person's own messages and the model's words are never translated by the app. Model quality in each language depends on the model; the model picker can show "speaks German" from the catalog. |
 | Speech to text, text to speech | The default language follows the app language. | Voices and Whisper models stay as they are. |
-| App Store and Play listings | One listing per locale, from the same catalog workflow (name, subtitle, description, screenshots with translated screens). | The app name "Off Grid AI" stays English. |
+| App Store and Play listings | One listing per locale, from the same catalog workflow (name, subtitle, description, screenshots with translated screens). | The app name "BD" stays English. |
 | Release notes | Written in English as now; translated per locale in the release step (Play and App Store both take per-locale notes). | The English notes stay the source. |
 | Website | Nothing new. It already ships the 12 languages. | — |
 
@@ -107,7 +107,7 @@ The guide's flows name UI labels in English. Example (`guide-kb/mobile.json`): s
 
 - **First translations.** Claude drafts each locale, as on the website. Input: the English catalog, the keep-English list (brand and model names), and the website's catalogs as the glossary (same voice: German "du", same product words). Each draft string is marked `draft` until a person checks it.
 - **Check.** The test checks placeholders and stale keys. A person checks drafts in the editor. Screens with a long German or Russian string get a screen-review pass (text must not cut off).
-- **The editor (off-grid-ai-translate.vercel.app), for anyone who wants to help.** Goal: a person who speaks the language fixes a word in under a minute, with no install, no account and no Git. Today the editor asks only for a name (for credit) and an optional email. The apps keep that.
+- **The editor (jerry090900-translate.vercel.app), for anyone who wants to help.** Goal: a person who speaks the language fixes a word in under a minute, with no install, no account and no Git. Today the editor asks only for a name (for credit) and an optional email. The apps keep that.
   - **One editor, more sources.** The Page menu gets Website, Desktop, Extension and Mobile. The controls stay the same: click a string, Tab to the next one, find and replace, Submit.
   - **Every app runs live in the browser. No screenshots.** Each app gets a "preview build": the real screens, built for the web, with demo data. The translate site serves them at `/mobile/`, `/desktop/` and `/extension/`, beside the website. The editor loads them in its frame, as it loads the website now.
     - **Mobile: React Native Web.** The screens use React Native, React Navigation, Reanimated, Gesture Handler, SVG, Safe Area and Screens. All of these run on the web. The parts that do not (llama.rn, whisper.rn, op-sqlite, react-native-fs, keychain, camera and about 30 more) sit behind services, and jest already stubs every one of them (32 `jest.mock` calls in `jest.setup.ts`). The preview build points those imports to the same stubs and fills the stores with demo chats and models. A `<Text>` becomes a normal web element, so the editor finds it as it finds website text. The page shows in a phone-sized frame.

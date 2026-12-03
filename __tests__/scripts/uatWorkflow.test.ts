@@ -30,7 +30,7 @@ const setupMobile = action('setup-mobile').runs;
 it('the plan keeps credentials on the shared checkout it fetches with uat.sh --plan', () => {
   const plan = jobs.plan;
   expect(plan.steps.some(step => step.run?.includes('scripts/uat.sh --plan'))).toBe(true);
-  const shared = checkouts(plan).filter(step => step.with?.repository === 'off-grid-ai/shared');
+  const shared = checkouts(plan).filter(step => step.with?.repository === 'jerry090900/shared');
   expect(shared).toHaveLength(1);
   expect(shared[0].with?.['persist-credentials']).not.toBe(false);
 });

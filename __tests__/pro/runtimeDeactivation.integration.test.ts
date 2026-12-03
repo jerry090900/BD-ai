@@ -2,7 +2,7 @@
  * A Pro user loses the licence while the app is open: every paid runtime shuts down in the same
  * process, and the restricted Sync surface stays so the device can claim a seat again.
  *
- * SPEC (OGAM user's view): my seat is freed from another device while I use the phone. Without a
+ * SPEC (BD user's view): my seat is freed from another device while I use the phone. Without a
  * restart, the reply in progress stops, my MCP server disconnects, clipboard sync stops watching my
  * clipboard, email and calendar tools refuse, and no Pro tool, screen or audio surface is offered.
  * Sync is still there, so I can take a seat back from a paired device or a key.

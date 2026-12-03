@@ -1,7 +1,7 @@
 /**
  * Shaping a film on its storyboard before it is made.
  *
- * SPEC (OGAM user's view): a storyboard lists the film's shots. I can pick the format, add a shot,
+ * SPEC (BD user's view): a storyboard lists the film's shots. I can pick the format, add a shot,
  * remove one, rewrite what happens and what is said, change a shot's length, and turn narration
  * and captions on or off; the film the computer makes is the one I shaped. Tonight on my computer
  * starts it in its queue, with progress on the storyboard and a stop. A shot can be redone. A shot
@@ -19,7 +19,7 @@ import { closeStudioApp, launchStudioApp, makeClipInChat, type StudioApp } from 
 
 afterEach(() => closeStudioApp(), 90_000);
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 
 async function storyboard(prompt: string): Promise<StudioApp> {
   const app = await launchStudioApp();

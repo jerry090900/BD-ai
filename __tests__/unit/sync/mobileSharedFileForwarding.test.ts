@@ -18,7 +18,7 @@ const replicatedRecord = (): MobileSharedFileRecord => ({
   localPath: '/documents/shared/field-notes.pdf',
   provenance: {
     originDeviceId: 'the-mac',
-    originDeviceName: 'Off Grid Desktop',
+    originDeviceName: 'BD Desktop',
   },
 });
 

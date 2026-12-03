@@ -159,7 +159,7 @@ describe('Pro mobile model transfer journey', () => {
   it('receives, rejects, and sends a GGUF through Settings to Sync', async () => {
     const remoteDevice: DeviceInfo = {
       id: 'desktop-model-source',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',
@@ -501,7 +501,7 @@ describe('Pro mobile model transfer journey', () => {
       </NavigationContainer>,
     );
 
-    // The vision model is offerable: GGUF runs on any Off Grid AI device, mmproj included.
+    // The vision model is offerable: GGUF runs on any BD device, mmproj included.
     await waitFor(() =>
       expect(ui!.getByTestId(`transfer-model-${vision.id}`)).toBeTruthy(),
     );

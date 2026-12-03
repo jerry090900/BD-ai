@@ -9,8 +9,8 @@ lossless — the on-device file also still holds the whole run since 06:39.
 
 **Pull commands:**
 ```sh
-adb exec-out run-as ai.offgridmobile.dev cat files/offgrid-wire.log  > /tmp/wire-android.log
-adb exec-out run-as ai.offgridmobile.dev cat files/offgrid-debug.log > /tmp/debug-android.log   # [MEM-SM]/[GEN-SM]/etc traces
+adb exec-out run-as com.jerry090900.bd.dev cat files/offgrid-wire.log  > /tmp/wire-android.log
+adb exec-out run-as com.jerry090900.bd.dev cat files/offgrid-debug.log > /tmp/debug-android.log   # [MEM-SM]/[GEN-SM]/etc traces
 ```
 
 ---
@@ -58,7 +58,7 @@ worked), then iOS (native-divergent seams only — image Core ML, downloads+kill
       one litert turn, vision. Same pull, iOS UDID in the `xcrun devicectl` command (see below).
 ```sh
 xcrun devicectl device copy from --device <IOS_UDID> --domain-type appDataContainer \
-  --domain-identifier ai.offgridmobile --source Documents/offgrid-wire.log --destination /tmp/wire-ios.log
+  --domain-identifier com.jerry090900.bd --source Documents/offgrid-wire.log --destination /tmp/wire-ios.log
 ```
 
 ---

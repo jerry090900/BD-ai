@@ -2,11 +2,9 @@ import InAppReview from 'react-native-in-app-review';
 import { openStoreListing, ratingStore } from './ratingStore';
 
 // Star button (Settings) points at the mobile repo specifically.
-const GITHUB_URL = 'https://github.com/off-grid-ai/mobile';
+const GITHUB_URL = 'https://github.com/jerry090900/BD';
 // Community links (Settings "Stay in the loop" card + About screen). Single source of truth.
-const FOLLOW_X_URL = 'https://x.com/alichherawalla';
-const SLACK_INVITE_URL =
-  'https://join.slack.com/t/off-grid-mobile/shared_invite/zt-494gbuv5c-kj9tT7U0AS8Kq8UUO63_jw';
+const FOLLOW_X_URL = 'https://x.com/jerry090900';
 
 /**
  * Open the review page of the store that installed the app (see ratingStore): a rating only counts
@@ -41,7 +39,7 @@ export async function requestStoreReview(): Promise<ReviewRoute> {
   return 'store_link';
 }
 
-export { GITHUB_URL, FOLLOW_X_URL, SLACK_INVITE_URL };
+export { GITHUB_URL, FOLLOW_X_URL };
 
 export type ShareVariant = 'text' | 'image';
 

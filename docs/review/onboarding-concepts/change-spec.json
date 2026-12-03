@@ -243,10 +243,10 @@
    "surface": "extension",
    "kind": "UX \u00b7 dead end",
    "title": "No way to get the computer app",
-   "text": "With no desktop found, the panel says Start Off Grid AI Desktop and shows 127.0.0.1:7878.",
+   "text": "With no desktop found, the panel says Start BD Desktop and shows 127.0.0.1:7878.",
    "what": "DesktopOffline.tsx shows the address and a retry, with no download link.",
    "risk": "A person who installed the extension first is stuck.",
-   "rec": "Get Off Grid AI for your computer (download page) and I have it, look again. The address moves under Settings.",
+   "rec": "Get BD for your computer (download page) and I have it, look again. The address moves under Settings.",
    "recommended": "Add Get the app",
    "options": [
     "Add Get the app",

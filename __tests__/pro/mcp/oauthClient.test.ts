@@ -185,8 +185,8 @@ beforeEach(() => {
     browser: { authorize: (url: string, redir: string) => browserAuthorize(url, redir) },
     storage: mem,
     crypto: fakeCrypto,
-    redirectUri: 'offgrid://oauth/callback',
-    clientName: 'Off Grid AI',
+    redirectUri: 'bd://oauth/callback',
+    clientName: 'BD',
   });
 });
 
@@ -325,7 +325,7 @@ describe('exchangeCodeForTokens / refreshAccessToken (token endpoint)', () => {
       client: { clientId: 'c1', clientSecret: 'sec' },
       code: 'the-code',
       codeVerifier: 'verif',
-      redirectUri: 'offgrid://oauth/callback',
+      redirectUri: 'bd://oauth/callback',
       resource: 'https://mcp.example.com',
     });
 
@@ -388,7 +388,7 @@ describe('authorizeServer (interactive flow)', () => {
   function signInReturns(query: (state: string) => string) {
     browserAuthorize.mockImplementation(async (authUrl: string) => {
       const state = new URL(authUrl).searchParams.get('state')!;
-      return `offgrid://oauth/callback${query(state)}`;
+      return `bd://oauth/callback${query(state)}`;
     });
   }
 
@@ -400,7 +400,7 @@ describe('authorizeServer (interactive flow)', () => {
       const state = new URL(authUrl).searchParams.get('state')!;
       expect(new URL(authUrl).searchParams.get('code_challenge_method')).toBe('S256');
       expect(new URL(authUrl).searchParams.get('scope')).toBe('read write');
-      return `offgrid://oauth/callback?code=AUTHCODE&state=${state}`;
+      return `bd://oauth/callback?code=AUTHCODE&state=${state}`;
     });
 
     const result = await authorizeServer(id, 'https://mcp.example.com');
@@ -451,7 +451,7 @@ describe('authorizeServer (interactive flow)', () => {
     const id = sid();
     serveAuthServer();
     browserAuthorize.mockResolvedValue(
-      'offgrid://oauth/callback?error=access_denied&error_description=user%20said%20no',
+      'bd://oauth/callback?error=access_denied&error_description=user%20said%20no',
     );
     await expect(authorizeServer(id, 'https://mcp.example.com')).rejects.toMatchObject({
       code: 'access_denied',
@@ -463,7 +463,7 @@ describe('authorizeServer (interactive flow)', () => {
     const id = sid();
     serveAuthServer();
     // no error_description -> message uses the bare `error` value
-    browserAuthorize.mockResolvedValue('offgrid://oauth/callback?error=server_error');
+    browserAuthorize.mockResolvedValue('bd://oauth/callback?error=server_error');
     await expect(authorizeServer(id, 'https://mcp.example.com')).rejects.toMatchObject({
       code: 'server_error',
       message: expect.stringContaining('server_error'),
@@ -484,7 +484,7 @@ describe('authorizeServer (interactive flow)', () => {
     browserAuthorize.mockImplementation(async (authUrl: string) => {
       captured = authUrl;
       const state = new URL(authUrl).searchParams.get('state')!;
-      return `offgrid://oauth/callback?code=Z&state=${state}`;
+      return `bd://oauth/callback?code=Z&state=${state}`;
     });
 
     await authorizeServer(id, 'https://mcp.example.com');
@@ -496,7 +496,7 @@ describe('authorizeServer (interactive flow)', () => {
   it('throws state_mismatch when the callback state does not match (CSRF guard)', async () => {
     const id = sid();
     serveAuthServer();
-    browserAuthorize.mockResolvedValue('offgrid://oauth/callback?code=X&state=WRONG');
+    browserAuthorize.mockResolvedValue('bd://oauth/callback?code=X&state=WRONG');
     await expect(authorizeServer(id, 'https://mcp.example.com')).rejects.toMatchObject({ code: 'state_mismatch' });
   });
 
@@ -504,7 +504,7 @@ describe('authorizeServer (interactive flow)', () => {
     const id = sid();
     serveAuthServer();
     // no '?' at all -> parseCallbackParams returns {} -> params.state (undefined) !== state
-    browserAuthorize.mockResolvedValue('offgrid://oauth/callback');
+    browserAuthorize.mockResolvedValue('bd://oauth/callback');
     await expect(authorizeServer(id, 'https://mcp.example.com')).rejects.toMatchObject({ code: 'state_mismatch' });
   });
 
@@ -644,7 +644,7 @@ describe('integration: connect, use, refresh, disconnect (real cross-module path
     });
     browserAuthorize.mockImplementation(async (authUrl: string) => {
       const state = new URL(authUrl).searchParams.get('state')!;
-      return `offgrid://oauth/callback?code=C&state=${state}`;
+      return `bd://oauth/callback?code=C&state=${state}`;
     });
 
     const resolved = await authorizeServer(id, 'https://mcp.example.com');

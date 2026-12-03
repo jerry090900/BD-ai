@@ -40,7 +40,7 @@ An item is complete only when all three states are true.
 5. Reuse an existing abstraction when it is the correct owner. Do not add parallel helpers.
 6. Remove the replaced path after migration. Compatibility aliases can exist only at input
    boundaries.
-7. Fake only uncontrollable external boundaries. Do not mock Off Grid services, stores, hooks, or
+7. Fake only uncontrollable external boundaries. Do not mock BD services, stores, hooks, or
    components.
 8. Land one coherent, green commit per owning seam. Do not mix unrelated fixes.
 9. Use merge commits. Do not squash.
@@ -368,7 +368,7 @@ Exit condition: repair preserves the transferred model's exact provenance.
 - [ ] Verify Desktop-to-Desktop, Desktop-to-Mobile, Mobile-to-Desktop, and Mobile-to-Mobile.
 - [x] Keep one Desktop remote-reply placeholder alive from tool streaming through deferred image
       generation, and replace it only when the durable image message arrives.
-- [x] Remove the separate `Off Grid AI - answering on <device>` label from Desktop remote replies.
+- [x] Remove the separate `BD - answering on <device>` label from Desktop remote replies.
 - [ ] Keep Mobile `LoadingDots` as the one Mobile implementation.
 - [ ] Add a production-ready web `LoadingDots` primitive to the component library.
 - [ ] Include tokens, ARIA, and reduced-motion behavior.
@@ -452,11 +452,11 @@ submitted twice.
 
 | Repository    | Draft PR                                                                         |
 | ------------- | -------------------------------------------------------------------------------- |
-| `shared`      | [off-grid-ai/shared#3](https://github.com/off-grid-ai/shared/pull/3)             |
-| `desktop/pro` | [off-grid-ai/desktop-pro#41](https://github.com/off-grid-ai/desktop-pro/pull/41) |
-| `desktop`     | [off-grid-ai/OGAD#80](https://github.com/off-grid-ai/OGAD/pull/80)               |
-| `mobile/pro`  | [off-grid-ai/mobile-pro#50](https://github.com/off-grid-ai/mobile-pro/pull/50)   |
-| `mobile`      | [off-grid-ai/OGAM#628](https://github.com/off-grid-ai/OGAM/pull/628)             |
+| `shared`      | [jerry090900/shared#3](https://github.com/jerry090900/shared/pull/3)             |
+| `desktop/pro` | [jerry090900/desktop-pro#41](https://github.com/jerry090900/BD-pro/pull/41) |
+| `desktop`     | [jerry090900/OGAD#80](https://github.com/jerry090900/OGAD/pull/80)               |
+| `mobile/pro`  | [jerry090900/mobile-pro#50](https://github.com/jerry090900/BD/pull/50)   |
+| `mobile`      | [jerry090900/BD#628](https://github.com/jerry090900/BD/pull/628)             |
 
 ### 2026-08-13 - Mobile filesystem boundary, incremental verification
 
@@ -552,7 +552,7 @@ submitted twice.
 - Fixed the Windows remote-image loading gap. Desktop now treats text-tool execution and deferred
   image generation as two phases of one live turn, under one message ID. Native image progress keeps
   the same preview alive; success, failure, or cancellation closes it through the image-job owner.
-- Removed the Desktop-only `Off Grid AI - answering on <device>` banner. Normal replies now stream as
+- Removed the Desktop-only `BD - answering on <device>` banner. Normal replies now stream as
   the standard assistant bubble, and the image phase uses the shared Desktop three-dot chat loader.
 - Added a replayable live-stream snapshot for a Chat view that mounts after generation starts.
 - Shared live-stream integration tests pass (24 tests), Desktop lifecycle tests pass (11 tests),

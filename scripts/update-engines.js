@@ -141,7 +141,7 @@ function applyMaven(engine, to) {
 async function llamaDrift(pkg) {
   const llamaRn = engines.pinnedVersion(pkg.dependencies['llama.rn']);
   try {
-    const res = await fetch('https://raw.githubusercontent.com/off-grid-ai/OGAD/main/resources/engine-pins.json');
+    const res = await fetch('https://raw.githubusercontent.com/jerry090900/OGAD/main/resources/engine-pins.json');
     if (!res.ok) throw new Error(`desktop pins answered ${res.status}`);
     return engines.llamaDriftLine((await res.json()).llama?.ref, llamaRn);
   } catch (error) {

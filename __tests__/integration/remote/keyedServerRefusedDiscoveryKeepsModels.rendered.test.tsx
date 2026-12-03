@@ -1,7 +1,7 @@
 /**
  * A keyed server that refuses discovery keeps the models the user already saw (354f7a94).
  *
- * SPEC (OGAM user's view): I add my LAN model server with its API key. The model picker lists its
+ * SPEC (BD user's view): I add my LAN model server with its API key. The model picker lists its
  * model with what it can do (Tool calling). Later the server stops accepting that key. When I open
  * the app again, the app's startup refresh is refused - and the picker still shows the model with
  * the capabilities it had, never a model that has suddenly lost them. Testing the server says the

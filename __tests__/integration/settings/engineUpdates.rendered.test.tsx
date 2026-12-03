@@ -1,7 +1,7 @@
 /**
  * Settings → Engine updates, on the real App over the native boundary.
  *
- * Android: a switch, on by default, lets the person stop Off Grid AI downloading newer engines. The
+ * Android: a switch, on by default, lets the person stop BD downloading newer engines. The
  * screen names the engine running now and where it came from, and Check now looks at once. iOS cannot
  * load downloaded native code: the same screen says engines update with the app and shows no switch.
  * Faked only at the device boundary: the native engine-pack store, llama.rn and the network.
@@ -36,7 +36,7 @@ async function openEngineUpdates(
   const fetched: string[] = [];
   // The manifest host is down: every check the app makes fails without installing anything.
   global.fetch = jest.fn(async (url: string) => {
-    if (url.includes('mobile-runtime.getoffgridai.co')) fetched.push(url); // the engine-pack manifest
+    if (url.includes('mobile-runtime.bd.app')) fetched.push(url); // the engine-pack manifest
     return { ok: false, status: 503, text: async () => '' };
   }) as unknown as typeof fetch;
 

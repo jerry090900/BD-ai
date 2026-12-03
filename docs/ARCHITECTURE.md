@@ -1,6 +1,6 @@
 # Architecture & Technical Reference
 
-> This document contains the full technical documentation for Off Grid. For a quick overview, see the [README](../README.md).
+> This document contains the full technical documentation for BD. For a quick overview, see the [README](../README.md).
 
 ---
 
@@ -834,7 +834,7 @@ Prevents OOM crashes by blocking loads that would exceed safe RAM limits.
 
 ### Brutalist Design Philosophy
 
-Off Grid uses a terminal-inspired brutalist design system with full light/dark theme support. The system emphasizes information density and functional minimalism with a monochromatic palette and emerald accent.
+BD uses a terminal-inspired brutalist design system with full light/dark theme support. The system emphasizes information density and functional minimalism with a monochromatic palette and emerald accent.
 
 ### Theme System
 
@@ -1299,8 +1299,8 @@ OffgridMobile/
 
 ```bash
 # Clone repository
-git clone https://github.com/alichherawalla/off-grid-mobile.git
-cd off-grid-mobile
+git clone https://github.com/jerry090900/BD.git
+cd BD
 
 # Install JavaScript dependencies
 npm install

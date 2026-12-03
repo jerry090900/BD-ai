@@ -115,7 +115,7 @@ export const GalleryImageScreen: React.FC = () => {
             )}
             <TouchableOpacity
               style={styles.imageSheetAction}
-              // The image with the Off Grid AI mark under it, and the download link beside it. Over the open
+              // The image with the BD mark under it, and the download link beside it. Over the open
               // sheet, as Save: iOS presents the share sheet from it.
               onPress={() => {
                 shareMarkedImage(image.imagePath).catch(() => {

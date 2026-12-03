@@ -20,7 +20,7 @@ import InAppBrowser from 'react-native-inappbrowser-reborn';
 import * as Keychain from 'react-native-keychain';
 
 /** Must match the scheme registered in Info.plist / AndroidManifest. */
-export const MCP_OAUTH_REDIRECT_URI = 'offgrid://oauth/callback';
+export const MCP_OAUTH_REDIRECT_URI = 'bd://oauth/callback';
 
 const browser = {
   async authorize(authUrl: string, redirectScheme: string): Promise<string> {
@@ -68,5 +68,5 @@ export const mcpOAuthNativeAdapters = {
   storage,
   crypto: cryptoAdapter,
   redirectUri: MCP_OAUTH_REDIRECT_URI,
-  clientName: 'Off Grid AI',
+  clientName: 'BD',
 };

@@ -64,11 +64,11 @@ export const DeviceInfoScreen: React.FC = () => {
                 <Text style={styles.infoValue}>{proc ? gb(proc.availableMB) : '…'}</Text>
               </View>
               <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Used by Off Grid AI</Text>
+                <Text style={styles.infoLabel}>Used by BD</Text>
                 <Text style={styles.infoValue}>{proc ? gb(proc.footprintMB) : '…'}</Text>
               </View>
               <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Off Grid AI can use up to</Text>
+                <Text style={styles.infoLabel}>BD can use up to</Text>
                 <Text style={styles.infoValue}>{proc ? gb(proc.limitMB) : '…'}</Text>
               </View>
               <View style={[styles.infoRow, styles.lastRow]}>

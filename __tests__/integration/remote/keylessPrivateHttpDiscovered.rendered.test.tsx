@@ -1,7 +1,7 @@
 /**
  * A server on the private LAN over plain HTTP that needs no API key is found and checks OK (8964bc62).
  *
- * SPEC (OGAM user's view): I add my LM Studio at its LAN address (http://192.168.x.x). It needs no
+ * SPEC (BD user's view): I add my LM Studio at its LAN address (http://192.168.x.x). It needs no
  * key. Whether I leave the key field empty, or type a key it does not need, the check says Connected
  * with its model, the saved server reads Connected, and the model picker lists the model with what it
  * can do. Nothing tells me a key is required or refused.

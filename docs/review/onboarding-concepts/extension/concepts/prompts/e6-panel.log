@@ -1,6 +1,6 @@
 OpenAI Codex v0.169.0
 --------
-workdir: /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+workdir: /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 model: gpt-6.1-sol
 provider: openai
 approval: never
@@ -10,7 +10,7 @@ reasoning summaries: none
 session id: 01a1f289-632f-79c1-94a3-26e85310be19
 --------
 user
-STYLE (match the attached reference screenshots of the real Off Grid AI desktop onboarding exactly; they are the design source):
+STYLE (match the attached reference screenshots of the real BD desktop onboarding exactly; they are the design source):
 - Dark theme. Near-black background with a faint fine dot lattice and one soft, diffuse emerald glow near the top. As in the references.
 - Geist sans: titles light and large; body regular. Geist Mono for small uppercase muted labels (like "OFF GRID AI · SETUP").
 - Tiles, rows and cards are translucent dark glass with hairline borders and rounded corners, as in the references. A picked tile has an emerald hairline edge and a small emerald check dot at its top right.
@@ -20,8 +20,8 @@ STYLE (match the attached reference screenshots of the real Off Grid AI desktop 
 - Flat screenshot filling the whole canvas edge to edge.
 - Every quoted string must appear exactly as written, legible and not clipped. Add no other copy, no watermark.
 OUTPUT: use your built-in image generation. Save the image in the current directory with the file name given below. Then save the exact final prompt you used to prompts/<same name>.txt. Check the text in the image against the quoted strings; regenerate once if any string is wrong.
-File name: e6-panel.png. Portrait, exactly 1024 x 1536. References: refs/extension-panel.jpg (the real side panel: its header with the history icon, "Off Grid AI", a status pill and icon buttons, and its composer box at the bottom; copy that layout) and refs/desktop-groups.jpg (dark style).
-Screen: the browser extension's side panel, dark theme, right after the first run. Header: history icon, "Off Grid AI", a quiet pill with a small emerald dot and "Connected", then icon buttons (cube, pen, key, gear, close) as in the reference.
+File name: e6-panel.png. Portrait, exactly 1024 x 1536. References: refs/extension-panel.jpg (the real side panel: its header with the history icon, "BD", a status pill and icon buttons, and its composer box at the bottom; copy that layout) and refs/desktop-groups.jpg (dark style).
+Screen: the browser extension's side panel, dark theme, right after the first run. Header: history icon, "BD", a quiet pill with a small emerald dot and "Connected", then icon buttons (cube, pen, key, gear, close) as in the reference.
 Middle, near the bottom above the composer: small mono label "YOUR PICKS", then a glass list of three rows, each a line icon and text with a small arrow at the right:
 "Summarize this page"
 "Explain the part I selected"
@@ -33,9 +33,9 @@ hook: UserPromptSubmit Completed
 codex
 I will read the local instructions and reference images, then generate the panel and check its text. I will use the imagegen skill.
 exec
-/bin/zsh -lc "pwd && rg --files -g 'rules.md' -g 'ENGINEERING_CONTRACT.md' -g 'AGENTS.md' -g 'refs/extension-panel.jpg' -g 'refs/desktop-groups.jpg' -g '"'!node_modules'"' -g '"'!generated'"' . && cat /Users/user/.codex/skills/.system/imagegen/SKILL.md && cat /Users/user/.codex/skills/offgrid-ui/SKILL.md" in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc "pwd && rg --files -g 'rules.md' -g 'ENGINEERING_CONTRACT.md' -g 'AGENTS.md' -g 'refs/extension-panel.jpg' -g 'refs/desktop-groups.jpg' -g '"'!node_modules'"' -g '"'!generated'"' . && cat /Users/user/.codex/skills/.system/imagegen/SKILL.md && cat /Users/user/.codex/skills/offgrid-ui/SKILL.md" in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 84ms:
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
 ./refs/extension-panel.jpg
 ./refs/desktop-groups.jpg
 ---
@@ -355,10 +355,10 @@ If installation is not possible in this environment, tell the user which depende
 - `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
 ---
 name: offgrid-ui
-description: Select, design, implement, or review UI for Off Grid products using the canonical sibling brand guidance and `wednesday-solutions/component-library-animations`. Use for any UI/UX, IA, layout, navigation, interaction, loading, empty/error state, visual styling, or frontend component change. Enforce reuse or extension of a library primitive instead of inventing a standalone local component.
+description: Select, design, implement, or review UI for BD products using the canonical sibling brand guidance and `wednesday-solutions/component-library-animations`. Use for any UI/UX, IA, layout, navigation, interaction, loading, empty/error state, visual styling, or frontend component change. Enforce reuse or extension of a library primitive instead of inventing a standalone local component.
 ---
 
-# Off Grid UI
+# BD UI
 
 Build each UI change from the shared visual system. Treat brand guidance and the component library
 as source code dependencies, not inspiration.
@@ -389,7 +389,7 @@ Do not silently replace them with remembered conventions.
 3. Shortlist the best two to four candidates. Score them against:
    - functional fit and complete state coverage;
    - quiet, dense, brutalist/terminal composition;
-   - Menlo typography, Off Grid tokens, and emerald-only accent;
+   - Menlo typography, BD tokens, and emerald-only accent;
    - accessibility and reduced motion;
    - Next.js/client-boundary and bundle cost;
    - maintainability and removal of the superseded local primitive.
@@ -438,26 +438,26 @@ End with evidence: brand constraints applied, library commit, candidates conside
 primitive, extension seam if any, local component removed, gates run, and live verification state.
 
 exec
-/bin/zsh -lc 'git rev-parse --show-toplevel; ls -la; for f in rules.md ../.codex/ENGINEERING_CONTRACT.md /Users/user/wednesday/off-grid-ai/mobile/rules.md /Users/user/wednesday/off-grid-ai/.codex/ENGINEERING_CONTRACT.md /Users/user/wednesday/off-grid-ai/mobile/AGENTS.md /Users/user/wednesday/brand/DESIGN_PHILOSOPHY.md /Users/user/wednesday/off-grid-ai/brand/DESIGN_PHILOSOPHY.md; do if [ -f "$f" ]; then printf '"'\\n%s\\n' \""'$f"; cat "$f"; fi; done' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'git rev-parse --show-toplevel; ls -la; for f in rules.md ../.codex/ENGINEERING_CONTRACT.md /Users/user/wednesday/jerry090900/mobile/rules.md /Users/user/wednesday/jerry090900/.codex/ENGINEERING_CONTRACT.md /Users/user/wednesday/jerry090900/mobile/AGENTS.md /Users/user/wednesday/brand/DESIGN_PHILOSOPHY.md /Users/user/wednesday/jerry090900/brand/DESIGN_PHILOSOPHY.md; do if [ -f "$f" ]; then printf '"'\\n%s\\n' \""'$f"; cat "$f"; fi; done' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
-/Users/user/wednesday/off-grid-ai/mobile
+/Users/user/wednesday/jerry090900/mobile
 total 0
 drwxr-xr-x   4 user  staff  128 Nov 19 12:09 .
 drwxr-xr-x   6 user  staff  192 Nov 19 12:09 ..
 drwxr-xr-x  24 user  staff  768 Nov 19 12:10 prompts
 drwxr-xr-x   8 user  staff  256 Nov 19 12:09 refs
 
-/Users/user/wednesday/off-grid-ai/mobile/rules.md
-# Off Grid Mobile
+/Users/user/wednesday/jerry090900/mobile/rules.md
+# BD
 
 Follow [the workspace engineering contract](../.codex/ENGINEERING_CONTRACT.md). It takes priority over these repo notes. Keep each change in the smallest existing owner.
 
 - Paid feature code belongs in the private `pro/` submodule. Core uses the existing registration seams. Commit Pro changes in its own repo.
-- For UI work, follow `../brand/DESIGN_PHILOSOPHY.md` (the one design philosophy for every Off Grid surface; its Mobile profile owns mobile mechanics) and use `@offgrid/design` tokens. For customer-facing copy, read `docs/brand_tone_voice.md`.
+- For UI work, follow `../brand/DESIGN_PHILOSOPHY.md` (the one design philosophy for every BD surface; its Mobile profile owns mobile mechanics) and use `@offgrid/design` tokens. For customer-facing copy, read `docs/brand_tone_voice.md`.
 - Keep capture opt-in with a visible recording indicator. Do not publish private device data.
 - During device checks, do not enter credentials or passcodes. Open private content only when the changed journey requires it.
 - Verify the changed journey on the affected device. For a change that affects both platforms, check iOS and Android before claiming both work.
-- Debug builds use `ai.offgridmobile.dev`. Read the in-app Debug Logs or the dev-only `offgrid-debug.log` in the app container when diagnosing device behavior.
+- Debug builds use `com.jerry090900.bd.dev`. Read the in-app Debug Logs or the dev-only `offgrid-debug.log` in the app container when diagnosing device behavior.
 - If asked to push, use a branch and PR; do not push directly to `main`.
 
 <!-- BEGIN GENERATED: shared/CLAUDE.md#debugging-source-of-truth -->
@@ -470,7 +470,7 @@ Follow [the workspace engineering contract](../.codex/ENGINEERING_CONTRACT.md). 
 Read the observed behavior and the owning code. Use logs or a live reproduction when needed. Fix the reported cause without assuming that every bug needs a new source of truth or abstraction.
 <!-- END GENERATED: shared/CLAUDE.md#debugging-source-of-truth -->
 
-/Users/user/wednesday/off-grid-ai/.codex/ENGINEERING_CONTRACT.md
+/Users/user/wednesday/jerry090900/.codex/ENGINEERING_CONTRACT.md
 - Do not refactor, redesign, reorganize, rename, consolidate, or clean up unrelated code.
 - Prefer additive changes. Preserve existing behavior, architecture, ownership, interfaces, data, and compatibility.
 - Apply SOLID, DRY, SSOT, SRP, and Clean Architecture only to changed code. Never use them to justify refactoring.
@@ -482,21 +482,21 @@ Read the observed behavior and the owning code. Use logs or a live reproduction 
 - Use contract-faithful fakes only for uncontrollable external boundaries.
 - Report which focused verification was completed and any verification that remains.
 
-/Users/user/wednesday/off-grid-ai/mobile/AGENTS.md
+/Users/user/wednesday/jerry090900/mobile/AGENTS.md
 # Mobile instructions
 
 Read [rules.md](./rules.md) and [the workspace engineering contract](../.codex/ENGINEERING_CONTRACT.md).
 
-/Users/user/wednesday/off-grid-ai/brand/DESIGN_PHILOSOPHY.md
-# Off Grid — Design Philosophy (shared source of truth)
+/Users/user/wednesday/jerry090900/brand/DESIGN_PHILOSOPHY.md
+# BD — Design Philosophy (shared source of truth)
 
-This is the **canonical, cross-platform design philosophy** for Off Grid. Every surface — Off
-Grid Desktop, Off Grid Mobile, the Console, the website, and every landing page — inherits from
+This is the **canonical, cross-platform design philosophy** for BD. Every surface — Off
+Grid Desktop, BD, the Console, the website, and every landing page — inherits from
 here. When a platform doc and this doc disagree on a shared principle, this doc wins; platform
 docs own only the platform-specific mechanics (component libraries, token accessors, layout
 density) and link back here.
 
-Read this before designing or reviewing any Off Grid surface. It pairs with the copy guides in
+Read this before designing or reviewing any BD surface. It pairs with the copy guides in
 this folder (`README.md`, `brand_tone_voice.md`) — the look and the words carry the same
 disposition: give the user something clean and honest, show the mechanism, never decorate to
 impress.
@@ -688,7 +688,7 @@ weight, and tone. Metadata must remain quiet.
 
 ## Component ownership
 
-Use `@offgrid/design` for tokens and `@offgrid/ui` (`off-grid-ai/ui-library`) for reusable visual
+Use `@offgrid/design` for tokens and `@offgrid/ui` (`jerry090900/ui-library`) for reusable visual
 and interaction primitives, including the alive layer (`AliveProvider`, `LivingField`, `alive.css`).
 Its `docs/direction/DESIGN_PHILOSOPHY.md` carries the same direction in more detail. Search the existing product components before adding anything.
 Extend a shared primitive when the concept is the same; do not fork a local visual copy.
@@ -701,7 +701,7 @@ Console, website, and landing pages inherit the shared principles directly.
 capabilities and the user's content speak, not the interface.
 
 exec
-/bin/zsh -lc 'ls prompts; ls /Users/user/wednesday/component-library-animations; git -C /Users/user/wednesday/component-library-animations rev-parse HEAD; cat /Users/user/wednesday/off-grid-ai/brand/README.md /Users/user/wednesday/off-grid-ai/brand/brand_tone_voice.md' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'ls prompts; ls /Users/user/wednesday/component-library-animations; git -C /Users/user/wednesday/component-library-animations rev-parse HEAD; cat /Users/user/wednesday/jerry090900/brand/README.md /Users/user/wednesday/jerry090900/brand/brand_tone_voice.md' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 _style.txt
 e1-what.brief
@@ -761,9 +761,9 @@ vite.config.ts
 vite.desktop.config.ts
 vitest.config.ts
 dc9c6c512dd477d1585040f4457c3661e2915417
-# Off Grid — copy references
+# BD — copy references
 
-Canonical references for writing any Off Grid copy (website, app strings, marketing, outreach). Read these before writing.
+Canonical references for writing any BD copy (website, app strings, marketing, outreach). Read these before writing.
 
 ## The rule that overrides everything
 
@@ -778,9 +778,9 @@ Canonical references for writing any Off Grid copy (website, app strings, market
 ## The references
 
 - **`copywriting-rulebook.md`** — the full doctrine (Robert W. Bly *The Copywriter's Handbook* + David Ogilvy *Ogilvy on Advertising*), applied to selling professional services. Positioning, USP, features→benefits, headline discipline, "sell the outcome." The source of truth for *how* to structure persuasive copy.
-- **`brand_tone_voice.md`** — Off Grid brand voice (proof-first, privacy-as-mechanism, no em dashes/curly quotes/exclamation marks, banned words, no AI-slop phrasing). The source of truth for *how it should sound*.
+- **`brand_tone_voice.md`** — BD brand voice (proof-first, privacy-as-mechanism, no em dashes/curly quotes/exclamation marks, banned words, no AI-slop phrasing). The source of truth for *how it should sound*.
 - **`write-as-mac-SKILL.md`** — the "write as Mac" persona skill (Mohammed Ali Chherawalla): peer-exchange posture, sentence mechanics, anti-AI-slop audit. Use when drafting outreach/posts/emails sent or published as Mac.
-- **`DESIGN_PHILOSOPHY.md`** — the shared, canonical Off Grid **design** philosophy (the look, not the words): minimal and alive, Geist with Geist Mono for detail, emerald accent as the light source, layered depth, tokens in `@offgrid/design`, visual hierarchy and motion. The source of truth for *how it should look*; links out to per-platform specifics (mobile, desktop). Read before designing or reviewing any UI surface.
+- **`DESIGN_PHILOSOPHY.md`** — the shared, canonical BD **design** philosophy (the look, not the words): minimal and alive, Geist with Geist Mono for detail, emerald accent as the light source, layered depth, tokens in `@offgrid/design`, visual hierarchy and motion. The source of truth for *how it should look*; links out to per-platform specifics (mobile, desktop). Read before designing or reviewing any UI surface.
 
 ## How to use
 
@@ -788,25 +788,25 @@ Canonical references for writing any Off Grid copy (website, app strings, market
 2. Lead with that outcome, in the customer's own language.
 3. Structure per `copywriting-rulebook.md`; voice per `brand_tone_voice.md`; if it's Mac's outreach, per `write-as-mac-SKILL.md`.
 4. Cut any sentence that describes functionality without tying it to an outcome.
-# Off Grid -- Brand Voice & Tone
+# BD -- Brand Voice & Tone
 
 ---
 
 ## In One Sentence
 
-Off Grid sounds like someone who built this because they genuinely believe you deserve better -- handing you something for free, no strings, no data harvested, no angle. Here, take this. You're better off with it.
+BD sounds like someone who built this because they genuinely believe you deserve better -- handing you something for free, no strings, no data harvested, no angle. Here, take this. You're better off with it.
 
 ---
 
 ## The Core Disposition
 
-Off Grid isn't a product trying to win a market. It's a thing built for the right reasons, handed over to people who deserve it.
+BD isn't a product trying to win a market. It's a thing built for the right reasons, handed over to people who deserve it.
 
 The voice carries that. It doesn't sell. It gives. It doesn't ask you to trust it -- it shows you the mechanism and lets you verify. It doesn't talk about privacy as a feature -- it talks about it as something that was taken from you that you can have back.
 
 Think: a friend who spent a year building something in their spare time because they were fed up with the alternative, and now they're just happy to share it. No pitch. No upsell. "Here, this is for you. It does what it says. Go use it."
 
-That's the energy in every word Off Grid writes.
+That's the energy in every word BD writes.
 
 ---
 
@@ -814,7 +814,7 @@ That's the energy in every word Off Grid writes.
 
 ### 1. Generous, not transactional
 
-Off Grid asks nothing from you. No account. No API key. No data. The voice reflects this -- it gives without expecting anything back. It doesn't ask you to share, subscribe, follow, or review. It just hands you the thing.
+BD asks nothing from you. No account. No API key. No data. The voice reflects this -- it gives without expecting anything back. It doesn't ask you to share, subscribe, follow, or review. It just hands you the thing.
 
 This means copy never implies a trade. No "get access to," no "unlock," no implied paywall. The frame is always: here's what you have.
 
@@ -842,12 +842,12 @@ Specificity is how you earn trust without asking for it.
 
 You've been using AI that logs everything. Your prompts. The time. Your account. Stored indefinitely, used to train models, subject to law enforcement requests. That data is yours and it's been taken.
 
-Off Grid gives it back. The voice names this plainly, without drama. Not "we value your privacy" -- that's what every company that sells your data says. Instead: here's what actually happens when you use this, mechanically, in plain language. You can verify it yourself.
+BD gives it back. The voice names this plainly, without drama. Not "we value your privacy" -- that's what every company that sells your data says. Instead: here's what actually happens when you use this, mechanically, in plain language. You can verify it yourself.
 
 Don't moralize. Don't editorialize. State the fact and let it land.
 
 ```
-"When you run a query on ChatGPT, it's logged on a server. Your prompt, the time, your account. With Off Grid, the model runs in your phone's memory. Your prompt is not sent anywhere. Ever."
+"When you run a query on ChatGPT, it's logged on a server. Your prompt, the time, your account. With BD, the model runs in your phone's memory. Your prompt is not sent anywhere. Ever."
 ```
 
 ```
@@ -857,7 +857,7 @@ Don't moralize. Don't editorialize. State the fact and let it land.
 
 ### 4. Respect the person reading
 
-The Off Grid user chose this deliberately. They know what an LLM is. They've heard of Ollama. They opted out of the default. Don't explain concepts they already understand. Don't justify privacy as a value -- they already hold it.
+The BD user chose this deliberately. They know what an LLM is. They've heard of Ollama. They opted out of the default. Don't explain concepts they already understand. Don't justify privacy as a value -- they already hold it.
 
 Give them exactly what they need to act, nothing more.
 
@@ -883,9 +883,9 @@ No fuzzy qualifiers. If the answer depends on the device, name the device. If it
 
 ### 6. No angle, no ask
 
-Off Grid has no ulterior motive and the voice reflects that. No dark patterns, no nudges toward premium, no FOMO. When something is free it's just free. When something doesn't work on a device, say so clearly instead of softening it to protect a conversion.
+BD has no ulterior motive and the voice reflects that. No dark patterns, no nudges toward premium, no FOMO. When something is free it's just free. When something doesn't work on a device, say so clearly instead of softening it to protect a conversion.
 
-The reader should always feel like Off Grid is on their side, not managing them.
+The reader should always feel like BD is on their side, not managing them.
 
 ```
 "Your phone has 4GB RAM. Llama 3.1 8B won't run well on it. Phi-3 Mini or Llama 3.2 3B will."
@@ -896,12 +896,12 @@ The reader should always feel like Off Grid is on their side, not managing them.
 
 ## The Emotional Arc
 
-Every piece of Off Grid content follows the same arc:
+Every piece of BD content follows the same arc:
 
 **Recognition -> Return -> Freedom**
 
 1. **Recognition**: Name what's been happening. "Every query you've sent to a cloud AI has been logged, stored, and used."
-2. **Return**: Show what's being given back. "With Off Grid, the model runs on your phone. Your chats never leave it."
+2. **Return**: Show what's being given back. "With BD, the model runs on your phone. Your chats never leave it."
 3. **Freedom**: Hand them the capability without condition. "Go offline. It still works. It's yours."
 
 This isn't about doubt and resolution like a pricing tool. It's about something that was taken being handed back. The tone is quiet, clear, and generous -- not triumphant or righteous.
@@ -942,7 +942,7 @@ Status: "READY"
 The reader has the app open. Get them to the thing. State requirements before steps. One action per step.
 
 ```
-"Step 1 -- Download Off Grid
+"Step 1 -- Download BD
 iOS: requires iPhone 12 or newer, 4GB RAM.
 Android: requires Android 10+, 4GB RAM."
 ```
@@ -1001,7 +1001,7 @@ Don't. Marketing copy never mentions analytics, telemetry or tracking, not even 
 
 ### How we talk about AI video
 
-Video Studio is part of Off Grid AI Pro. Say where the work happens. Marketing copy and images don't mention an AI label.
+Video Studio is part of BD Pro. Say where the work happens. Marketing copy and images don't mention an AI label.
 
 - Consent: show only people who agreed to it. Never suggest a use that fakes a real person, deceives, or shows a minor.
 - Local: "Your character photos never leave your devices." Name the three ways it runs: on your phone, on your computer, or your phone using your own computer.
@@ -1058,7 +1058,7 @@ Phrases that read as AI-generated:
 
 Use precise names. Not marketing language.
 
-| Term | How Off Grid uses it |
+| Term | How BD uses it |
 |---|---|
 | GGUF | "The model format -- download and load directly" |
 | Quantization | "Q4_K_M is the balance point: smaller file, minimal quality loss" |
@@ -1080,7 +1080,7 @@ Name models precisely. Include size and quantization when recommending.
 
 ## Content Structure
 
-### The Off Grid Guide Format
+### The BD Guide Format
 
 **1. One sentence on what this gets you**
 What the user can do when they're done.
@@ -1104,7 +1104,7 @@ Not a feature tour -- just the obvious next thing.
 "Which model should you use? Here's how to decide."
 "Stable Diffusion on Android -- on-device image generation, no cloud."
 "Llama 3.1 8B vs Phi-4 Mini -- when to use which."
-"How to connect Off Grid to your Ollama server at home."
+"How to connect BD to your Ollama server at home."
 "iPhone 15 Pro vs iPhone 12 -- what on-device AI actually looks like."
 ```
 
@@ -1112,7 +1112,7 @@ Not a feature tour -- just the obvious next thing.
 
 ```
 "Unlock the power of private AI"  [implies something held back]
-"Why Off Grid is the best AI app in 2026"  [no proof, wrong energy]
+"Why BD is the best AI app in 2026"  [no proof, wrong energy]
 "10 reasons to switch from ChatGPT"  [listicle, promotional]
 "The Ultimate Guide to On-Device AI"  [generic filler]
 "AI has never been this private"  [unverifiable]
@@ -1184,7 +1184,7 @@ Alternatives:
 
 ## Quality Checklist
 
-Before publishing any Off Grid content:
+Before publishing any BD content:
 
 - [ ] Does it feel like something being given, not sold?
 - [ ] Are privacy claims stated as mechanisms ("the model runs in RAM"), not promises ("we value your privacy")?
@@ -1209,11 +1209,11 @@ Before publishing any Off Grid content:
 codex
 Both reference images are available. I will use the panel reference for the header and composer layout, and the desktop reference for the dark background and glass surfaces. The image will contain only the text specified for this panel.
 exec
-/bin/zsh -lc 'mkdir -p prompts' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'mkdir -p prompts' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 0ms:
 apply patch
 patch: completed
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt
 diff --git a/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt b/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..2aad3b9bf6a4e960d27242a29a9d30b625bc0cf9
@@ -1228,7 +1228,7 @@ index 0000000000000000000000000000000000000000..2aad3b9bf6a4e960d27242a29a9d30b6
 +Image 2, refs/desktop-groups.jpg: exact source for dark styling, Geist sans, Geist Mono, near-black background, faint fine dot lattice, a soft diffuse emerald light near the top, translucent dark glass, thin hairline borders, rounded corners, neutral text hierarchy and restrained emerald accent. Do not copy its onboarding title, cards, footer text or progress controls into this completed first-run panel.
 +
 +SCREEN:
-+The extension side panel immediately after first run. At the top, a compact full-width header with a subtle bottom hairline. One horizontal row, with comfortable spacing and all controls fully visible: a thin history line icon, exact title "Off Grid AI", a quiet small rounded status pill containing a tiny emerald dot and exact text "Connected", then neutral thin line icon buttons: cube, pen nib, key, gear, close. Layout proportions match reference 1; adapt to 1024px width, with no wrapping or clipping. Header title Geist sans regular, about 30px at this output resolution; all icons thin Phosphor style.
++The extension side panel immediately after first run. At the top, a compact full-width header with a subtle bottom hairline. One horizontal row, with comfortable spacing and all controls fully visible: a thin history line icon, exact title "BD", a quiet small rounded status pill containing a tiny emerald dot and exact text "Connected", then neutral thin line icon buttons: cube, pen nib, key, gear, close. Layout proportions match reference 1; adapt to 1024px width, with no wrapping or clipping. Header title Geist sans regular, about 30px at this output resolution; all icons thin Phosphor style.
 +
 +Main area: largely open, quiet near-black field with a very faint fine dot lattice and just one diffuse low-intensity emerald glow near the top. No central title, welcome text, illustration, logo, chat bubbles or extra labels.
 +
@@ -1243,7 +1243,7 @@ index 0000000000000000000000000000000000000000..2aad3b9bf6a4e960d27242a29a9d30b6
 +Style: quiet real product screenshot, precise UI edges, Geist sans light-to-regular and Geist Mono only for the small uppercase label. Background near #0A0A0A. Glass surfaces barely lighter than background, translucent, hairline borders, modest rounded corners. All text and icons neutral greys except tiny emerald status dot and the one emerald send action. No colourful badges, emojis, traffic lights, 3D, illustrations or decorative effects. Do not add selected-tile marks, PRO labels, onboarding footer, progress line, Back or Continue controls: this specific screen uses the reference panel composer at the bottom.
 +
 +TEXT REQUIREMENT: The only visible text must be the following seven exact strings, each appearing once, with exact spelling, capitalization and apostrophe:
-+"Off Grid AI"
++"BD"
 +"Connected"
 +"YOUR PICKS"
 +"Summarize this page"
@@ -1255,24 +1255,24 @@ index 0000000000000000000000000000000000000000..2aad3b9bf6a4e960d27242a29a9d30b6
 codex
 All seven required text strings are correct and legible in the image. I will save the image and check its dimensions.
 exec
-/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-632f-79c1-94a3-26e85310be19/exec-01f93993-eb5f-4d28-8f30-59fece0ee6c4.png e6-panel.png && sips -g pixelWidth -g pixelHeight e6-panel.png && ls -l e6-panel.png prompts/e6-panel.txt' in /Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts
+/bin/zsh -lc 'cp /Users/user/.codex/generated_images/01a1f289-632f-79c1-94a3-26e85310be19/exec-01f93993-eb5f-4d28-8f30-59fece0ee6c4.png e6-panel.png && sips -g pixelWidth -g pixelHeight e6-panel.png && ls -l e6-panel.png prompts/e6-panel.txt' in /Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts
  succeeded in 17ms:
-/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png
+/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png
   pixelWidth: 1024
   pixelHeight: 1536
 -rw-r--r--  1 user  staff  1301812 Nov 19 12:12 e6-panel.png
 -rw-r--r--  1 user  staff     4262 Nov 19 12:11 prompts/e6-panel.txt
 
 codex
-Saved [e6-panel.png](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png) with built-in image generation.
+Saved [e6-panel.png](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png) with built-in image generation.
 
 Verified: 1024 × 1536 pixels and all seven text strings.
 
-Saved the [exact prompt](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt).
+Saved the [exact prompt](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt).
 tokens used
 30,594
-Saved [e6-panel.png](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png) with built-in image generation.
+Saved [e6-panel.png](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/e6-panel.png) with built-in image generation.
 
 Verified: 1024 × 1536 pixels and all seven text strings.
 
-Saved the [exact prompt](/Users/user/wednesday/off-grid-ai/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt).
+Saved the [exact prompt](/Users/user/wednesday/jerry090900/mobile/docs/review/onboarding-concepts/extension/concepts/prompts/e6-panel.txt).

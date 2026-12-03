@@ -28,7 +28,7 @@ The tip is now `450698803`. It adds "A gateway's grounders and deciders are neve
 4. **Pro Sync can hold the JS thread for minutes.** With a desktop peer sharing Downloads and Screenshots, decryption in pure-JS tweetnacl, file staging, and the Home screen re-sorting 963 chats on each store update held JS at 93–100%. A cold start took about 6 minutes to reach Home, and taps did not respond. The user turned the sharing off; a cold start still took 358 s while transfers settled. ChatStream was already in v0.0.111. The fix is deferred by the user (estimate: about 1 week, plus 1–2 weeks for moving chat storage).
 
 **Environment changes:**
-- The Mac is now `192.168.1.34`. Launch the iPhone with `xcrun devicectl device process launch --device 4CF4A291-280A-598C-8AC5-851073C14B30 --terminate-existing ai.offgridmobile.dev -- -RCT_jsLocation 192.168.1.34:8081`. Note the `--`.
+- The Mac is now `192.168.1.34`. Launch the iPhone with `xcrun devicectl device process launch --device 4CF4A291-280A-598C-8AC5-851073C14B30 --terminate-existing com.jerry090900.bd.dev -- -RCT_jsLocation 192.168.1.34:8081`. Note the `--`.
 - `npm run e2e:wda` needs `WDA_UDID=00008150-000225103CD8C01C`.
 - Another session committed to this branch during testing. Metro hot-reloaded the change onto the phones mid-check.
 

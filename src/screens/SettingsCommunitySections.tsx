@@ -2,15 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import Icon from 'react-native-vector-icons/Feather';
-import IconMC from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AnimatedEntry } from '../components/AnimatedEntry';
 import { SectionLabel } from '../components/SectionLabel';
-import {
-  FOLLOW_X_URL,
-  GITHUB_URL,
-  SLACK_INVITE_URL,
-  rateOnStore,
-} from '../utils/sharePrompt';
+import { FOLLOW_X_URL, GITHUB_URL, rateOnStore } from '../utils/sharePrompt';
 import { ratingStore, type RatingStoreId } from '../utils/ratingStore';
 import { githubStarTapped } from '../services/analytics/analytics';
 import type { ThemeColors } from '../theme';
@@ -36,7 +30,7 @@ type CommunityRow = {
 function rateTitle(store: RatingStoreId): string {
   if (store === 'app_store') return 'Rate on the App Store';
   if (store === 'play') return 'Rate on Google Play';
-  return 'Rate Off Grid AI';
+  return 'Rate BD';
 }
 
 /** The store that installed the app. Android reads it from the system, so it lands a moment later. */
@@ -66,11 +60,10 @@ export const SettingsCommunitySections: React.FC<
 > = ({ focusTrigger, styles, colors, onSendFeedback }) => {
   const storeName = rateTitle(useRatingStoreId());
   const rows: CommunityRow[] = [
-    { key: 'x', icon: <Icon name="at-sign" size={16} color={colors.textSecondary} />, title: 'Follow @alichherawalla on X', desc: 'New features first, promo discounts, the roadmap', onPress: () => Linking.openURL(FOLLOW_X_URL), testID: 'follow-on-x' },
-    { key: 'slack', icon: <IconMC name="slack" size={16} color={colors.textSecondary} />, title: 'Join the Slack community', desc: 'Get help fast and try things early', onPress: () => Linking.openURL(SLACK_INVITE_URL), testID: 'join-slack' },
-    { key: 'github', icon: <Icon name="star" size={16} color={colors.textSecondary} />, title: 'Star on GitHub', desc: 'Support the open-source project', onPress: () => { githubStarTapped('settings'); Linking.openURL(GITHUB_URL); } },
+    { key: 'x', icon: <Icon name="at-sign" size={16} color={colors.textSecondary} />, title: 'Follow @jerry090900 on X', desc: 'New features first, promo discounts, the roadmap', onPress: () => Linking.openURL(FOLLOW_X_URL), testID: 'follow-on-x' },
+    { key: 'github', icon: <Icon name="star" size={16} color={colors.textSecondary} />, title: 'Star on GitHub', desc: 'Support the open-source project', onPress: () => { githubStarTapped('settings'); Linking.openURL(GITHUB_URL); }, testID: 'star-on-github' },
     { key: 'feedback', icon: <Icon name="mail" size={16} color={colors.textSecondary} />, title: 'Send feedback', desc: 'Report a bug or share an idea', onPress: onSendFeedback },
-    { key: 'rate', icon: <Icon name="thumbs-up" size={16} color={colors.textSecondary} />, title: storeName, desc: 'A rating helps other people find Off Grid AI', onPress: () => rateOnStore() },
+    { key: 'rate', icon: <Icon name="thumbs-up" size={16} color={colors.textSecondary} />, title: storeName, desc: 'A rating helps other people find BD', onPress: () => rateOnStore() },
   ];
   return (
     <AnimatedEntry index={7} staggerMs={40} trigger={focusTrigger}>

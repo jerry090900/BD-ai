@@ -91,8 +91,8 @@ describe('happy — image lightbox (tap a generated image → viewer + controls)
     await h.rtl.act(async () => { host.getByTestId('share-card-image', { includeHiddenElements: true }).props.onLoad(); });
     await h.rtl.waitFor(() => { expect(sheet).toHaveBeenCalledTimes(1); });
     expect(sheet.mock.calls[0][0]).toEqual({
-      url: expect.stringMatching(/\/share-cards\/off-grid-ai-\d+\.png$/),
-      message: 'Made offline on my phone · Off Grid AI\nhttps://getoffgridai.co/download',
+      url: expect.stringMatching(/\/share-cards\/jerry090900-\d+\.png$/),
+      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download',
     });
     expect(h.view!.queryByLabelText('Close')).toBeNull();
   });

@@ -1,7 +1,7 @@
 /**
  * Which video models this phone makes videos with itself, and when it needs a computer.
  *
- * SPEC (OGAM): one rule, from the phone's memory, decides whether video is made "on this phone" or the
+ * SPEC (BD): one rule, from the phone's memory, decides whether video is made "on this phone" or the
  * app offers "Find my computer". A pack is offered when the phone has the memory the pack asks for; the
  * Light builds and Wan 2.2 Turbo are offered from 11 GB, below that minimum. A phone with none is sent to a
  * computer. A pack is never offered on an OS its weights do not run on, nor one that cannot be
@@ -14,7 +14,7 @@ import { completeVideoPacks, videoPacksForPhone } from '../../../../src/services
 
 const ids = (packs: ModelEntry[]) => packs.map(pack => pack.id);
 const primary = (pack: ModelEntry) => pack.files.find(file => file.role === 'primary')?.name ?? '';
-const LIGHT = ['off-grid-ai/Wan2.1-T2V-1.3B-GGUF-Q4', 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4', 'hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF'];
+const LIGHT = ['jerry090900/Wan2.1-T2V-1.3B-GGUF-Q4', 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4', 'hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF'];
 
 describe.each(['ios', 'android'])('on %s', os => {
   it('a phone with 8 GB has no pack of its own: video goes to a computer', () => {
@@ -40,7 +40,7 @@ describe.each(['ios', 'android'])('on %s', os => {
       previous = ids(offered);
     }
     // A 16 GB phone gets Wan 2.1 at its own minimum.
-    expect(ids(videoPacksForPhone(16, os))).toContain('off-grid-ai/Wan2.1-T2V-1.3B-GGUF');
+    expect(ids(videoPacksForPhone(16, os))).toContain('jerry090900/Wan2.1-T2V-1.3B-GGUF');
   });
 
   it('never offers a pack whose weights this OS cannot run, or one with an unsized file', () => {
@@ -57,8 +57,8 @@ describe.each(['ios', 'android'])('on %s', os => {
 it('Wan 2.2 Turbo is offered from 11 GB on iPhones, not on an 11 GB Android phone; the 20-step Wan 2.2 builds on Android only', () => {
   expect(ids(videoPacksForPhone(11, 'ios'))).toContain('hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF');
   expect(ids(videoPacksForPhone(11, 'android'))).not.toContain('hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF');
-  expect(ids(videoPacksForPhone(24, 'android'))).toContain('off-grid-ai/Wan2.2-TI2V-5B-GGUF');
-  expect(ids(videoPacksForPhone(128, 'ios')).filter(id => id.startsWith('off-grid-ai/Wan2.2'))).toEqual([]);
+  expect(ids(videoPacksForPhone(24, 'android'))).toContain('jerry090900/Wan2.2-TI2V-5B-GGUF');
+  expect(ids(videoPacksForPhone(128, 'ios')).filter(id => id.startsWith('jerry090900/Wan2.2'))).toEqual([]);
 });
 
 describe('the default video model, of those installed', () => {

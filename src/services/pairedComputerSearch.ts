@@ -6,7 +6,7 @@ import {
   remoteAuthorizationHeaders,
 } from './remoteTransportPolicy';
 
-/** The paired Off Grid AI Desktop this phone searches: the active server when it is one, else the first. */
+/** The paired BD Desktop this phone searches: the active server when it is one, else the first. */
 export function pairedComputer(
   servers: readonly RemoteServer[],
   activeServerId: string | null,

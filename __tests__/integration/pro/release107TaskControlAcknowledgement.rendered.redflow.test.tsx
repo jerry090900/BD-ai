@@ -290,7 +290,7 @@ describe('Release 107 rendered task-control acknowledgement', () => {
       });
       expect(
         screen.getByText(
-          'Off Grid AI Desktop did not confirm the stop request on Office Mac within 15 seconds. Try again.',
+          'BD Desktop did not confirm the stop request on Office Mac within 15 seconds. Try again.',
         ),
       ).toBeTruthy();
       expect(

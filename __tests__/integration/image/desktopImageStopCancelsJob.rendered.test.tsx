@@ -1,7 +1,7 @@
 /**
  * Stop during a Desktop (remote) image job (commits 53596925, 0ce79962).
  *
- * Off Grid AI Desktop runs an image as an async job that the phone polls. While that job is still
+ * BD Desktop runs an image as an async job that the phone polls. While that job is still
  * running, the user presses Stop on the image card in the chat:
  *  - the chat stops showing the image as in progress, and no image appears;
  *  - nothing is saved: no image file on the phone, nothing new in the Gallery;

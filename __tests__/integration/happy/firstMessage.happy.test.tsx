@@ -66,7 +66,7 @@ describe('happy — first message renders the answer (heavy entry point)', () =>
 
     const remoteStore = useRemoteServerStore.getState();
     const serverId = remoteStore.addServer({
-      name: 'Off Grid Desktop',
+      name: 'BD Desktop',
       endpoint: 'http://192.168.5.219:7878',
       providerType: 'openai-compatible',
     });

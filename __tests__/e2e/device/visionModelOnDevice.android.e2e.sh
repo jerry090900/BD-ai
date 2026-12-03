@@ -25,7 +25,7 @@
 # Usage:  MODEL_QUERY="Qwen3.5-0.8B" bash visionModelOnDevice.android.e2e.sh
 set -uo pipefail
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
-PKG=ai.offgridmobile.dev
+PKG=com.jerry090900.bd.dev
 QUERY="${MODEL_QUERY:?set MODEL_QUERY, e.g. Qwen3.5-0.8B or gemma-4-E2B}"
 LOG() { adb exec-out run-as "$PKG" cat files/offgrid-debug.log 2>/dev/null; }
 TAP() { adb shell input tap "$1" "$2"; sleep "${3:-2}"; }

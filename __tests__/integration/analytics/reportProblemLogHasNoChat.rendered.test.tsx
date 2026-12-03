@@ -1,7 +1,7 @@
 /**
  * Report a problem sends a debug log with no chat content (docs/ANALYTICS.md, Report a problem).
  *
- * SPEC (OGAM user's view): after chatting, Settings → Report a problem shows the debug log, and
+ * SPEC (BD user's view): after chatting, Settings → Report a problem shows the debug log, and
  * "Send to support" hands it to the share sheet. Neither the log the person sees nor what is shared
  * holds their prompt or the model's reply. It works with analytics off.
  *
@@ -60,7 +60,7 @@ it('the shared debug log holds the chat trace but none of the prompt or reply', 
   await rtl.waitFor(() => expect(shared).toHaveLength(1));
 
   const message = shared[0].message ?? '';
-  expect(message).toContain('support@getoffgridai.co');
+  expect(message).toContain('support@bd.app');
   // The trace of the chat is there: the generation ran and was logged.
   expect(message).toMatch(/\[(GEN|LLM|ToolLoop|GenService)/);
   expect(message).not.toMatch(/passport|drawer|window|guests/i);
@@ -85,7 +85,7 @@ it('on iOS the log goes as an attached file, and closing the viewer sends nothin
   rtl.fireEvent.press(await view.findByTestId('debug-logs-send-report'));
   await rtl.waitFor(() => expect(shared).toHaveLength(1));
   expect(shared[0].url).toMatch(/^file:\/\/.*offgrid-debug\.log$/);
-  expect(shared[0].message).toContain('support@getoffgridai.co');
+  expect(shared[0].message).toContain('support@bd.app');
   expect(shared[0].message).not.toContain('---');
 });
 
@@ -107,7 +107,7 @@ it('an unreadable log still opens the share sheet with the support address', asy
   rtl.fireEvent.press(await view.findByTestId('debug-logs-send-report'));
   await rtl.waitFor(() => expect(shared).toHaveLength(1));
   expect(shared[0].url).toBeUndefined();
-  expect(shared[0].message).toContain('support@getoffgridai.co');
+  expect(shared[0].message).toContain('support@bd.app');
 });
 
 it('with no log on disk yet, the share sheet still gets the support address', async () => {
@@ -124,6 +124,6 @@ it('with no log on disk yet, the share sheet still gets the support address', as
   rtl.fireEvent.press(view.getByTestId('settings-report-problem'));
   rtl.fireEvent.press(await view.findByTestId('debug-logs-send-report'));
   await rtl.waitFor(() => expect(shared).toHaveLength(1));
-  expect(shared[0].message).toContain('support@getoffgridai.co');
+  expect(shared[0].message).toContain('support@bd.app');
   expect(shared[0].message).not.toContain('---');
 });

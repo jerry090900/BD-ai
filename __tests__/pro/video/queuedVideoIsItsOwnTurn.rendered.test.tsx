@@ -3,11 +3,11 @@
  *
  * SPEC (the user's view): while a reply is running I send a question, then switch to video and
  * describe a clip, then switch back and send another question. When the reply ends, my two
- * questions are answered together (the shared queue rule, as on Off Grid Desktop), and the clip is
+ * questions are answered together (the shared queue rule, as on BD Desktop), and the clip is
  * made from my description alone — never from my questions mixed into it.
  *
  * Real ChatScreen, generation service, queue and Pro's video service. Fakes only at the boundaries: the
- * llama.rn engine (held so the first reply stays running) and Off Grid Desktop's video gateway at
+ * llama.rn engine (held so the first reply stays running) and BD Desktop's video gateway at
  * fetch, whose saved server record is what pairing leaves behind.
  */
 import React from 'react';

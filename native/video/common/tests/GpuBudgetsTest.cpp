@@ -1,5 +1,5 @@
 // The phone's --max-vram budget list. Run: scripts/test-native-video.sh
-// OGAM#787: a Pixel 10 (no Hexagon NPU) failed every video model with
+// BD#787: a Pixel 10 (no Hexagon NPU) failed every video model with
 // "unknown --max-vram backend 'HTP0'", because the list always named HTP0.
 #include "../GpuBudgets.hpp"
 #include <cstdio>

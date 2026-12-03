@@ -2,7 +2,6 @@ import React from 'react';
 import { REASONING_BUDGET_AUTO, thinkingEffortOf, thinkingEffortsFor } from '@offgrid/models';
 import { useThinkingSupport } from '../../hooks/useThinkingSupport';
 import { thinkingBudgetSteps } from '../settings/textGenAdvancedSections';
-import { FEATURE_NAMES } from '@offgrid/features';
 import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import Icon from 'react-native-vector-icons/Feather';
@@ -91,8 +90,6 @@ interface QuickSettingsPopoverProps {
   onToolsPress?: () => void;
   /** Tools tapped on a model that cannot use them: the composer says so, with Choose model. */
   onToolsUnsupported?: () => void;
-  mcpToolCount?: number;
-  onMcpPress?: () => void;
 }
 
 function getImageModeBadge(mode: ImageModeState): { label: string; tone: QuickBadgeTone } {
@@ -132,8 +129,6 @@ export const QuickSettingsPopover: React.FC<QuickSettingsPopoverProps> = ({
   enabledToolCount,
   onToolsPress,
   onToolsUnsupported,
-  mcpToolCount = 0,
-  onMcpPress,
 }) => {
   const { colors, shadows } = useTheme();
   const thinkingEnabled = useAppStore(state => state.settings.thinkingEnabled);
@@ -174,7 +169,7 @@ export const QuickSettingsPopover: React.FC<QuickSettingsPopoverProps> = ({
     >
       {/* accessible={false} on the SCRIM too. The inner wrapper was fixed first, but this outer
           dismiss layer wraps the whole popover and merges it just the same - iOS reported one
-          control named ", Image Gen, Auto, , Thinking, ON, , Voice, Chat, , Tools, 1, Pro Tools, 6"
+          control named ", Image Gen, Auto, , Thinking, ON, , Voice, Chat, , Tools, 1, Connectors, 6"
           with every row's testID gone. Both layers exist only to route taps, so neither should be
           an accessibility element. */}
       <TouchableWithoutFeedback accessible={false} onPress={onClose}>
@@ -295,24 +290,6 @@ export const QuickSettingsPopover: React.FC<QuickSettingsPopoverProps> = ({
                 <Icon name="chevron-right" size={14} color={colors.textMuted} />
               </TouchableOpacity>
 
-              <TouchableOpacity
-                testID="quick-pro-tools"
-                style={popoverStyles.row}
-                onPress={() => {
-                  triggerHaptic('impactLight');
-                  onClose();
-                  onMcpPress?.();
-                }}
-              >
-                <Icon name="package" size={16} color={colors.textSecondary} />
-                <Text style={[popoverStyles.rowLabel, { color: colors.text }]}>
-                  {FEATURE_NAMES.connectors}
-                </Text>
-                {mcpToolCount > 0 && (
-                  <QuickBadge tone="count" label={mcpToolCount} />
-                )}
-                <Icon name="chevron-right" size={14} color={colors.textMuted} />
-              </TouchableOpacity>
             </Animated.View>
           </TouchableWithoutFeedback>
         </View>
@@ -359,7 +336,7 @@ export const AttachPickerPopover: React.FC<AttachPickerPopoverProps> = ({
     >
       {/* accessible={false} on the SCRIM too. The inner wrapper was fixed first, but this outer
           dismiss layer wraps the whole popover and merges it just the same - iOS reported one
-          control named ", Image Gen, Auto, , Thinking, ON, , Voice, Chat, , Tools, 1, Pro Tools, 6"
+          control named ", Image Gen, Auto, , Thinking, ON, , Voice, Chat, , Tools, 1, Connectors, 6"
           with every row's testID gone. Both layers exist only to route taps, so neither should be
           an accessibility element. */}
       <TouchableWithoutFeedback accessible={false} onPress={onClose}>

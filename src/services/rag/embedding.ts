@@ -303,7 +303,7 @@ class EmbeddingService {
           { ms: EMBEDDING_LOAD_TIMEOUT_MS, message: 'Embedding benchmark load timed out', onOrphan: orphan => { (orphan as LlamaContext)?.release?.().catch(() => {}); } },
         ) as LlamaContext;
         const started = Date.now();
-        const result = await context.embedding('Off Grid AI keeps your documents on your device.');
+        const result = await context.embedding('BD keeps your documents on your device.');
         return { ms: Date.now() - started, vector: result.embedding };
       } catch (error) {
         logger.warn(`[Embedding] ${place} benchmark failed`, error);

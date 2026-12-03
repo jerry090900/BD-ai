@@ -1,5 +1,5 @@
 Use case: ui-mockup.
-Create a polished, flat screenshot of the Off Grid AI browser extension welcome page, step 5 of 5. Output exactly 1536 x 1024 pixels, landscape, edge to edge.
+Create a polished, flat screenshot of the BD browser extension welcome page, step 5 of 5. Output exactly 1536 x 1024 pixels, landscape, edge to edge.
 
 Input image: the attached desktop-how-it-works.jpg is the authoritative STYLE and FOOTER reference. Closely match its near-black field, subtle fine dot lattice, diffuse emerald light, quiet hairline glass surfaces, neutral typography and thin bottom footer. Adapt the content to the two cards specified below. Do not reproduce the reference's sidebar, embedded app screenshot or other copy.
 
@@ -12,11 +12,11 @@ Render only the following exact text, without quotation marks:
 Top mono label: "OFF GRID AI · YOUR PICKS"
 Main heading: "How it works"
 Left card name: "Chat"
-Left card first muted sentence: "Click Off Grid AI in your toolbar to open the side panel."
+Left card first muted sentence: "Click BD in your toolbar to open the side panel."
 Left card second muted sentence: "Ask about the page you're on."
 Left card outlined button: "Try it on this page"
 Right card name: "Fix and rewrite"
-Right card first muted sentence: "A small Off Grid AI mark shows under text boxes."
+Right card first muted sentence: "A small BD mark shows under text boxes."
 Right card second muted sentence: "Click it to fix or rewrite what you wrote."
 Right card outlined button: "Try it on this page"
 Muted sentence below both cards: "Change your picks any time in Settings, What you use."

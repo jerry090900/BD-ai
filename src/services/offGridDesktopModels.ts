@@ -253,7 +253,7 @@ function textModels(
   });
 }
 
-/** Detect and read the complete installed-model contract exposed by Off Grid Desktop. */
+/** Detect and read the complete installed-model contract exposed by BD Desktop. */
 export async function readOffGridDesktopModelState(
   server: Pick<RemoteServer, 'id' | 'endpoint' | 'apiKey'>,
   signal?: AbortSignal,
@@ -314,8 +314,8 @@ export async function activateOffGridDesktopModel(
   if (response.status === 401) {
     throw new Error(
       server.apiKey
-        ? 'Desktop did not accept this API key. Copy a current one from Off Grid AI Desktop, Gateway, API keys, and paste it in Remote servers, Edit.'
-        : 'Desktop asks for an API key. Copy one from Off Grid AI Desktop, Gateway, API keys, and paste it in Remote servers, Edit.',
+        ? 'Desktop did not accept this API key. Copy a current one from BD Desktop, Gateway, API keys, and paste it in Remote servers, Edit.'
+        : 'Desktop asks for an API key. Copy one from BD Desktop, Gateway, API keys, and paste it in Remote servers, Edit.',
     );
   }
   if (!response.ok || result?.success !== true) {
@@ -347,8 +347,8 @@ function gatewayError(server: Pick<RemoteServer, 'apiKey'>, status: number, fall
   if (status === 401) {
     return new Error(
       server.apiKey
-        ? 'Desktop did not accept this API key. Copy a current one from Off Grid AI Desktop, Gateway, API keys, and paste it in Remote servers, Edit.'
-        : 'Desktop asks for an API key. Copy one from Off Grid AI Desktop, Gateway, API keys, and paste it in Remote servers, Edit.',
+        ? 'Desktop did not accept this API key. Copy a current one from BD Desktop, Gateway, API keys, and paste it in Remote servers, Edit.'
+        : 'Desktop asks for an API key. Copy one from BD Desktop, Gateway, API keys, and paste it in Remote servers, Edit.',
     );
   }
   return new Error(typeof body?.error === 'string' ? body.error : fallback);

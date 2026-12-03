@@ -93,8 +93,8 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'client-123' } });
 
     const client = await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
     });
 
     // `none` is right for a phone: there is nowhere to keep a client secret, and PKCE covers it.
@@ -106,8 +106,8 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'c', client_secret: 's' } });
 
     const client = await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
       supportedAuthMethods: ['client_secret_post', 'client_secret_basic'],
     });
 
@@ -121,8 +121,8 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'c' } });
 
     await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
       supportedAuthMethods: ['client_secret_basic'],
     });
 
@@ -133,8 +133,8 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'c' } });
 
     await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
       supportedAuthMethods: ['private_key_jwt'],
     });
 
@@ -146,8 +146,8 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'c' } });
 
     await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
       supportedAuthMethods: ['client_secret_post', 'none'],
     });
 
@@ -158,14 +158,14 @@ describePro('registering this app with a server', () => {
     const call = scriptFetch({ json: { client_id: 'c' } });
 
     await metadata.registerClient('https://auth.example.com/register', {
-      clientName: 'Off Grid',
-      redirectUri: 'offgrid://oauth',
+      clientName: 'BD',
+      redirectUri: 'bd://oauth',
     });
 
     // Without refresh_token the user is signed out whenever the access token expires, which reads as the
     // connection randomly breaking.
     expect(call.body()?.grant_types).toEqual(['authorization_code', 'refresh_token']);
-    expect(call.body()?.redirect_uris).toEqual(['offgrid://oauth']);
+    expect(call.body()?.redirect_uris).toEqual(['bd://oauth']);
   });
 
   it('refuses a registration that came back without a client id', async () => {
@@ -175,8 +175,8 @@ describePro('registering this app with a server', () => {
     // the server's own error page instead of ours.
     await expect(
       metadata.registerClient('https://auth.example.com/register', {
-        clientName: 'Off Grid',
-        redirectUri: 'offgrid://oauth',
+        clientName: 'BD',
+        redirectUri: 'bd://oauth',
       }),
     ).rejects.toMatchObject({ code: 'registration_failed' });
   });
@@ -186,8 +186,8 @@ describePro('registering this app with a server', () => {
 
     await expect(
       metadata.registerClient('https://auth.example.com/register', {
-        clientName: 'Off Grid',
-        redirectUri: 'offgrid://oauth',
+        clientName: 'BD',
+        redirectUri: 'bd://oauth',
       }),
     ).rejects.toMatchObject({ code: 'metadata_http_error' });
   });
@@ -199,8 +199,8 @@ describePro('registering this app with a server', () => {
     // answering with an HTML error page - two very different things to do next.
     await expect(
       metadata.registerClient('https://auth.example.com/register', {
-        clientName: 'Off Grid',
-        redirectUri: 'offgrid://oauth',
+        clientName: 'BD',
+        redirectUri: 'bd://oauth',
       }),
     ).rejects.toMatchObject({ code: 'metadata_parse_error' });
   });

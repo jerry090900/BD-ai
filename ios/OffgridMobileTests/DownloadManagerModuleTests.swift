@@ -31,8 +31,8 @@ final class DownloadManagerModuleTests: XCTestCase {
       }
     }
     // Clear persisted download state keys so tests start clean.
-    UserDefaults.standard.removeObject(forKey: "ai.offgridmobile.activeDownloads")
-    UserDefaults.standard.removeObject(forKey: "ai.offgridmobile.downloadmanager.state.v1")
+    UserDefaults.standard.removeObject(forKey: "com.jerry090900.bd.activeDownloads")
+    UserDefaults.standard.removeObject(forKey: "com.jerry090900.bd.downloadmanager.state.v1")
     module = DownloadManagerModule()
     // The restore ends by saving the state. Before it ends, a test's entries could be saved with it
     // and loaded by the next test's module; and "initially empty" must see the restored state.
@@ -43,7 +43,7 @@ final class DownloadManagerModuleTests: XCTestCase {
     // XCTest keeps every finished test case, so a module left here would live on into later tests.
     if let module { waitForRestore(module) }
     module = nil
-    UserDefaults.standard.removeObject(forKey: "ai.offgridmobile.downloadmanager.state.v1")
+    UserDefaults.standard.removeObject(forKey: "com.jerry090900.bd.downloadmanager.state.v1")
     super.tearDown()
   }
 
@@ -406,7 +406,7 @@ final class DownloadManagerModuleTests: XCTestCase {
   }
 
   // A hand-off retires the old task; the download must stop pointing at it, or a progress poll reads
-  // its .canceling state as "failed" and the hand-off never continues (CodeRabbit, OGAM#786).
+  // its .canceling state as "failed" and the hand-off never continues (CodeRabbit, BD#786).
   func testDetachTaskForgetsTheTaskBeingHandedOff() {
     let task = URLSession.shared.downloadTask(with: URL(string: "https://huggingface.co/x/resolve/main/m.gguf")!)
     let info = DownloadManagerModule.DownloadInfo(

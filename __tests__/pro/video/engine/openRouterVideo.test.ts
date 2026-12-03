@@ -1,7 +1,7 @@
 /**
  * Video made on OpenRouter, below the UI.
  *
- * SPEC (OGAM): I add OpenRouter with my key. Its video models list under Video and its chat models
+ * SPEC (BD): I add OpenRouter with my key. Its video models list under Video and its chat models
  * under Text. With an OpenRouter video model picked, a clip I ask for in a chat is made there: sent
  * once, silent, at a length the model offers; the phone waits for it, saves the MP4 and shows it in
  * the chat. The phone's own engine does nothing. Stop ends it quietly and the next clip works. A clip

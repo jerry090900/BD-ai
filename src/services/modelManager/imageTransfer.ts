@@ -185,7 +185,7 @@ export function transferredImageDescriptor(
     manifest.files[0].name !== imageTransferArchiveName(manifest.id)
   ) {
     throw new Error(
-      'an image model transfer requires one Off Grid image archive',
+      'an image model transfer requires one BD image archive',
     );
   }
   const image = record((manifest as { image?: unknown }).image);

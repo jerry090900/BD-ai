@@ -1,7 +1,7 @@
-/** Select the real Off Grid renderer, not an auxiliary clipboard or notification window. */
+/** Select the real BD renderer, not an auxiliary clipboard or notification window. */
 export function selectMainOffGridPage(targets) {
   const pages = targets.filter(
-    (target) => target.type === 'page' && /Off Grid/i.test(target.title ?? ''),
+    (target) => target.type === 'page' && /BD/i.test(target.title ?? ''),
   );
   const main = pages.find((target) => {
     try {

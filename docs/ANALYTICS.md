@@ -1,6 +1,6 @@
 # Opt-in analytics
 
-Off Grid AI Mobile (OGAM) and Off Grid AI Desktop (OGAD) send anonymous stats (counts of what was used and how fast models run) and crash reports to PostHog Cloud EU, only after the user opts in. This file is the single list of what we send. OGAM and OGAD keep an identical copy; change both together.
+BD Mobile (BD) and BD Desktop (OGAD) send anonymous stats (counts of what was used and how fast models run) and crash reports to PostHog Cloud EU, only after the user opts in. This file is the single list of what we send. BD and OGAD keep an identical copy; change both together.
 
 ## Rules
 
@@ -50,7 +50,7 @@ Off Grid AI Mobile (OGAM) and Off Grid AI Desktop (OGAD) send anonymous stats (c
 |---|---|
 | `app_opened` | `cold_start_ms`; OGAD also `resumed` (`true` when focus returns after a session ended; `cold_start_ms` is then null) |
 | `app_backgrounded` | `session_ms` (time in the foreground) |
-| `$screen` (OGAM, SDK `screen()`) / `screen_viewed` (OGAD) | `screen`, `prev_screen`, `prev_ms` |
+| `$screen` (BD, SDK `screen()`) / `screen_viewed` (OGAD) | `screen`, `prev_screen`, `prev_ms` |
 
 `screen` is a route name in lowercase with dashes (`home`, `project-detail`), never its params. A tab inside a screen is `<screen>:<tab>` (`models:image`). A sheet or modal over a screen is `<screen>:<sheet>` (`chat:model-selector`); when it closes, the screen under it is shown again. Each name matches `^[a-z0-9][a-z0-9:_-]{0,47}$`.
 
@@ -68,9 +68,9 @@ Taps, long-presses, scrolling, errors shown and settings changed are counted on 
 | `screens` | how many different screens were shown |
 | `screen_views` | how many times a screen was shown |
 | `actions` | `{ "<screen>:<id>": count }`, the 50 most used. OGAD: `<screen>` is the view (`chats`, `settings`), and `<id>` is the pressed control's `data-action`, else `data-testid`, else its fixed `aria-label`, normalised (`Send message` → `send-message`); a menu item, tab, switch and option count like a button. `<id>` is the control's test id, never its label or any visible text. A test id with a variable part (`kb-document-remove-${id}`) is sent as its fixed part only (`kb-document-remove`), so ids and names never leave the device. Only ids written in the app's source can be sent; anything else counts as `other`. Each id matches `^[a-z0-9][a-z0-9:_-]{0,63}$`. A switch counts like a tap. |
-| `long_press` | OGAM: `{ "<screen>:<id>": count }`, the same ids |
+| `long_press` | BD: `{ "<screen>:<id>": count }`, the same ids |
 | `max_scroll_pct` | `{ "<screen>": 0 \| 25 \| 50 \| 75 \| 100 }`: how far down the screen's main list the person got, rounded down to a quarter. Up to 50 screens. |
-| `errors_shown` | `{ "<key>": count }`. OGAD: an error toast's `error_code` (`toast` when the toast has none). OGAM: `<screen>:alert` for an alert that reports a failure (only that yes/no is taken from it, never its words). |
+| `errors_shown` | `{ "<key>": count }`. OGAD: an error toast's `error_code` (`toast` when the toast has none). BD: `<screen>:alert` for an alert that reports a failure (only that yes/no is taken from it, never its words). |
 | `settings_changed` | `{ "<setting>": count }`: the setting's name, plus `=<value>` only when the value is a switch or one of a fixed list (`theme=dark`, `flash_attn=true`). A number or text the person typed is never sent. |
 | `recovered` | `true` when sent on the launch after the session it counts |
 | `shortcuts` | OGAD: `{ "<id>": count }`: `command_palette`, `back`, `forward`, `zoom_in`, `zoom_out`, `zoom_reset`, `clipboard_popup`, `dictation` |
@@ -78,7 +78,7 @@ Taps, long-presses, scrolling, errors shown and settings changed are counted on 
 | `error_responses` | OGAD: `{ "<error_code>:action" \| "<error_code>:dismiss": count }`: what the person did with an error toast |
 | `empty_states` | OGAD: `{ "<screen>": count }`: a screen that showed its empty state |
 | `notifications_clicked` | OGAD: `{ "<type>": count }`: `actions`, `day`, `replay`, `meetings`, `chat` |
-| `scribe` | `{ "<origin>:<act>": count }`: what Scribe did, never the text, the word, the app or the site. `<origin>`: `app` (this app: notes, chat, any field), OGAD `apps` (other apps: the underlines and the rewrite hotkey), OGAD `extension` (the paired browser extension, which sends nothing itself), OGAD `api` (the writing API), OGAM `share` (opened from another app). `<act>`: `applied` (a fix picked), `dismissed` (an issue ignored), `learned` (a word added), `improve` (a rewrite made). |
+| `scribe` | `{ "<origin>:<act>": count }`: what Scribe did, never the text, the word, the app or the site. `<origin>`: `app` (this app: notes, chat, any field), OGAD `apps` (other apps: the underlines and the rewrite hotkey), OGAD `extension` (the paired browser extension, which sends nothing itself), OGAD `api` (the writing API), BD `share` (opened from another app). `<act>`: `applied` (a fix picked), `dismissed` (an issue ignored), `learned` (a word added), `improve` (a rewrite made). |
 | `chat_inputs` | OGAD: `{ "drop:<file_type>" \| "paste:<file_type>": count }`: files dropped or pasted into chat, by type only (`file_type` as in `document_added`) |
 
 Each map is capped: 50 keys sent, 200 held while the session runs.
@@ -110,7 +110,7 @@ Estimate for an active user: 2 sessions (6), 12 screen views, 5 messages (10), 2
 | `model_loaded` | `model`, `quant`, `engine`, `backend`, `soc`, `free_ram_gb`, `load_ms`, `residents` (our other models in memory at the start, or `none`); a chat model adds `low_memory` (loaded mapped because a copy would not fit) |
 | `model_load_failed` | same + `error_code` |
 
-A video model pack reports downloads once for the whole pack: `model` is its catalog ID and `quant` is empty. A video model loads inside each generation: OGAD sends `model_loaded` / `model_load_failed` for each clip's engine start; OGAM sends none.
+A video model pack reports downloads once for the whole pack: `model` is its catalog ID and `quant` is empty. A video model loads inside each generation: OGAD sends `model_loaded` / `model_load_failed` for each clip's engine start; BD sends none.
 
 ### Generation
 
@@ -133,18 +133,18 @@ A video model pack reports downloads once for the whole pack: `model` is its cat
 | `meeting_stopped` | OGAD: `reason` (`user`, `inactivity`, `max_duration`), `duration_ms`. Never the meeting, its platform or who was in it. |
 | `brain_action` | OGAD: `action`: `capture_paused`, `capture_resumed`, `search` (a meaning search on the Search screen, at most once a minute; never the terms), `action_accepted`, `action_dismissed`, `vault_unlocked`, `vault_exported` |
 | `reply_regenerated` | none |
-| `boost_promo_shown`, `boost_promo_clicked`, `boost_promo_dismissed` | the private cloud promo: seen (once per session per surface), its button, or closed. `surface`: `models`, `model_settings`, `onboarding`, `home` (OGAM) |
-| `onboarding_picks` | what the person picked in onboarding, as fixed ids: `groups` and `features` (comma-joined, e.g. `chat,images`). OGAM also `skipped: true` when the picks were skipped. Sent once, with the setup opt-in. Picks changed later in Settings are not sent. |
+| `boost_promo_shown`, `boost_promo_clicked`, `boost_promo_dismissed` | the private cloud promo: seen (once per session per surface), its button, or closed. `surface`: `models`, `model_settings`, `onboarding`, `home` (BD) |
+| `onboarding_picks` | what the person picked in onboarding, as fixed ids: `groups` and `features` (comma-joined, e.g. `chat,images`). BD also `skipped: true` when the picks were skipped. Sent once, with the setup opt-in. Picks changed later in Settings are not sent. |
 | `project_created` | none |
 | `document_added` | `file_type` (an extension the app opens, else `other`; `none` without one), `size_bucket` |
-| `feature_used` | `feature`: `voice_input`, `tts`, `image_generation`, `video_generation`, `vision`, `web_search`, `tools`, `mcp_tool`, `remote_server`, `browser_action`, `clipboard`, `meetings`, `sync`, `capture` (OGAD), `scribe` (a fix, an ignore or a word learned), `improve` (a rewrite made), `notes` (a note saved), `vault` (the vault opened or an item saved). OGAM sends `scribe`, `improve`, `notes` and `vault` at most once per session; OGAD sends each feature at most once in 10 minutes. |
-| `features_snapshot` | once a day: one `true`/`false` property per feature that is switched on. `video_generation` is true when a local video model is active or a remote video model is picked. `notes`: there is at least one note; `vault`: the vault holds an item (OGAM: sent only while the vault is open). OGAD also `scribe` (Scribe on), `scribe_everywhere` (Scribe in other apps on) and `improve` (a model is set up for rewrites). A flag that is not known (the library not read yet, the vault locked) is left out, not sent as false. OGAD: `image_generation`, `tts`, `voice_input` are true while a model is picked for them; `vision` while the chat model reads images; `capture` while screen capture runs; `meetings` after a meeting recorded in the last 30 days. |
-| `usage_snapshot` | once a day, beside `features_snapshot`: how much the person has. Counts: `chats`, `messages`, `user_messages`, `projects`, `knowledge_documents`, `generated_images`, `generated_videos`, `films`, `models_text`, `models_image`, `models_video`, `models_stt`, `models_tts`, `mcp_servers`, `paired_devices`, `remote_servers`, `notes`, `note_folders`, `learned_words` (words taught to Scribe), `vault_items` (only while the vault is open). Each count is rounded down to the nearest of 0, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000. OGAD also counts `models_vision` and `models_embedding`. Appearance: `theme` (`system`, `light`, `dark`); OGAM `font_scale` (the system text size, one decimal); OGAD `ui_animations` (`true`, `false`) and `zoom_level` (page zoom in half steps, -5 to 5). Never a name or a word. |
+| `feature_used` | `feature`: `voice_input`, `tts`, `image_generation`, `video_generation`, `vision`, `web_search`, `tools`, `mcp_tool`, `remote_server`, `browser_action`, `clipboard`, `meetings`, `sync`, `capture` (OGAD), `scribe` (a fix, an ignore or a word learned), `improve` (a rewrite made), `notes` (a note saved), `vault` (the vault opened or an item saved). BD sends `scribe`, `improve`, `notes` and `vault` at most once per session; OGAD sends each feature at most once in 10 minutes. |
+| `features_snapshot` | once a day: one `true`/`false` property per feature that is switched on. `video_generation` is true when a local video model is active or a remote video model is picked. `notes`: there is at least one note; `vault`: the vault holds an item (BD: sent only while the vault is open). OGAD also `scribe` (Scribe on), `scribe_everywhere` (Scribe in other apps on) and `improve` (a model is set up for rewrites). A flag that is not known (the library not read yet, the vault locked) is left out, not sent as false. OGAD: `image_generation`, `tts`, `voice_input` are true while a model is picked for them; `vision` while the chat model reads images; `capture` while screen capture runs; `meetings` after a meeting recorded in the last 30 days. |
+| `usage_snapshot` | once a day, beside `features_snapshot`: how much the person has. Counts: `chats`, `messages`, `user_messages`, `projects`, `knowledge_documents`, `generated_images`, `generated_videos`, `films`, `models_text`, `models_image`, `models_video`, `models_stt`, `models_tts`, `mcp_servers`, `paired_devices`, `remote_servers`, `notes`, `note_folders`, `learned_words` (words taught to Scribe), `vault_items` (only while the vault is open). Each count is rounded down to the nearest of 0, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000. OGAD also counts `models_vision` and `models_embedding`. Appearance: `theme` (`system`, `light`, `dark`); BD `font_scale` (the system text size, one decimal); OGAD `ui_animations` (`true`, `false`) and `zoom_level` (page zoom in half steps, -5 to 5). Never a name or a word. |
 | `problem_reported` | none |
-| `rating_prompt_shown` | OGAM: the in-chat rating ask showed. `trigger` (`text`, `image`: the 2nd successful reply or image this session) |
-| `rating_prompt_rate_tapped` | OGAM: `trigger`, `route` (`native`: the store's own review dialog; `store_link`: the store page, when the dialog cannot show) |
-| `rating_prompt_dismissed` | OGAM: `trigger`, `choice` (`not_now`: Not now, swipe or tap outside; `never`: Don't ask again) |
-| `github_star_tapped` | OGAM: `source` (`settings`) |
+| `rating_prompt_shown` | BD: the in-chat rating ask showed. `trigger` (`text`, `image`: the 2nd successful reply or image this session) |
+| `rating_prompt_rate_tapped` | BD: `trigger`, `route` (`native`: the store's own review dialog; `store_link`: the store page, when the dialog cannot show) |
+| `rating_prompt_dismissed` | BD: `trigger`, `choice` (`not_now`: Not now, swipe or tap outside; `never`: Don't ask again) |
+| `github_star_tapped` | BD: `source` (`settings`) |
 
 ### Flows (funnels)
 
@@ -158,7 +158,7 @@ All multi-step journeys use three events with a `flow` property, so every funnel
 
 | `flow` | Steps |
 |---|---|
-| `onboarding` | OGAM: `groups_shown`, `features_shown`, `guide_shown`, then both: `setup_shown`, `download_started`, `download_done`, `model_loaded`, `first_message`. Setup is shown before the person can opt in, so `flow_started` and the steps so far are sent when they opt in on that screen. |
+| `onboarding` | BD: `groups_shown`, `features_shown`, `guide_shown`, then both: `setup_shown`, `download_started`, `download_done`, `model_loaded`, `first_message`. Setup is shown before the person can opt in, so `flow_started` and the steps so far are sent when they opt in on that screen. |
 | `model_transfer` | `opened`, `device_picked`, `model_picked`, `started` |
 | `sync_pairing` | `opened`, `code_shown`, `code_entered`, `paired` |
 | `remote_server` | `opened`, `address_entered`, `tested`, `connected` |
@@ -179,7 +179,7 @@ All multi-step journeys use three events with a `flow` property, so every funnel
 
 ## Report a problem
 
-- OGAM: shows the debug log, then opens the share sheet addressed to support. iOS attaches the log file; Android puts the log's latest part in the message text.
+- BD: shows the debug log, then opens the share sheet addressed to support. iOS attaches the log file; Android puts the log's latest part in the message text.
 - OGAD: shows the debug log with Copy, then opens a mail draft to the support address; the user pastes the log into it (a `mailto:` link cannot attach a file).
 - The debug log never holds chat content: no log line may include prompts, replies, transcripts or tool output.
 - The user sees the log before it is sent.
@@ -187,7 +187,7 @@ All multi-step journeys use three events with a `flow` property, so every funnel
 
 ## Report generated content
 
-- OGAM: Report on a generated image or video (chat, Gallery, Video Studio) sends one event, `content_reported`: `type` (`image`, `video`), `reason` (`sexual`, `violent`, `hateful`, `harmful`, `other`), `prompt`, `model`, `platform`, `app_version`.
+- BD: Report on a generated image or video (chat, Gallery, Video Studio) sends one event, `content_reported`: `type` (`image`, `video`), `reason` (`sexual`, `violent`, `hateful`, `harmful`, `other`), `prompt`, `model`, `platform`, `app_version`.
 - `prompt` is the prompt exactly as the person typed it, so a reviewer sees what made the image or video; any URL or path typed in it goes too. Nothing else from the chat is sent.
 - It is sent because the person pressed Report, so it goes whether or not analytics is on. It does not start analytics: no SDK, a fresh ID for each report, no person profile.
 - The picture or clip is never sent.

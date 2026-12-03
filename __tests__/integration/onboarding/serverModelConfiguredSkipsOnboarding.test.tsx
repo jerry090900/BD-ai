@@ -6,7 +6,7 @@
  * model are already configured ('hit continue, it skipped onboarding — good UX')." This locks that happy
  * path as a regression guard.
  *
- * Product-correct outcome (OGAM user's view): Auto Setup is the default onboarding step. A user who
+ * Product-correct outcome (BD user's view): Auto Setup is the default onboarding step. A user who
  * chooses "Configure it yourself" reaches Advanced Setup. If the user connects to a network server
  * that has a model, tapping "Continue" on the "Connected!" sheet drops them into the main app.
  *
@@ -81,7 +81,7 @@ async function addAndConnectServerViaUI(ui: ReturnType<typeof render>) {
   fireEvent.press(await waitFor(() => ui.getByText('Add server')));
 
   // Fill the real modal (targeted by placeholders, like the RemoteServersScreen flow).
-  fireEvent.changeText(await waitFor(() => ui.getByPlaceholderText('Off Grid AI Desktop')), 'My Desktop');
+  fireEvent.changeText(await waitFor(() => ui.getByPlaceholderText('BD Desktop')), 'My Desktop');
   fireEvent.changeText(ui.getByPlaceholderText('http://192.168.1.50:7878'), 'http://localhost:1234');
 
   // Test Connection first — the real probe runs over the faked /v1/models. Save stays disabled until it

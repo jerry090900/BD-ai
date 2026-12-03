@@ -52,7 +52,7 @@ class WdaBoundary {
       root = node('root', undefined, [
         node('Sync'),
         node('paired-row', undefined, [
-          node('Off Grid AI Desktop'),
+          node('BD Desktop'),
           node('macos - Connected'),
         ]),
       ]);
@@ -170,8 +170,8 @@ test('drives the physical knowledge journey through only WDA and device boundari
     config: {
       wdaUrl: 'http://iphone.local:8100',
       deviceId: 'physical-iphone',
-      bundleId: 'ai.offgridmobile.dev',
-      pairedDeviceName: 'Off Grid AI Desktop',
+      bundleId: 'com.jerry090900.bd.dev',
+      pairedDeviceName: 'BD Desktop',
       artifactDir: directory,
     },
   });
@@ -263,8 +263,8 @@ test('rejects a stale WDA URL with the exact relaunch requirement', async () => 
     config: {
       wdaUrl: 'http://stale-iphone.local:8100',
       deviceId: 'physical-iphone',
-      bundleId: 'ai.offgridmobile.dev',
-      pairedDeviceName: 'Off Grid AI Desktop',
+      bundleId: 'com.jerry090900.bd.dev',
+      pairedDeviceName: 'BD Desktop',
       artifactDir: directory,
     },
   });

@@ -1,5 +1,5 @@
 /**
- * Off Grid AI Desktop's model manager, at the network boundary (fetch), layered over another Desktop
+ * BD Desktop's model manager, at the network boundary (fetch), layered over another Desktop
  * fake (serveDesktopVideoJobs) that keeps the video job routes.
  *
  * Wire shapes are Desktop's own (desktop/src/main/model-server.ts and models-manager.ts):

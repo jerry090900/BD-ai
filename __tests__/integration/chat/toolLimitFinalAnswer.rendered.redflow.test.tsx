@@ -23,7 +23,7 @@ describe('tool-call limit final answer', () => {
       },
     ]);
 
-    const send = h.tapSend('calculate 2+2, then search for Off Grid AI');
+    const send = h.tapSend('calculate 2+2, then search for BD');
 
     await h.rtl.waitFor(() => {
       expect(h.view!.queryByText(/The completed/i)).not.toBeNull();
@@ -52,7 +52,7 @@ describe('tool-call limit final answer', () => {
       { content: 'The completed calculation result is 4.' },
     ]);
 
-    await h.tapSend('calculate 2+2, then search for Off Grid AI');
+    await h.tapSend('calculate 2+2, then search for BD');
 
     await h.rtl.waitFor(() => {
       expect(h.view!.queryByText(FINAL_ANSWER)).not.toBeNull();

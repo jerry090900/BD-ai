@@ -4,7 +4,7 @@
  * the native Room DB the `getActiveDownloads` read stalled ~9.5s behind write-lock contention.
  * The whole app was hostage to the download subsystem's disk.
  *
- * SPEC (OGAM user's view): the app opens promptly no matter what the download DB is doing.
+ * SPEC (BD user's view): the app opens promptly no matter what the download DB is doing.
  * Download rows/badges are reactive — they fill in when recovery lands.
  *
  * Journey: mount the REAL App over the native boundary, with the download DB WEDGED

@@ -21,7 +21,7 @@ jest.mock('react-native-keychain', () => require('../../harness/deviceKeychain')
  */
 describe('repairing a device that was not recognised', () => {
   const desktop: PairedDevice = {
-    id: 'desktop-peer', name: 'Off Grid AI Desktop', platform: 'macos', version: '1',
+    id: 'desktop-peer', name: 'BD Desktop', platform: 'macos', version: '1',
     host: '192.168.1.20', port: 7878, sharedSecret: 'a-shared-secret', membershipId: 'generation-1', pairedAt: 1,
   };
 

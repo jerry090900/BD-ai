@@ -74,11 +74,11 @@ function Server(props: Partial<CardProps>) {
 }
 
 describe('NetworkSection', () => {
-  it('with nothing found, says so and offers Off Grid AI Desktop, Scan Network and Add Server', () => {
+  it('with nothing found, says so and offers BD Desktop, Scan Network and Add Server', () => {
     const view = render(<Section />);
 
     expect(view.getByText('Network models')).toBeTruthy();
-    expect(view.getByText('No Off Grid AI Desktop, Ollama, or LM Studio server found. Scan again or add one.')).toBeTruthy();
+    expect(view.getByText('No BD Desktop, Ollama, or LM Studio server found. Scan again or add one.')).toBeTruthy();
     expect(view.getByTestId('onboarding-get-desktop')).toBeTruthy();
     expect(view.getByText('Scan network')).toBeTruthy();
     expect(view.getByText('Add server')).toBeTruthy();

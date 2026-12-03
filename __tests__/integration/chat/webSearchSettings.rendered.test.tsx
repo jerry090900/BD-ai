@@ -17,12 +17,12 @@ const SEARXNG = 'https://search.home.lan';
 const TAVILY = 'https://api.tavily.com';
 // The JSON shapes from each API's docs.
 const SEARXNG_ANSWER = JSON.stringify({
-  results: [{ title: 'Off Grid AI release notes', url: 'https://getoffgridai.co/releases', content: 'What shipped this week.' }],
+  results: [{ title: 'BD release notes', url: 'https://github.com/jerry090900/BD/releases', content: 'What shipped this week.' }],
 });
 const TAVILY_ANSWER = JSON.stringify({
-  results: [{ title: 'Off Grid AI on Tavily', url: 'https://getoffgridai.co/', content: 'Private AI on your phone.' }],
+  results: [{ title: 'BD on Tavily', url: 'https://github.com/jerry090900/BD/', content: 'Private AI on your phone.' }],
 });
-const QUERY = 'Off Grid AI release notes';
+const QUERY = 'BD release notes';
 const REPLY = 'Here is what shipped.';
 
 async function openWebSearchSettings(h: Awaited<ReturnType<typeof setupChatScreen>>) {
@@ -84,7 +84,7 @@ describe('web search settings', () => {
     // A chat turn searches the person's server first.
     await h.openScreen('Chat');
     scriptSearchTurn(h);
-    await h.tapSend('search the web for the Off Grid AI release notes');
+    await h.tapSend('search the web for the BD release notes');
     await h.rtl.waitFor(() => expect(h.view!.getByText(REPLY)).toBeTruthy());
     const chatSearch = search.asked[search.asked.length - 1]!;
     expect(chatSearch.url).toBe(`${SEARXNG}/search?q=Off%20Grid%20AI%20release%20notes&format=json`);

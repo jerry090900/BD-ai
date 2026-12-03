@@ -1,9 +1,9 @@
-# Privacy Policy for Off Grid
+# Privacy Policy for BD
 
 **Last updated: June 27, 2026**
 
-The Off Grid Privacy Policy is maintained in one place and covers all Off Grid products, including Off Grid Mobile.
+The BD Privacy Policy is maintained in one place and covers all BD products.
 
-Read the current policy at: https://getoffgridai.co/privacy
+Read the current policy at: https://github.com/jerry090900/BD/privacy
 
-For questions, email the Off Grid Support Team at support@getoffgridai.co.
+For questions, email the BD Support Team at support@bd.app.

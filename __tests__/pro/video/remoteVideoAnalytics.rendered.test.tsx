@@ -1,7 +1,7 @@
 /**
  * Video in opt-in analytics (docs/ANALYTICS.md: Generation, Actions).
  *
- * SPEC (OGAM user's view): a person who shares usage and makes a video in a chat on their Off Grid
+ * SPEC (BD user's view): a person who shares usage and makes a video in a chat on their BD
  * Desktop sends one `generation_finished` with modality `video` (engine and backend `remote`, an
  * outcome and a duration) and `feature_used` `video_generation`. The prompt never leaves the phone
  * for PostHog. The video itself appears in the chat.

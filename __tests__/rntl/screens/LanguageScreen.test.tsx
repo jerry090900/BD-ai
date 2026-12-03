@@ -108,7 +108,7 @@ describe('picking a language', () => {
   });
 
   it('the first page reads in the picked language', () => {
-    // Hand test 2026-11-19: the button turned Spanish and the page about Off Grid AI stayed English.
+    // Hand test 2026-11-19: the button turned Spanish and the page about BD stayed English.
     applyAppLanguage('es');
     const { view } = mount();
     expect(view.getByText('TUYA')).toBeTruthy();

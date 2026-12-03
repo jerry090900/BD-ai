@@ -20,7 +20,7 @@ interface LiveHost {
   /** The body it returns, device-shaped for an OpenAI-compatible server. */
   body: unknown;
   /**
-   * Off Grid AI Desktop with API keys on: every API path answers 401, while /health stays open and
+   * BD Desktop with API keys on: every API path answers 401, while /health stays open and
    * names the gateway, as Desktop's gateway does.
    */
   locked?: boolean;
@@ -44,7 +44,7 @@ const OPENAI_MODEL_LIST = {
   ],
 };
 
-/** The body an Off Grid AI Desktop gateway returns from /v1/models. */
+/** The body an BD Desktop gateway returns from /v1/models. */
 export const gatewayModelList = OPENAI_MODEL_LIST;
 
 /**
@@ -83,7 +83,7 @@ export function installLanProbe(live: Record<string, LiveHost>): LanProbeHandle 
     }
     if (host.locked && path.startsWith('/health')) {
       const health = {
-        name: 'Off Grid AI — local model gateway',
+        name: 'BD — local model gateway',
         ...(host.computerId ? { computer_id: host.computerId } : {}),
       };
       return Promise.resolve({ ok: true, status: 200, json: async () => health, text: async () => JSON.stringify(health) } as unknown as Response);

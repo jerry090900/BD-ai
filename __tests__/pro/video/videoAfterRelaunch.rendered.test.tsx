@@ -1,7 +1,7 @@
 /**
  * Video work on the paired computer survives the app closing.
  *
- * SPEC (OGAM user's view): if I close the app while my computer is making a clip, the chat says the
+ * SPEC (BD user's view): if I close the app while my computer is making a clip, the chat says the
  * connection was interrupted when I come back, and Retry checks the same job on the computer — no
  * second clip is started — and the clip lands in the chat, or the computer's reason it could not. A film the computer was making when I
  * closed the app carries on by itself, and arrives.

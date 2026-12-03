@@ -1,7 +1,7 @@
 /**
  * Animate a picture from a chat.
  *
- * SPEC (OGAM user's view): I open a picture the app made in a chat; its viewer offers Animate.
+ * SPEC (BD user's view): I open a picture the app made in a chat; its viewer offers Animate.
  * Without a video model that can start from a picture, Animate is on screen but muted, and a tap
  * opens one sheet: get the model on my computer, or make a new clip from the picture's description
  * instead. Once the computer has the model, Animate opens the Animate screen: the picture, a motion
@@ -15,7 +15,7 @@ jest.unmock('@react-navigation/native');
 
 import { closeStudioApp, launchStudioApp, type StudioApp } from '../../harness/videoStudioApp';
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 const PICTURE = 'a lighthouse on a cliff at dusk';
 
 afterEach(() => closeStudioApp(), 90_000);

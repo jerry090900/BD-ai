@@ -1,7 +1,7 @@
 /**
  * A video pack that shares a file with one already on the phone.
  *
- * SPEC (OGAM user's view): every Wan pack uses the same text encoder (3.7 GB). With Wan 2.1 on the phone,
+ * SPEC (BD user's view): every Wan pack uses the same text encoder (3.7 GB). With Wan 2.1 on the phone,
  * getting Wan 2.2 Light offers only what is missing, and the download copies the encoder from Wan 2.1
  * instead of fetching it again. Both models keep their own copy, so removing one never breaks the other.
  *
@@ -12,7 +12,7 @@ import { phoneDownloads } from '../../../harness/nativeVideoEngine';
 
 afterEach(() => closePhoneVideo());
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 const ENCODER = 'umt5-xxl-encoder-Q4_K_M.gguf';
 
 it('offers and fetches only the files the phone does not have: the shared encoder is copied', async () => {

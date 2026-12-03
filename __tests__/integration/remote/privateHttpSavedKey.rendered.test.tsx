@@ -1,4 +1,4 @@
-/** A key saved for a private HTTP server is sent to it, as Off Grid Desktop's LAN gateway needs. */
+/** A key saved for a private HTTP server is sent to it, as BD Desktop's LAN gateway needs. */
 import { installNativeBoundary, requireRTL } from '../../harness/nativeBoundary';
 import { installKeyedServer, resetKeychain } from '../../harness/keyedRemoteServer';
 

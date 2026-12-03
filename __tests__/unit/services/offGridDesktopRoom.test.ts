@@ -1,5 +1,5 @@
 /**
- * Reading what a paired Off Grid AI Desktop can take, over its gateway. Boundary faked: fetch only.
+ * Reading what a paired BD Desktop can take, over its gateway. Boundary faked: fetch only.
  */
 import { readOffGridDesktopRoom } from '../../../src/services/offGridDesktopModels';
 import type { RemoteServer } from '../../../src/types';

@@ -1,7 +1,7 @@
 /**
  * Opting out in Settings (docs/ANALYTICS.md, Rules).
  *
- * SPEC (OGAM user's view): turning off both Anonymous stats and Crash reports stops every send, drops
+ * SPEC (BD user's view): turning off both Anonymous stats and Crash reports stops every send, drops
  * what is queued and resets the anonymous ID. Turning analytics back on later starts a new,
  * unrelated anonymous ID.
  *

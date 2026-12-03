@@ -15,7 +15,7 @@ import { flag } from './mesh-config.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const androidPackage = () => flag('package', 'ai.offgridmobile.dev');
+export const androidPackage = () => flag('package', 'com.jerry090900.bd.dev');
 
 /** Present, or not. Appium answers this even where the adb dump cannot. */
 export const present = async (appium, testId) => {

@@ -1,12 +1,12 @@
 /**
- * Onboarding "Set Up Your AI" → Network Models empty state must lead with Off Grid AI Desktop
- * (the first-party server) and offer a tappable "Get Off Grid AI Desktop" link.
+ * Onboarding "Set Up Your AI" → Network Models empty state must lead with BD Desktop
+ * (the first-party server) and offer a tappable "Get BD Desktop" link.
  *
  * Bug (ModelDownloadHelpers.tsx): the empty-state copy named only "Ollama or LM Studio server" and
- * had NO link — the user never saw the first-party Off Grid AI Desktop server nor a way to get it.
+ * had NO link — the user never saw the first-party BD Desktop server nor a way to get it.
  *
- * Product-correct outcome (OGAM user's view): with no servers found and not scanning, the copy names
- * "Off Grid AI Desktop" first, and tapping "Get Off Grid AI Desktop" opens the desktop URL (UTM-tagged,
+ * Product-correct outcome (BD user's view): with no servers found and not scanning, the copy names
+ * "BD Desktop" first, and tapping "Get BD Desktop" opens the desktop URL (UTM-tagged,
  * mirroring the sibling ModelDownloadScreen alert action).
  *
  * Entry point + gesture: mount the REAL NetworkSection (the onboarding network-section component) in
@@ -16,7 +16,7 @@
  * Boundary fake (ONLY the device boundary): react-native Linking.openURL — the OS deep-link handler.
  * Everything above it — the component, the styles, the withUtm builder, the URL constant — runs REAL.
  *
- * Falsification (shown in the report): before the fix the "Get Off Grid AI Desktop" link is absent
+ * Falsification (shown in the report): before the fix the "Get BD Desktop" link is absent
  * (queryByTestId('onboarding-get-desktop') is null) and pressing the unrelated "Scan Network" button
  * does NOT call Linking.openURL — so a false green cannot hide.
  */
@@ -52,20 +52,20 @@ function renderEmptyNetworkSection() {
   );
 }
 
-describe('Onboarding network empty state — leads with Off Grid AI Desktop + Get Desktop link', () => {
+describe('Onboarding network empty state — leads with BD Desktop + Get Desktop link', () => {
   beforeEach(() => {
     openURLSpy.mockClear();
   });
 
-  it('names Off Grid AI Desktop in the empty-state copy and opens the desktop URL when the link is tapped', () => {
+  it('names BD Desktop in the empty-state copy and opens the desktop URL when the link is tapped', () => {
     const ui = renderEmptyNetworkSection();
 
     // Terminal artifact 1: the user sees the honest empty state.
-    expect(ui.getByText('No Off Grid AI Desktop, Ollama, or LM Studio server found. Scan again or add one.')).toBeTruthy();
+    expect(ui.getByText('No BD Desktop, Ollama, or LM Studio server found. Scan again or add one.')).toBeTruthy();
 
     // Terminal artifact 2: a tappable link is present.
     const link = ui.getByTestId('onboarding-get-desktop');
-    expect(ui.getByText('Get Off Grid AI Desktop')).toBeTruthy();
+    expect(ui.getByText('Get BD Desktop')).toBeTruthy();
 
     // Real gesture: tap the link.
     fireEvent.press(link);

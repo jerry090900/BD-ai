@@ -771,7 +771,7 @@ final class AppDelegateBackgroundSessionTests: XCTestCase {
 final class SyncClipboardObserverTests: XCTestCase {
 
   func testDefaultTimestampUsesUnixMilliseconds() {
-    let pasteboardName = UIPasteboard.Name("ai.offgridmobile.tests.\(UUID().uuidString)")
+    let pasteboardName = UIPasteboard.Name("com.jerry090900.bd.tests.\(UUID().uuidString)")
     guard let pasteboard = UIPasteboard(name: pasteboardName, create: true) else {
       return XCTFail("Could not create a test pasteboard")
     }
@@ -805,7 +805,7 @@ final class SyncClipboardObserverTests: XCTestCase {
   }
 
   func testRejectsInvalidNativeClipboardTimestamps() {
-    let pasteboardName = UIPasteboard.Name("ai.offgridmobile.tests.\(UUID().uuidString)")
+    let pasteboardName = UIPasteboard.Name("com.jerry090900.bd.tests.\(UUID().uuidString)")
     guard let pasteboard = UIPasteboard(name: pasteboardName, create: true) else {
       return XCTFail("Could not create a test pasteboard")
     }
@@ -829,7 +829,7 @@ final class SyncClipboardObserverTests: XCTestCase {
   }
 
   func testObservesAndWritesTheRealPasteboardOnlyWhileEnabled() {
-    let pasteboardName = UIPasteboard.Name("ai.offgridmobile.tests.\(UUID().uuidString)")
+    let pasteboardName = UIPasteboard.Name("com.jerry090900.bd.tests.\(UUID().uuidString)")
     guard let pasteboard = UIPasteboard(name: pasteboardName, create: true) else {
       return XCTFail("Could not create a test pasteboard")
     }

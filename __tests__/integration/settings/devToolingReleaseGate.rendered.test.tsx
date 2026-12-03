@@ -1,7 +1,7 @@
 /**
  * Developer tooling never reaches a release build.
  *
- * SPEC (OGAM user's view): someone running the shipped app (a release build, __DEV__ = false)
+ * SPEC (BD user's view): someone running the shipped app (a release build, __DEV__ = false)
  * never sees the developer sync strip pinned to the bottom of the screen, and the Settings
  * screen offers no "Load demo data" button and no "Show sync status bar" switch. A developer
  * build (__DEV__ = true) shows all three.

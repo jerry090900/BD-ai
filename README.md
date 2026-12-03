@@ -1,72 +1,27 @@
 <div align="center">
 
-<img src="src/assets/logo.png" alt="Off Grid AI Logo" width="120" />
+<img src="src/assets/logo.png" alt="BD Logo" width="120" />
 
-# Off Grid AI
+# BD
 
 ### The Swiss Army Knife of On-Device AI
 
-**Chat. Generate images. Use tools. See. Listen. All on your phone or Mac. All offline. Your chats and files never leave your device.**
+**Chat. Generate images. Use tools. See. Listen. All on your phone. All offline. Your chats and files never leave your device.**
 
 Anonymous stats and crash reports are off unless you turn them on, and never include your prompts, replies or files. See [what we share](docs/ANALYTICS.md).
 
-[![GitHub stars](https://img.shields.io/github/stars/off-grid-ai/OGAM?style=social)](https://github.com/off-grid-ai/OGAM)
+[![GitHub stars](https://img.shields.io/github/stars/jerry090900/BD?style=social)](https://github.com/jerry090900/BD)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Android APK](https://img.shields.io/badge/Android-Download%20APK-brightgreen?logo=android)](https://github.com/off-grid-ai/OGAM/releases/latest)
-[![App Store](https://img.shields.io/badge/App%20Store-Download-blue?logo=apple)](https://apps.apple.com/us/app/off-grid-local-ai/id6759299882)
+[![Android APK](https://img.shields.io/badge/Android-Download%20APK-brightgreen?logo=android)](https://github.com/jerry090900/BD/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20macOS-green.svg)](#install)
-[![codecov](https://codecov.io/gh/off-grid-ai/OGAM/graph/badge.svg)](https://codecov.io/gh/off-grid-ai/OGAM)
-[![Slack](https://img.shields.io/badge/Slack-Join%20Community-4A154B?logo=slack)](https://join.slack.com/t/off-grid-mobile/shared_invite/zt-494gbuv5c-kj9tT7U0AS8Kq8UUO63_jw)
-[![Pro](https://img.shields.io/badge/Off%20Grid%20Pro-%24119%20lifetime%20or%20%247.99%20monthly-000000?style=flat)](https://getoffgridai.co/pro/#buy)
-
-<a href="https://trendshift.io/repositories/22348?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-22348" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/22348/daily?language=TypeScript" alt="off-grid-ai%2FOGAM | Trendshift" width="250" height="55"/></a>
-
+[![codecov](https://codecov.io/gh/jerry090900/BD/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD)
 </div>
-
----
-
-<div align="center">
-
-<sub><b>BUILT BY</b></sub>
-
-<a href="https://wednesday.is/?utm_source=github&utm_medium=offgrid-readme&utm_content=logo"><picture><source media="(prefers-color-scheme: dark)" srcset="src/assets/wednesday-logo-dark.svg" /><img src="src/assets/wednesday-logo.svg" alt="Wednesday Solutions" height="160" /></picture></a>
-
-<sub>Made by <a href="https://github.com/alichherawalla">Mac (@alichherawalla)</a>. Follow me for what ships next.</sub>
-
-</div>
-
----
-
-<br />
-
-<div align="center">
-
-## Off Grid AI Pro
-
-**A voice, personas, and actions. $119 for life, or $7.99/month.**
-
-</div>
-
-<br />
-
-Pro is an optional, additive tier. It gives the assistant a voice that talks back, personas you shape, and the tools to draft real actions you approve. One license covers your phone and your Mac. All on-device.
-
-### What Pro adds
-
-- **Voice mode** - the free app transcribes your speech; Pro adds on-device Kokoro text-to-speech, so it talks back and you run the whole thing hands-free. The voice runs in your phone's RAM.
-- **Custom personas** - give each assistant its own system prompt, voice, and persistent memory, so it stays in character across conversations.
-- **Draft, then approve** - connect Calendar, email, and MCP servers like Linear, Notion, and GitHub. It drafts the reply or files the ticket and waits. Nothing sends without your tap.
-- **Personal Mesh sync** - your phone and your Mac share chats, files, and settings over your own network. There is no relay. See the [Personal Mesh guide](docs/PERSONAL_MESH.md).
-
-**[→ Get Pro access](https://getoffgridai.co/pro/#buy)** - $119 once and it is yours forever (the price climbs as more people join, never down), or $7.99/month.
-
-Pair it with **[Off Grid AI Desktop](https://github.com/off-grid-ai/desktop/releases/latest)** on your Mac. One Pro license covers both.
 
 ---
 
 ## Not just another chat app
 
-Most "local LLM" apps give you a text chatbot and call it a day. Off Grid AI is a **complete offline AI suite** — text generation, image generation, vision AI, voice transcription, tool calling, and document analysis, all running natively on your phone's or Mac's hardware.
+Most "local LLM" apps give you a text chatbot and call it a day. BD is a **complete offline AI suite** — text generation, image generation, vision AI, voice transcription, tool calling, and document analysis, all running natively on your phone's hardware.
 
 ---
 
@@ -75,7 +30,7 @@ Most "local LLM" apps give you a text chatbot and call it a day. Off Grid AI is 
 
 **Text Generation** — Run Qwen 3, Llama 3.2, Gemma 3, Phi-4, and any GGUF model. Streaming responses, thinking mode, markdown rendering, 15-30 tok/s on flagship devices. Bring your own `.gguf` files too.
 
-**GPU & NPU Acceleration** — Your phone has silicon sitting idle. Off Grid uses it. Adreno GPUs via OpenCL run 20-40 tok/s on a Snapdragon 8 Gen 2+, against 15-30 on CPU; Apple Silicon uses Metal. The app detects what your device has and defaults to the fastest backend that works, and you can override it in Settings. The Hexagon NPU (Snapdragon) is there too, marked experimental because it is — it only accelerates `Q4_0` and `Q8_0` quants, a K-quant silently falls back to CPU, and some model architectures come out garbled on it. Models that can actually use the GPU or NPU are badged in the model list, so you pick the right quant before you download 4GB.
+**GPU & NPU Acceleration** — Your phone has silicon sitting idle. BD uses it. Adreno GPUs via OpenCL run 20-40 tok/s on a Snapdragon 8 Gen 2+, against 15-30 on CPU; Apple Silicon uses Metal. The app detects what your device has and defaults to the fastest backend that works, and you can override it in Settings. The Hexagon NPU (Snapdragon) is there too, marked experimental because it is — it only accelerates `Q4_0` and `Q8_0` quants, a K-quant silently falls back to CPU, and some model architectures come out garbled on it. Models that can actually use the GPU or NPU are badged in the model list, so you pick the right quant before you download 4GB.
 
 **Remote LLM Servers** — Connect to any OpenAI-compatible server on your local network (Ollama, LM Studio, LocalAI). Discover models automatically, stream responses via SSE, store API keys securely in the system keychain. Switch seamlessly between local and remote models.
 
@@ -119,20 +74,17 @@ Tested on Snapdragon 8 Gen 2/3, Apple A17 Pro. Results vary by model size and qu
 
 <div align="center">
 <table><tr>
-<td align="center"><a href="https://apps.apple.com/us/app/off-grid-local-ai/id6759299882"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="180" /></a></td>
-<td align="center"><a href="https://github.com/off-grid-ai/OGAM/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white&style=for-the-badge" alt="Download the Android APK" height="54" /></a></td>
+<td align="center"><a href="https://github.com/jerry090900/BD/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white&style=for-the-badge" alt="Download the Android APK" height="54" /></a></td>
 </tr></table>
 </div>
 
-On Android, install the APK from the [**latest GitHub release**](https://github.com/off-grid-ai/OGAM/releases/latest).
-
-> **macOS**: The iOS App Store version runs natively on Apple Silicon Macs via Mac Catalyst / iPad compatibility.
+On Android, install the APK from the [**latest GitHub release**](https://github.com/jerry090900/BD/releases/latest).
 
 ### Build from source
 
 ```bash
-git clone https://github.com/off-grid-ai/OGAM.git
-cd OGAM
+git clone https://github.com/jerry090900/BD.git
+cd BD
 npm install
 
 # Android
@@ -150,8 +102,8 @@ npm run ios
 
 ## Testing
 
-[![CI](https://github.com/off-grid-ai/OGAM/actions/workflows/ci.yml/badge.svg)](https://github.com/off-grid-ai/OGAM/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/off-grid-ai/OGAM/graph/badge.svg)](https://codecov.io/gh/off-grid-ai/OGAM)
+[![CI](https://github.com/jerry090900/BD/actions/workflows/ci.yml/badge.svg)](https://github.com/jerry090900/BD/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/jerry090900/BD/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD)
 
 Tests run across three platforms on every PR:
 
@@ -175,13 +127,13 @@ This project is tested with BrowserStack.
 |----------|-------------|
 | [Architecture & Technical Reference](docs/ARCHITECTURE.md) | System architecture, design patterns, native modules, performance tuning |
 | [Codebase Guide](docs/standards/CODEBASE_GUIDE.md) | Comprehensive code walkthrough |
-| [Design philosophy](../brand/DESIGN_PHILOSOPHY.md) | The one design philosophy for every Off Grid surface (Mobile profile included) |
+| [Design philosophy](../brand/DESIGN_PHILOSOPHY.md) | The one design philosophy for every BD surface (Mobile profile included) |
 
 ---
 
 ## Community
 
-Join the conversation on [**Slack**](https://join.slack.com/t/off-grid-mobile/shared_invite/zt-494gbuv5c-kj9tT7U0AS8Kq8UUO63_jw) — ask questions, share feedback, and connect with other Off Grid AI users and contributors.
+Open an issue or discussion on [**GitHub**](https://github.com/jerry090900/BD) — ask questions, share feedback, and connect with other BD users and contributors.
 
 ---
 
@@ -200,20 +152,20 @@ Built on the shoulders of giants:
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=off-grid-ai%2FOGAM&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=jerry090900%2FBD&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=off-grid-ai/OGAM&type=date&theme=dark&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=off-grid-ai/OGAM&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=off-grid-ai/OGAM&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&theme=dark&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
  </picture>
 </a>
 
 <div align="center">
 
-**Off Grid AI** — Your AI, your device, your data.
+**BD** — Your AI, your device, your data.
 
 *No cloud. Your chats and files never leave your device. Just AI that works anywhere.*
 
-[Join the Community on Slack](https://join.slack.com/t/off-grid-mobile/shared_invite/zt-494gbuv5c-kj9tT7U0AS8Kq8UUO63_jw)
+[Open an issue on GitHub](https://github.com/jerry090900/BD/issues)
 
 </div>

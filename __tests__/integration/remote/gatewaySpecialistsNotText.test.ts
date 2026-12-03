@@ -1,5 +1,5 @@
 /**
- * An Off Grid gateway lists its Computer Use specialists (a grounder, a decider) beside its chat
+ * An BD gateway lists its Computer Use specialists (a grounder, a decider) beside its chat
  * model. Connecting to it must not offer them as text models. The real connection test and model
  * discovery run; the gateway is the only fake, answering at the fetch boundary.
  */

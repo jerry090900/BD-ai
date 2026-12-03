@@ -1,7 +1,7 @@
 /**
  * Consent prompts outside Auto Setup (docs/ANALYTICS.md, Consent).
  *
- * SPEC (OGAM user's view):
+ * SPEC (BD user's view):
  * - Someone who installed before this version and was never asked sees "Help us fix what breaks"
  *   once, after their first successful reply. "Share" turns analytics on (source
  *   `first_chat_prompt`). It never shows again.

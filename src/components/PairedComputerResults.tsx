@@ -33,9 +33,9 @@ function problem(
     case 'unauthorized':
       return { line: `${name} didn't accept this phone's key.`, action: 'key' };
     case 'pro-required':
-      return { line: `Searching ${name} needs Off Grid AI Pro on it.`, action: null };
+      return { line: `Searching ${name} needs a newer BD on it.`, action: null };
     case 'unsupported':
-      return { line: `Update Off Grid AI on ${name} to search it.`, action: null };
+      return { line: `Update BD on ${name} to search it.`, action: null };
     case 'failed':
       return { line: outcome.message, action: 'retry' };
   }

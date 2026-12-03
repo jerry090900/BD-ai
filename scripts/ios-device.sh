@@ -5,7 +5,7 @@
 # registers whatever device is currently connected and mints a profile that
 # carries the app's required entitlements (Extended Virtual Addressing +
 # Increased Memory Limit — the large-model app needs these). The old hard-coded
-# manual profile ("Off Grid iPhone 12") is device-specific and lacks those
+# manual profile ("BD iPhone 12") is device-specific and lacks those
 # entitlements, so it fails on any other device; keep it only as an explicit
 # fallback via IOS_PROFILE for offline/endpoint-timeout situations.
 #
@@ -161,8 +161,8 @@ if ! wake_device "$DEVICE_ID"; then
 fi
 TEAM="${IOS_TEAM:-84V6KCAC49}"
 # BUNDLE_ID is read from the built .app below, NOT hardcoded — the Debug config carries a
-# `.dev` suffix (ai.offgridmobile.dev) while Release is ai.offgridmobile, and hardcoding it
-# meant we installed the .dev build but launched the old ai.offgridmobile app.
+# `.dev` suffix (com.jerry090900.bd.dev) while Release is com.jerry090900.bd, and hardcoding it
+# meant we installed the .dev build but launched the old com.jerry090900.bd app.
 
 cd "$(dirname "$0")/../ios"
 
@@ -221,7 +221,7 @@ echo "Installing $APP ..."
 xcrun devicectl device install app --device "$DEVICE_ID" "$APP"
 
 # Launch the SAME bundle we just built/installed — read its real CFBundleIdentifier from the
-# built Info.plist (Debug = ai.offgridmobile.dev). Fall back to the .dev id if the read fails.
-BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" 2>/dev/null || echo 'ai.offgridmobile.dev')"
+# built Info.plist (Debug = com.jerry090900.bd.dev). Fall back to the .dev id if the read fails.
+BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" 2>/dev/null || echo 'com.jerry090900.bd.dev')"
 echo "Launching $BUNDLE_ID ..."
 xcrun devicectl device process launch --device "$DEVICE_ID" --terminate-existing "$BUNDLE_ID"

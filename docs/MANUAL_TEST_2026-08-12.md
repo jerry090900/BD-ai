@@ -74,7 +74,7 @@ The headline fix from your list, and the one that needs a permission you have ne
   button to open Accessibility settings.
 - **Expect:** nothing asked for this at launch — only when you switched the feature on.
 
-2. Tap the button, and turn **Off Grid AI** on in the Accessibility list.
+2. Tap the button, and turn **BD** on in the Accessibility list.
 
 - Read that screen's description while you are there. It says what is read and what is not, and it is what
   a user decides on.
@@ -82,10 +82,10 @@ The headline fix from your list, and the one that needs a permission you have ne
 3. Come back to the app. Open **Chrome**, select some text, copy it.
 
 - **Expect:** it reaches the desktop clipboard.
-- **Before:** nothing outside the Off Grid app was ever captured — the phone had never sent one clipboard
+- **Before:** nothing outside the BD app was ever captured — the phone had never sent one clipboard
   entry, in either build.
 
-4. Copy something **inside** the Off Grid app.
+4. Copy something **inside** the BD app.
 
 - **Expect:** still works. That path already worked and must not have regressed.
 
@@ -158,7 +158,7 @@ This is the one that needs the awkward setup, and it is worth it — it silenced
 2. Generate one whose prompt makes a long filename, and one while the app is at a different window size.
 
 - **Expect:** both preview. The old failure was in the path, not the picture, so a path with a space in it
-  is the interesting case — the profile directory "Off Grid AI Desktop" already contains two.
+  is the interesting case — the profile directory "BD Desktop" already contains two.
 
 3. Then confirm sync: that image should reach the phone (this is also test 2).
 

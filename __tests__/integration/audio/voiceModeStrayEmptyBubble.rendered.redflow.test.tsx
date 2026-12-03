@@ -10,7 +10,7 @@
  * 100% correct; purely a stray-empty-bubble render bug." (voice mode, Qwen0.8B GGUF — the 0.8B model,
  * after invoking the tool, emits a lone stray markdown "#" as its post-tool content.)
  *
- * Product-correct outcome (the OGAM user's view): an assistant message whose only content is a stray
+ * Product-correct outcome (the BD user's view): an assistant message whose only content is a stray
  * markdown heading marker ("#") carries NO answer — there is nothing to say and nothing to play. It must
  * NOT render as a voice bubble. The user should see the calculator result and the real reply, and NO
  * empty/"#"-only card floating mid-conversation.

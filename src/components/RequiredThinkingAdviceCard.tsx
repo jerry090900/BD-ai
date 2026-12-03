@@ -36,7 +36,7 @@ export const RequiredThinkingAdviceCard: React.FC<{
         </AnimatedPressable>
       </View>
       <Text style={styles.intro}>
-        {modelName} requires thinking for every response. Off Grid keeps it on
+        {modelName} requires thinking for every response. BD keeps it on
         for this model, even when the general Thinking setting is off.
       </Text>
     </View>

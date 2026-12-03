@@ -161,7 +161,7 @@ describePro('the Activity list', () => {
     expect(ui.getByText('Screenshot.png')).toBeTruthy();
     expect(ui.getByText(/Could not send/)).toBeTruthy();
     // The engine reason reaches the row as the shared one-line failure: it names the device and the step.
-    expect(ui.getByText('The Mac is not connected. Open Off Grid AI on it, then try again.')).toBeTruthy();
+    expect(ui.getByText('The Mac is not connected. Open BD on it, then try again.')).toBeTruthy();
   });
 
   it('reads a received file as received, from the device it came from', () => {

@@ -88,7 +88,6 @@ export const OnboardingGuideScreen: React.FC<Props> = ({ navigation }) => {
               <View style={own.text}>
                 <Text style={own.label}>
                   {topic.label}
-                  {topic.pro ? '  ·  Pro' : ''}
                 </Text>
                 <Text style={own.tagline}>{topic.tagline}</Text>
               </View>

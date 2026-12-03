@@ -264,7 +264,7 @@ function installAdapters() {
       authorize: async (authUrl: string) => {
         network.signIns.push(authUrl);
         const state = new URL(authUrl).searchParams.get('state');
-        return `offgrid://oauth/callback?code=the-code&state=${state}`;
+        return `bd://oauth/callback?code=the-code&state=${state}`;
       },
     },
     storage: {
@@ -276,8 +276,8 @@ function installAdapters() {
       randomBytes: async n => Uint8Array.from({ length: n }, (_, i) => (i * 13) % 256),
       sha256: async () => Uint8Array.from({ length: 32 }, (_, i) => i),
     },
-    redirectUri: 'offgrid://oauth/callback',
-    clientName: 'Off Grid AI',
+    redirectUri: 'bd://oauth/callback',
+    clientName: 'BD',
   });
 }
 

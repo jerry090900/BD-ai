@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
   /** The containing app's bundle id: this extension's, without its own last component. */
   private static let appBundleId: String = {
-    let own = Bundle.main.bundleIdentifier ?? "ai.offgridmobile.ImproveShare"
+    let own = Bundle.main.bundleIdentifier ?? "com.jerry090900.bd.ImproveShare"
     return own.components(separatedBy: ".").dropLast().joined(separator: ".")
   }()
 

@@ -1,7 +1,7 @@
 /**
  * A film made on the paired computer, from a clip in chat.
  *
- * SPEC (OGAM user's view): under a clip I tap Make it a story, then Make it real. A Making screen
+ * SPEC (BD user's view): under a clip I tap Make it a story, then Make it real. A Making screen
  * shows the film being made on my computer — how far it is, the time left, and Stop — and I can go
  * back to the storyboard, which shows the same progress with one tile per shot. When the computer
  * finishes, the film comes to the phone: the Making screen says how long it is and offers Watch.

@@ -1,7 +1,7 @@
 /**
  * A clip that cannot be made says why.
  *
- * SPEC (OGAM user's view): when I describe a clip in video mode and the app will not make it (the
+ * SPEC (BD user's view): when I describe a clip in video mode and the app will not make it (the
  * description breaks the video rules), I am told why, and nothing is sent to my computer. When my
  * computer cannot make a clip, the chat says the computer's reason once, on its failure card.
  *

@@ -34,7 +34,7 @@ export function useLANDiscovery({ navigation, setAlertState }: LANDiscoveryParam
     if (keyServer) {
       const { id, name } = keyServer;
       setAlertState(showAlert(
-        'Off Grid AI Desktop found',
+        'BD Desktop found',
         `${name} asks for an API key before this phone can use its models.`,
         [
           { text: 'Later', style: 'cancel' },

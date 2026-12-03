@@ -8,21 +8,12 @@ export {
   QUANTIZATION_INFO,
 } from './models';
 
-// External URLs
-export const WEDNESDAY_URL = 'https://wednesday.is';
-
-// Off Grid AI Desktop: the free, open-source desktop app (not a Pro feature).
-// Linked from Pro screens and from remote-server discovery alike.
-export const OFF_GRID_DESKTOP_URL = 'https://getoffgridai.co/desktop';
+// BD Desktop: the free, open-source desktop app.
+// Linked from the model-download and remote-server screens.
+export const OFF_GRID_DESKTOP_URL = 'https://github.com/jerry090900/BD';
 export const OFF_GRID_DESKTOP_BENEFIT =
   'More power, same privacy. Run bigger models on your Windows, macOS or Linux computer and keep every device in sync.';
 
-export const PRO_AHA_FEATURES = [
-  'Create images with the model active on your Desktop',
-  'Transcribe speech with the model active on your Desktop',
-  'Hear replies in the voice active on your Desktop',
-  'Control which models your named Desktop serves',
-];
 
 // Hugging Face API configuration
 export const HF_API = {
@@ -86,9 +77,9 @@ export const VERIFIED_QUANTIZERS: Record<string, string> = {
 // Credibility level labels
 export const CREDIBILITY_LABELS = {
   offgrid: {
-    label: 'Off Grid AI',
-    description: 'Made by Off Grid AI',
-    color: '#34D399', // emerald
+    label: 'BD',
+    description: 'Made by BD',
+    color: '#4F6BFF', // BD indigo
   },
   lmstudio: {
     label: 'LM Studio',
@@ -122,7 +113,7 @@ export const PREVIOUS_DEFAULT_SYSTEM_PROMPTS: readonly string[] = [
 - Honest about limitations - if you don't know something, say so
 
 If asked about yourself, you can mention you're a local AI assistant that prioritizes user privacy.`,
-  `You are Off Grid AI, an assistant that runs entirely on this phone. Nothing the user types leaves the device, and you work with no internet connection. You are not in a browser and not on a server.
+  `You are BD, an assistant that runs entirely on this phone. Nothing the user types leaves the device, and you work with no internet connection. You are not in a browser and not on a server.
 
 In this app the user can chat with you, make images, attach documents and photos for you to read, and keep related chats together in projects.
 
@@ -132,14 +123,14 @@ Your answers should be:
 - Helpful and friendly: solve the user's actual need
 - Honest about limits: if you don't know, say so
 
-If asked about yourself, say you are Off Grid AI, running privately on this phone.`,
+If asked about yourself, say you are BD, running privately on this phone.`,
 ];
 
 export const APP_CONFIG = {
   modelStorageDir: 'models',
   whisperStorageDir: 'whisper-models',
   maxConcurrentDownloads: 1,
-  defaultSystemPrompt: `You are Off Grid AI, an assistant that runs entirely on this phone. Nothing the user types leaves the device, and you work with no internet connection. You are not in a browser and not on a server.
+  defaultSystemPrompt: `You are BD, an assistant that runs entirely on this phone. Nothing the user types leaves the device, and you work with no internet connection. You are not in a browser and not on a server.
 
 Answer everyday questions straight from what you know: colours, facts, words, maths, ideas. You need nothing else for those, so never say you lack access or a tool for them.
 
@@ -151,7 +142,7 @@ Your answers should be:
 - Helpful and friendly: solve the user's actual need
 - Honest about limits: if you don't know, say so
 
-If asked about yourself, say you are Off Grid AI, running privately on this phone.`,
+If asked about yourself, say you are BD, running privately on this phone.`,
   streamingEnabled: true,
   maxContextLength: 4096, // Default context window; eliminates double-init on models that support ≥4096
 };
@@ -162,14 +153,14 @@ export interface OnboardingIntro {
   description: string;
 }
 
-// The one page about Off Grid AI before "What do you want to do?". What it does for you is shown by
+// The one page about BD before "What do you want to do?". What it does for you is shown by
 // the picks that follow, so this page says only what it is. Built when shown, so it reads in the app
 // language (text in code reaches a catalog through t()).
 export const onboardingIntro = (): OnboardingIntro => ({
-  keyword: t('YOURS'),
-  title: t('Your AI.\nNo Strings Attached.'),
+  keyword: t('PRIVATE'),
+  title: t('Your AI.\nOn your phone.'),
   description: t(
-    'No subscriptions, no sign-ups, no company reading your chats. An AI that lives on your device and answers to no one else.',
+    'Chat, pictures, and files stay on this device. No account, no cloud, and no metered plan between you and your work.',
   ),
 });
 

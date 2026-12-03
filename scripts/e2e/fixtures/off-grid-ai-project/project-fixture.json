@@ -1,10 +1,10 @@
 {
-  "projectNamePrefix": "Off Grid AI",
-  "description": "Known Off Grid AI source material for attended tool E2E tests.",
-  "systemPrompt": "Answer questions about Off Grid AI from this project's Knowledge Base. Use every source that the user requests before you give the final answer.",
+  "projectNamePrefix": "BD",
+  "description": "Known BD source material for attended tool E2E tests.",
+  "systemPrompt": "Answer questions about BD from this project's Knowledge Base. Use every source that the user requests before you give the final answer.",
   "textAttachment": {
-    "title": "Off Grid AI overview",
-    "file": "off-grid-ai-overview.txt"
+    "title": "BD overview",
+    "file": "jerry090900-overview.txt"
   },
   "fileAttachments": [
     "mobile.pdf",

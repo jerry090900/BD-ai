@@ -1,7 +1,7 @@
 /**
  * Finding a video model in Models › Video: search, a model's versions, and their downloads.
  *
- * SPEC (OGAM user's view): the Video tab lists the video models this phone can run. I can search
+ * SPEC (BD user's view): the Video tab lists the video models this phone can run. I can search
  * Hugging Face; a failed search says why. Opening a model
  * shows its memory suggestion against this phone and the versions this phone can run, the standard
  * one first; downloading a version shows it downloading and can be cancelled. Back returns to the list.
@@ -14,7 +14,7 @@ jest.unmock('@react-navigation/native');
 
 import { launchApp, passOnboarding, restoreBuildFlavor, type AnalyticsApp } from '../../harness/analyticsApp';
 
-const REPO = 'off-grid-ai/Wan2.1-T2V-1.3B-GGUF';
+const REPO = 'jerry090900/Wan2.1-T2V-1.3B-GGUF';
 const REPO_NAME = 'Wan 2.1 (1.3B)';
 const HF = 'https://huggingface.co/api';
 

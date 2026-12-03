@@ -2,7 +2,7 @@
  * Stop pressed before an Ollama chat request goes out sends nothing (the Ollama twin of
  * gatewayV1ChatRoute's Stop-before-send case).
  *
- * SPEC (OGAM user's view): I add my Ollama server, pick its vision model, attach a photo and send.
+ * SPEC (BD user's view): I add my Ollama server, pick its vision model, attach a photo and send.
  * The reply streams into the chat. If I press Stop while the app is still preparing the request
  * (reading the photo), nothing is sent to the server and the chat goes back to idle — no reply, no
  * error.

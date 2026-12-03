@@ -1,7 +1,7 @@
-# Brief for the next agent — Off Grid, open concerns
+# Brief for the next agent — BD, open concerns
 
-You are picking up work in `/Users/user/wednesday/off-grid-ai`, a workspace of five separate git
-repos: `desktop` (OGAD), `mobile` (OGAM), `sync` (OGAS), `shared` (the `@offgrid/*` packages) and
+You are picking up work in `/Users/user/wednesday/jerry090900`, a workspace of five separate git
+repos: `desktop` (OGAD), `mobile` (BD), `sync` (OGAS), `shared` (the `@offgrid/*` packages) and
 `website`. `desktop`, `mobile` and `shared` are all on branch `release/sync-feedback`.
 
 Read `mobile/rules.md` in full before touching that repo. For device E2E work, read

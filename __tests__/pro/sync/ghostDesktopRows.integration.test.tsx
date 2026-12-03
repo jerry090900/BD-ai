@@ -27,7 +27,7 @@ import {
 /**
  * One computer, one row.
  *
- * Pro tools listed the same Mac three times - two rows reading "Off Grid AI Desktop" and one
+ * Pro tools listed the same Mac three times - two rows reading "BD Desktop" and one
  * "OGAD: Mac (Debug)" - because it built its own list from saved credentials, and a desktop keeps
  * one credential per install. The shared projection is the roster authority and already drops a
  * machine the licence no longer knows; the Sync screen was reading it and was right all along.
@@ -56,7 +56,7 @@ const THIS_FINGERPRINT = 'fp-this-phone';
 const LIVE_MAC = 'fp-mac-live';
 /** The same Mac after a reinstall: paired here, gone from the licence. */
 const GHOST_MAC = 'fp-mac-ghost';
-const DESKTOP_NAME = 'Off Grid AI Desktop';
+const DESKTOP_NAME = 'BD Desktop';
 
 const mesh = createLicensedMesh();
 const storedSecrets = new Map<string, string>();

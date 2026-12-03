@@ -293,7 +293,7 @@ describe('Advanced Setup', () => {
   });
 
   describe('Scan Network', () => {
-    it('says no servers were found on an empty network, and offers Off Grid AI Desktop', async () => {
+    it('says no servers were found on an empty network, and offers BD Desktop', async () => {
       const { rtl, view } = await mountLoaded({ lan: {} });
       expect(view.queryByText('No Servers Found')).toBeNull();
 
@@ -301,7 +301,7 @@ describe('Advanced Setup', () => {
 
       await rtl.waitFor(() => expect(view.getByText('No Servers Found')).toBeTruthy());
       expect(view.getByText(/same WiFi network/)).toBeTruthy();
-      expect(view.getAllByText('Get Off Grid AI Desktop').length).toBeGreaterThan(0);
+      expect(view.getAllByText('Get BD Desktop').length).toBeGreaterThan(0);
     });
 
     it('says the scan failed when a found server cannot be saved because the keychain is locked', async () => {

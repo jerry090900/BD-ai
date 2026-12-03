@@ -1,5 +1,5 @@
 /**
- * End-to-end proof that Off Grid Mobile's Sync wiring works: two SyncEngines built via our
+ * End-to-end proof that BD's Sync wiring works: two SyncEngines built via our
  * buildSyncEngine factory (RN TCP adapter + injected rnByteCodec) complete the REAL NaCl pairing
  * handshake and exchange an encrypted app-channel message — over an in-memory socket module that
  * delivers inbound data as base64 STRINGS, i.e. the exact react-native-tcp-socket Android path.

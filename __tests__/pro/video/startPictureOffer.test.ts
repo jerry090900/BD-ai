@@ -4,8 +4,8 @@
  */
 import { chooseStartPicture, startPictureOffer } from '@offgrid/pro/video/studio/startPictureOffer';
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
-const FULL = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
+const FULL = 'jerry090900/Wan2.2-TI2V-5B-GGUF';
 const none = new Set<string>();
 
 describe('chooseStartPicture', () => {

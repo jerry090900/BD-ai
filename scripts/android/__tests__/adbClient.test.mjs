@@ -15,9 +15,9 @@ import { parseUiAutomatorXml } from '../adb-client.mjs';
 /** A trimmed dump in the exact shape uiautomator emits: self-closing leaves, nested containers, real bounds. */
 const DUMP = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
 <hierarchy rotation="0">
-  <node index="0" class="android.widget.FrameLayout" package="ai.offgridmobile.dev" content-desc="" bounds="[0,0][1080,2400]">
-    <node index="0" class="android.view.ViewGroup" resource-id="ai.offgridmobile.dev:id/root" content-desc="home-screen" bounds="[0,100][1080,2300]">
-      <node index="0" class="android.widget.TextView" text="Off Grid AI" content-desc="" bounds="[40,140][500,200]" />
+  <node index="0" class="android.widget.FrameLayout" package="com.jerry090900.bd.dev" content-desc="" bounds="[0,0][1080,2400]">
+    <node index="0" class="android.view.ViewGroup" resource-id="com.jerry090900.bd.dev:id/root" content-desc="home-screen" bounds="[0,100][1080,2300]">
+      <node index="0" class="android.widget.TextView" text="BD" content-desc="" bounds="[40,140][500,200]" />
       <node index="1" class="android.widget.Button" content-desc="settings-tab" text="Settings" bounds="[100,2200][300,2280]" />
     </node>
   </node>
@@ -65,7 +65,7 @@ test('prefers content-desc as the label, because that is where testID lands', ()
 
 test('carries visible text through for nodes that only have text', () => {
   const nodes = flatten(parseUiAutomatorXml(DUMP));
-  const title = nodes.find((n) => n.value === 'Off Grid AI');
+  const title = nodes.find((n) => n.value === 'BD');
 
   assert.equal(title.label, '', 'no content-desc on a plain TextView');
   assert.deepEqual(title.rect, { x: 40, y: 140, width: 460, height: 60 });

@@ -200,7 +200,7 @@ index 73d9ba1..9f0c2fb 100644
 +  var taskToDownloadId: [Int: String] = [:] // URLSessionTask.taskIdentifier -> downloadId
    var nextDownloadId: Int64 = 1
    var pollingTimer: Timer?
-   let queue = DispatchQueue(label: "ai.offgridmobile.downloadmanager", attributes: .concurrent)
+   let queue = DispatchQueue(label: "com.jerry090900.bd.downloadmanager", attributes: .concurrent)
 @@ -274,11 +392,11 @@ class DownloadManagerModule: RCTEventEmitter {
        guard let data = UserDefaults.standard.data(forKey: storageKey) else { return }
        do {

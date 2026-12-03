@@ -1,7 +1,7 @@
 /**
  * Your videos: the Library behind the Gallery's Videos tab.
  *
- * SPEC (OGAM user's view): with Pro, the Gallery's Videos tab opens "Your videos": every story and
+ * SPEC (BD user's view): with Pro, the Gallery's Videos tab opens "Your videos": every story and
  * clip I made, newest first, with All / Stories / Clips. A tab with nothing says so. Opening a clip
  * plays it full screen; New shot there makes the next clip on my computer and shows it being made,
  * then Watch plays it. Delete asks first and removes the clip from the list. The + starts a new

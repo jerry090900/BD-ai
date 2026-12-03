@@ -1,7 +1,7 @@
 /**
  * A paused video pack download stays on the phone until the person cancels it.
  *
- * SPEC (OGAM user's view): Mac paused "Wan 2.1 (1.3B), FP16" at 0 B of 6.3 GB. After a relaunch and
+ * SPEC (BD user's view): Mac paused "Wan 2.1 (1.3B), FP16" at 0 B of 6.3 GB. After a relaunch and
  * after the app comes back to the front, Models › Video still shows it paused with Resume, and the
  * Downloads badge still counts it. Device 2026-11-06: the row vanished with no notice. The pack's
  * record (videoDownloads) was still saved, but the row every screen reads was dropped: the foreground

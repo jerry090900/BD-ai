@@ -25,7 +25,7 @@ import { runningLlamaBuild, setLoadedPackBuild } from './running';
 
 /** Where the signed manifest lives, and the ed25519 key the fork signs it with (raw 32 bytes, base64). */
 export const ENGINE_PACK_SOURCE = {
-  manifestUrl: 'https://mobile-runtime.getoffgridai.co/android/manifest.json',
+  manifestUrl: 'https://mobile-runtime.bd.app/android/manifest.json',
   publicKey: 'c4nGAstb9RSHmeFnP8n+4kEoR85a2V01N34jQKzl/iQ=',
 };
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;

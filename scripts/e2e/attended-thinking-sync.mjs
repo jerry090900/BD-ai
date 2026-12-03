@@ -68,7 +68,7 @@ const appiumUrl = flag(
   'appium',
   process.env.APPIUM_URL ?? 'http://127.0.0.1:4723',
 );
-const projectFixtureDir = resolve('scripts/e2e/fixtures/off-grid-ai-project');
+const projectFixtureDir = resolve('scripts/e2e/fixtures/jerry090900-project');
 const QWEN_ROW_TEST_ID =
   'text-model-row-unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q4_K_M.gguf';
 const GUIDED_REQUIRED_TOOL_CALLS = [
@@ -635,7 +635,7 @@ const stageProjectFixtures = async (kind, attachments) => {
       'ios-udid',
       process.env.WDA_UDID ?? '4CF4A291-280A-598C-8AC5-851073C14B30',
     );
-    const bundleId = flag('ios-bundle', 'ai.offgridmobile.dev');
+    const bundleId = flag('ios-bundle', 'com.jerry090900.bd.dev');
     for (const attachment of attachments) {
       await execFile('xcrun', [
         'devicectl',
@@ -1336,7 +1336,7 @@ const prepareNoTools = async surface => {
 const readAndroidGuidedToolEvidence = async token => {
   const adb = new AdbClient(flag('android', '505b53a0'));
   const wire = await adb.readAppFile(
-    'ai.offgridmobile.dev',
+    'com.jerry090900.bd.dev',
     'files/offgrid-wire.log',
   );
   const calls = [];
@@ -1823,7 +1823,7 @@ if (step === 'snapshot') {
       ]),
     );
     // A pasted note is stored as a .txt document named after its title, so the Knowledge Base lists
-    // "Off Grid AI overview.txt" while the fixture calls it "Off Grid AI overview". Checking for the
+    // "BD overview.txt" while the fixture calls it "BD overview". Checking for the
     // bare title never matched "Use <name>, ON", because the real label carries the extension
     // between the name and the state.
     const expectedDocuments = [
@@ -1977,12 +1977,12 @@ if (step === 'snapshot') {
   state.guidedToolToken ??= run;
   state.guidedToolPrompt ??=
     flag('guided-prompt', '') ||
-    'Give me all the details that you can about https://github.com/off-grid-ai/OGAM and Off Grid AI as a brand. ' +
-      'Use Thinking. Before the final answer, call each enabled source tool: search_knowledge_base for Off Grid AI ' +
-      'private intelligence layer; web_search for Off Grid AI OGAM brand; read_url for ' +
-      'https://github.com/off-grid-ai/OGAM; DeepWiki read_wiki_structure for off-grid-ai/OGAM; DeepWiki ' +
-      'read_wiki_contents for off-grid-ai/OGAM; and DeepWiki ask_question for off-grid-ai/OGAM with the question ' +
-      'What does OGAM do and how does it support the Off Grid AI brand? You must call all six named tools at least once. ' +
+    'Give me all the details that you can about https://github.com/jerry090900/BD and BD as a brand. ' +
+      'Use Thinking. Before the final answer, call each enabled source tool: search_knowledge_base for BD ' +
+      'private intelligence layer; web_search for BD BD brand; read_url for ' +
+      'https://github.com/jerry090900/BD; DeepWiki read_wiki_structure for jerry090900/BD; DeepWiki ' +
+      'read_wiki_contents for jerry090900/BD; and DeepWiki ask_question for jerry090900/BD with the question ' +
+      'What does BD do and how does it support the BD brand? You must call all six named tools at least once. ' +
       'You may call any individual tool no more than twice. ' +
       `Reference: ${state.guidedToolToken}.`;
   await saveState(state);

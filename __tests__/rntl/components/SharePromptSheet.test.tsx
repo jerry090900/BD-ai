@@ -49,7 +49,7 @@ describe('SharePromptSheet', () => {
   it('asks one short question with Rate and both dismissal choices, and no GitHub button', () => {
     const { getByText, queryByText } = renderSheet();
     expect(getByText('Did that just work for you?')).toBeTruthy();
-    expect(getByText('Rate Off Grid AI')).toBeTruthy();
+    expect(getByText('Rate BD')).toBeTruthy();
     expect(getByText('Not now')).toBeTruthy();
     expect(getByText("Don't ask again")).toBeTruthy();
     expect(queryByText(/GitHub/)).toBeNull();
@@ -58,7 +58,7 @@ describe('SharePromptSheet', () => {
 
   it('Rate closes the sheet, marks it done, then opens the store dialog in the app', async () => {
     const { getByText, onClose } = renderSheet();
-    fireEvent.press(getByText('Rate Off Grid AI'));
+    fireEvent.press(getByText('Rate BD'));
     expect(onClose).toHaveBeenCalled();
     expect(useAppStore.getState().hasEngagedSharePrompt).toBe(true);
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
@@ -68,7 +68,7 @@ describe('SharePromptSheet', () => {
   it('Rate falls back to the store page when the native dialog is unavailable', async () => {
     isAvailable.mockReturnValue(false);
     const { getByText } = renderSheet();
-    fireEvent.press(getByText('Rate Off Grid AI'));
+    fireEvent.press(getByText('Rate BD'));
     await waitFor(() => {
       expect(Linking.openURL).toHaveBeenCalledWith(
         expect.stringMatching(/^(https:\/\/apps\.apple\.com\/app\/id|https:\/\/play\.google\.com\/store)/),

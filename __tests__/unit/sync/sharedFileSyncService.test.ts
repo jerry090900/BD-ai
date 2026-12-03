@@ -585,7 +585,7 @@ describe('the files this phone offers the rest of the mesh', () => {
 
     const FROM_THE_MAC = {
       originDeviceId: 'fp-the-mac',
-      originDeviceName: 'Off Grid AI Desktop',
+      originDeviceName: 'BD Desktop',
     };
 
     it('is imported, and becomes a file this phone actually holds', async () => {

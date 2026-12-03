@@ -1,7 +1,7 @@
 /**
  * Selecting images is an Images-tab action.
  *
- * SPEC (OGAM user's view): with images in the Gallery, the Images tab offers "Select images". The
+ * SPEC (BD user's view): with images in the Gallery, the Images tab offers "Select images". The
  * Videos tab does not, because a selection of images cannot be seen or acted on there. Moving to
  * the Videos tab while selecting ends the selection.
  *
@@ -13,7 +13,7 @@ import { GB, installNativeBoundary, requireRTL } from '../../harness/nativeBound
 const image = (id: string) => ({
   id,
   prompt: `A lighthouse ${id}`,
-  imagePath: `/data/user/0/ai.offgridmobile/files/generated_images/${id}.png`,
+  imagePath: `/data/user/0/com.jerry090900.bd/files/generated_images/${id}.png`,
   width: 512,
   height: 512,
   steps: 20,

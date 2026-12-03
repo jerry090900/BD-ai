@@ -1,7 +1,7 @@
 /**
  * `unclean_exit` (docs/ANALYTICS.md, Crashes).
  *
- * SPEC (OGAM user's view, opted in): if the app dies in the foreground while a model is loading,
+ * SPEC (BD user's view, opted in): if the app dies in the foreground while a model is loading,
  * the next launch of the same version reports one `unclean_exit` with stage `load`. If it was in
  * the background when it died (the OS reclaiming memory), nothing is reported.
  *

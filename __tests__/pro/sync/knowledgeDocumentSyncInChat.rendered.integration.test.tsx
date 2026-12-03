@@ -6,7 +6,7 @@
  * document engine, with visible progress, exactly like a file added on the phone.
  * (knowledgeDocumentSync.integration covers staging and indexing; this covers USING it.)
  *
- * SPEC (OGAM user's view): I put a PDF into a project on my Mac. On my phone the project shows it
+ * SPEC (BD user's view): I put a PDF into a project on my Mac. On my phone the project shows it
  * being read, then read. I ask the project's chat about it; the answer cites the file, and tapping the
  * citation opens the page with the file's text.
  *

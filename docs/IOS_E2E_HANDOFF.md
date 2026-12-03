@@ -1,6 +1,6 @@
-# Brief: drive the Off Grid mesh E2E suite from iOS
+# Brief: drive the BD mesh E2E suite from iOS
 
-You are running the physical-device E2E suite in `/Users/user/wednesday/off-grid-ai/mobile`
+You are running the physical-device E2E suite in `/Users/user/wednesday/jerry090900/mobile`
 (branch `release/sync-feedback`), with the **iPhone as the producer** and the other devices as
 observers. Everything below was learned on the hardware; each fact cost real time to find, so read
 it before you touch anything.
@@ -8,7 +8,7 @@ it before you touch anything.
 ## The rule that matters most
 
 **Do not reset, delete, stash, or force-push anything.** Every repo in
-`/Users/user/wednesday/off-grid-ai` holds unrelated in-progress work. Commit only files you changed
+`/Users/user/wednesday/jerry090900` holds unrelated in-progress work. Commit only files you changed
 yourself, and only when the change is finished.
 
 Report status as a gate — *code / wired / verified*. A journey is not passing until you have watched
@@ -18,8 +18,8 @@ it pass. Do not report a run as green because it "should" be.
 
 | Surface | How it is reached | Notes |
 |---|---|---|
-| iPhone | WebDriverAgent on the phone's OWN address, currently `http://192.168.1.14:8100` | iPhone 17 Pro Max, UDID `4CF4A291-280A-598C-8AC5-851073C14B30`, app `ai.offgridmobile.dev` |
-| Android | adb + Appium (`http://127.0.0.1:4723`) | serial `505b53a0`, package `ai.offgridmobile.dev` |
+| iPhone | WebDriverAgent on the phone's OWN address, currently `http://192.168.1.14:8100` | iPhone 17 Pro Max, UDID `4CF4A291-280A-598C-8AC5-851073C14B30`, app `com.jerry090900.bd.dev` |
+| Android | adb + Appium (`http://127.0.0.1:4723`) | serial `505b53a0`, package `com.jerry090900.bd.dev` |
 | macOS | Chrome DevTools Protocol on `http://127.0.0.1:9222` | the Electron app running on this Mac |
 | Windows | CDP on `http://127.0.0.1:9224` | an SSH tunnel to `oga@192.168.1.26`; the port is bound to localhost ON the Windows box, so `192.168.1.26:9224` will look dead. Check the tunnel with `pgrep -fl "ssh.*9224"` |
 
@@ -29,7 +29,7 @@ wastes the run and reads like a product failure.
 ## Bringing WebDriverAgent up
 
 ```bash
-cd /Users/user/wednesday/off-grid-ai/mobile
+cd /Users/user/wednesday/jerry090900/mobile
 WDA_UDID=4CF4A291-280A-598C-8AC5-851073C14B30 nohup node scripts/ios/launch-wda.mjs > /tmp/wda.log 2>&1 &
 ```
 
@@ -50,7 +50,7 @@ app and loses its mesh identity. A freshly started WDA has no session, and you g
 ```bash
 curl -s -X POST http://<phone-ip>:8100/session \
   -H 'Content-Type: application/json' \
-  -d '{"capabilities":{"alwaysMatch":{"bundleId":"ai.offgridmobile.dev","shouldWaitForQuiescence":false}}}'
+  -d '{"capabilities":{"alwaysMatch":{"bundleId":"com.jerry090900.bd.dev","shouldWaitForQuiescence":false}}}'
 ```
 
 ## The suite

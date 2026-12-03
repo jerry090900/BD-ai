@@ -1,8 +1,8 @@
 /**
  * An sd.cpp model keeps its own image settings.
  *
- * SPEC (OGAM user's view): the steps the phone uses for an image depend on the model. A few-step
- * sd.cpp model (RealVisXL Lightning) starts at its own steps from the shared policy (10, as on Off Grid
+ * SPEC (BD user's view): the steps the phone uses for an image depend on the model. A few-step
+ * sd.cpp model (RealVisXL Lightning) starts at its own steps from the shared policy (10, as on BD
  * Desktop), not the 50 the native image engines use; a change made while it is active is kept for that
  * model alone, and the native engine's model still shows its own value.
  *

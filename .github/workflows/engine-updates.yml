@@ -63,7 +63,6 @@ jobs:
         uses: ./.github/actions/setup-mobile
         with:
           private-token: ${{ secrets.PRO_SUBMODULE_PAT }}
-          pro-ref: main
           shared-ref: main
 
       - name: Install CocoaPods 1.16.2

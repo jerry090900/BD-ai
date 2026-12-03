@@ -1,4 +1,4 @@
-# Off Grid Mobile — Manual Release Test Checklist
+# BD — Manual Release Test Checklist
 
 A human-walkable, release-gate checklist. Go through this before every release. Independent of any automated
 test claims. Aggregated from **both** adversarial/device sessions:

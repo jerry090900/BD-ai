@@ -508,7 +508,7 @@ describe('remoteServerDiscovery integration', () => {
   });
 
   // =========================================================================
-  // Off Grid AI Desktop gateway — modality `kind` filtering
+  // BD Desktop gateway — modality `kind` filtering
   // =========================================================================
 
   describe('gateway kind filtering', () => {

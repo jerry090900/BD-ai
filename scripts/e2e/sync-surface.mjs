@@ -426,7 +426,7 @@ const rnSurface = (client, platform) => {
 const electronSurface = async (spec) => {
   const { host, port = 9222, platform } = spec;
 
-  // Try every place this desktop might be, and use the first that answers WITH an Off Grid page.
+  // Try every place this desktop might be, and use the first that answers WITH an BD page.
   //
   // This used to fetch 127.0.0.1 while reporting failure against `host`, so a run could name a box
   // it had never contacted - the same "live app read as a dead one" this rig exists to prevent. A
@@ -452,7 +452,7 @@ const electronSurface = async (spec) => {
   }
   if (!page) {
     throw new Error(
-      `no Off Grid page for ${platform} at any of ${tried.join(', ')}. ` +
+      `no BD page for ${platform} at any of ${tried.join(', ')}. ` +
         `Start the app with --remote-debugging-port=${port}.`,
     );
   }

@@ -6,7 +6,6 @@ import { ScrollView } from '../components/ScrollView';
 import { TouchableOpacity } from '../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
-import IconMC from 'react-native-vector-icons/MaterialCommunityIcons';
 import {
   useNavigation,
   CommonActions,
@@ -22,10 +21,7 @@ import { SettingsAnalyticsSection } from './SettingsAnalyticsSection';
 import { SettingsFeatureSwitchesSection } from './SettingsFeatureSwitchesSection';
 import { AnimatedEntry } from '../components/AnimatedEntry';
 import { AnimatedListItem } from '../components/AnimatedListItem';
-import { MadeWithLove } from '../components/MadeWithLove';
 import { DebugLogsScreen } from '../components/DebugLogsScreen';
-import { useSettingsSections } from '../components/settings/sectionRegistry';
-import { ProUpsellBanner } from '../components/settings/ProUpsellBanner';
 import { useFocusTrigger } from '../hooks/useFocusTrigger';
 import { useTheme, useThemedStyles } from '../theme';
 import RNFS from 'react-native-fs';
@@ -33,15 +29,11 @@ import { useAppStore, useRemoteServerStore } from '../stores';
 import { hardwareService } from '../services';
 import { RootStackParamList, MainTabParamList } from '../navigation/types';
 import { useHasRegisteredScreen } from '../navigation/screenRegistry';
-import { clearProForTesting } from '../services/proLicenseService';
-import { useProStatusLabel } from '../hooks/useProStatusLabel';
-import { useOpenSync } from '../hooks/useOpenSync';
 import { appBuildLabel, appVersion } from '../utils/appVersion';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { openSupportEmail } from '../utils/supportEmail';
 import { SCROLL_DEPTH_PROPS } from '../constants/scrollDepth';
 import { ScreenField } from '../components/LivingField';
-import { useGetPro } from '../hooks/useGetPro';
 
 type NavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'SettingsTab'>,
@@ -70,12 +62,7 @@ export const SettingsScreen: React.FC = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { wide } = useWideLayout();
-  // Reactive: Pro sections registered at runtime (license-key activation re-runs
-  // loadProFeatures) show up live without an app restart.
-  const settingsSections = useSettingsSections();
   const hasSync = useHasRegisteredScreen('Sync');
-  const { isSyncUnlocked, openSync } = useOpenSync();
-  const getPro = useGetPro();
   const setOnboardingComplete = useAppStore(s => s.setOnboardingComplete);
   const themeMode = useAppStore(s => s.themeMode);
   const setThemeMode = useAppStore(s => s.setThemeMode);
@@ -85,13 +72,6 @@ export const SettingsScreen: React.FC = () => {
   const [showDebugLogs, setShowDebugLogs] = useState(false);
   const [isSeedingDemo, setIsSeedingDemo] = useState(false);
   const deviceInfo = useAppStore(s => s.deviceInfo);
-  // Hidden once the user dismisses it, or once Pro is active (the upsell makes no
-  // sense to a paid user). hasRegisteredPro only flips true after RC verification
-  // (activateProByEmail / revalidatePro), so this also covers "paid and verified".
-  const devProDisabled = useAppStore(s => s.devProDisabled);
-  const setDevProDisabled = useAppStore(s => s.setDevProDisabled);
-  const setHasRegisteredPro = useAppStore(s => s.setHasRegisteredPro);
-  const { proStatusLabel } = useProStatusLabel();
 
   useEffect(() => {
     completeChecklistStep('exploredSettings');
@@ -113,7 +93,7 @@ export const SettingsScreen: React.FC = () => {
       ? `Device: ${deviceInfo.deviceModel} (${deviceInfo.systemName} ${deviceInfo.systemVersion})`
       : 'Device: Unknown';
 
-    const subject = `[Feedback] Off Grid AI v${appVersion()}`;
+    const subject = `[Feedback] BD v${appVersion()}`;
     const body =
       `Hi,\n\n[Describe your feedback or issue here]\n\n` +
         `---\n` +
@@ -124,27 +104,6 @@ export const SettingsScreen: React.FC = () => {
         `Free storage: ${freeGB} GB\n` +
         `Remote server: ${remoteServer}`;
     await openSupportEmail({ subject, body });
-  };
-
-  // DEV-only: flip the Pro auto-unlock. Disabling also clears the cached license
-  // so the build behaves like a fresh free install. We flip the store flags
-  // synchronously (so the UI drops Pro immediately) and do NOT auto-reload —
-  // an immediate reload races the async persist write and rehydrates the old
-  // Pro-active state. A manual restart applies feature load/unload (slots
-  // registered at boot can't be cleanly torn down at runtime).
-  const handleToggleDevPro = async () => {
-    const disabling = !devProDisabled;
-    if (disabling) {
-      setDevProDisabled(true);
-      await clearProForTesting();
-      setHasRegisteredPro(false);
-    } else {
-      setDevProDisabled(false);
-    }
-    Alert.alert(
-      disabling ? 'Pro disabled (DEV)' : 'Pro enabled (DEV)',
-      `Restart the app to fully ${disabling ? 'unload' : 'load'} Pro features.`,
-    );
   };
 
   const handleSeedDemo = async () => {
@@ -176,17 +135,10 @@ export const SettingsScreen: React.FC = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
       >
-        {/* Wide (iPad, DeX): two columns that fill the window, Pro and the main settings on the left, the
+        {/* Wide (iPad, DeX): two columns that fill the window, the main settings on the left, the
             rest on the right; a phone keeps the one list. */}
         <View style={wide ? styles.wideColumns : undefined}>
         <View style={wide ? styles.wideColumn : undefined}>
-        {/* PRO Banner */}
-        <ProUpsellBanner
-          trigger={focusTrigger}
-          onGetPro={() => getPro('settings-banner')}
-          onEnterKey={() => navigation.navigate('ProDetail', { unlock: true })}
-        />
-
         {/* Navigation Items. Appearance is the first row of the same list, not a card of its own
             (hand test 43: its own 68 pt card, label out of line with the rows). */}
           <View style={styles.navSection}>
@@ -239,10 +191,8 @@ export const SettingsScreen: React.FC = () => {
                 ? [
                     {
                       icon: 'refresh-cw',
-                      title: isSyncUnlocked ? 'Sync' : 'Sync with Pro',
-                      desc: isSyncUnlocked
-                        ? t('Chats and files on all your devices')
-                        : t('Chats and files on all your devices, with Pro'),
+                      title: 'Sync',
+                      desc: t('Chats and files on all your devices'),
                       screen: 'Sync' as const,
                       testID: 'open-sync-settings',
                     },
@@ -282,10 +232,9 @@ export const SettingsScreen: React.FC = () => {
                 trigger={focusTrigger}
                 style={styles.navItem}
                 onPress={() => {
-                  if (item.screen === 'Sync') openSync();
                   // Document search has one home, the Models tab's Documents; a second screen here
                   // copied it (hand test 84).
-                  else if (item.screen === 'SearchModel') navigation.navigate('ModelsTab', { initialTab: 'embedding' });
+                  if (item.screen === 'SearchModel') navigation.navigate('ModelsTab', { initialTab: 'embedding' });
                   else navigation.navigate(item.screen);
                 }}
                 testID={'testID' in item ? item.testID : undefined}
@@ -309,23 +258,6 @@ export const SettingsScreen: React.FC = () => {
                 <Icon name="chevron-right" size={16} color={colors.textMuted} />
               </AnimatedListItem>
             ))}
-            {/* Pro is the last row of this list, not a card on its own (hand tests 60-62). */}
-            <TouchableOpacity
-              style={[styles.navItem, styles.navItemLast]}
-              onPress={() => getPro('settings')}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel={`Off Grid AI Pro. ${proStatusLabel}`}
-            >
-              <View style={styles.navItemIcon}>
-                <IconMC name="crown" size={16} color={colors.textSecondary} />
-              </View>
-              <View style={styles.navItemContent}>
-                <Text style={styles.navItemTitle}>Off Grid AI Pro</Text>
-                <Text style={styles.navItemDesc}>{proStatusLabel}</Text>
-              </View>
-              <Icon name="chevron-right" size={16} color={colors.textMuted} />
-            </TouchableOpacity>
           </View>
 
         </View>
@@ -372,11 +304,6 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </AnimatedEntry>
 
-        {/* Pro feature sections registered at runtime by @offgrid/pro */}
-        {settingsSections.map((Section, i) => (
-          <Section key={Section.displayName ?? String(i)} />
-        ))}
-
         {/* Dev-only tooling — stripped from release builds */}
         {__DEV__ && (
           <AnimatedEntry index={11} staggerMs={40} trigger={focusTrigger}>
@@ -422,26 +349,12 @@ export const SettingsScreen: React.FC = () => {
                 <Icon name="terminal" size={14} color={colors.textMuted} />
                 <Text style={styles.devButtonText}>Debug logs</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.devButton}
-                onPress={handleToggleDevPro}
-              >
-                <Icon
-                  name={devProDisabled ? 'unlock' : 'lock'}
-                  size={14}
-                  color={colors.textMuted}
-                />
-                <Text style={styles.devButtonText}>
-                  {devProDisabled ? 'Turn on Pro (DEV)' : 'Turn off Pro (DEV)'}
-                </Text>
-              </TouchableOpacity>
             </View>
           </AnimatedEntry>
         )}
 
         </View>
         </View>
-        <MadeWithLove />
         {__DEV__ && (
           <DebugLogsScreen
             visible={showDebugLogs}

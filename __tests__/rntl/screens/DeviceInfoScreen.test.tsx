@@ -65,8 +65,8 @@ describe('DeviceInfoScreen', () => {
     expect(row(rtl, view, 'System').getByText('Android 14')).toBeTruthy();
     expect(row(rtl, view, 'Memory').getByText('8.0 GB')).toBeTruthy();
     await rtl.waitFor(() => expect(row(rtl, view, 'Free now').getByText('5.0 GB')).toBeTruthy());
-    expect(row(rtl, view, 'Used by Off Grid AI').getByText('3.0 GB')).toBeTruthy();
-    expect(row(rtl, view, 'Off Grid AI can use up to').getByText('8.0 GB')).toBeTruthy();
+    expect(row(rtl, view, 'Used by BD').getByText('3.0 GB')).toBeTruthy();
+    expect(row(rtl, view, 'BD can use up to').getByText('8.0 GB')).toBeTruthy();
     expect(view.queryByText('…')).toBeNull();
   });
 

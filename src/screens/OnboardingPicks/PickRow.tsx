@@ -47,13 +47,12 @@ export const PickRow: React.FC<{
   title: string;
   line: string;
   note?: string;
-  pro?: boolean;
   on: boolean;
   onPress: () => void;
   testID: string;
   /** Share the column's height with the other rows (a short list on a wide window). */
   grow?: boolean;
-}> = ({ icon, title, line, note, pro, on, onPress, testID, grow }) => {
+}> = ({ icon, title, line, note, on, onPress, testID, grow }) => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   return (
@@ -74,7 +73,6 @@ export const PickRow: React.FC<{
       <View style={styles.text}>
         <View style={styles.titleLine}>
           <Text style={styles.title}>{title}</Text>
-          {pro ? <Text style={styles.pro}>Pro</Text> : null}
         </View>
         <Text style={styles.line}>{line}</Text>
         {note ? <Text style={styles.line}>{note}</Text> : null}
@@ -108,12 +106,5 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     gap: SPACING.sm,
   },
   title: { ...TYPOGRAPHY.body, color: colors.text },
-  pro: {
-    ...TYPOGRAPHY.label,
-    fontFamily: FONTS.mono,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 1.2,
-    color: colors.textMuted,
-  },
   line: { ...TYPOGRAPHY.bodySmall, color: colors.textSecondary },
 });

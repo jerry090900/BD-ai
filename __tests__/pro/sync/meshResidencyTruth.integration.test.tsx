@@ -76,7 +76,7 @@ describe('Android mesh residency truth in the rendered Sync journey', () => {
 
     expect(ui.queryByText('Foreground only')).toBeNull();
     expect(ui.getByTestId('sync-residency-notice').props.children).toBe(
-      'Sync works while Off Grid AI Mobile is open. Android could not keep this device reachable in the background.',
+      'Sync works while BD Mobile is open. Android could not keep this device reachable in the background.',
     );
     expect(ui.queryByText('Running in background')).toBeNull();
   });

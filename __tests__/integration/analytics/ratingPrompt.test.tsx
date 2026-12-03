@@ -55,7 +55,7 @@ it('reports shown, then rate tapped with the route the dialog took', async () =>
   const { endpoint: ep, flush, rtl } = await setup();
   const Host = sheetHost('image');
   const view = rtl.render(<Host />);
-  rtl.fireEvent.press(view.getByText('Rate Off Grid AI'));
+  rtl.fireEvent.press(view.getByText('Rate BD'));
   await rtl.waitFor(() => expect(require('react-native-in-app-review').default.RequestInAppReview).toHaveBeenCalled());
   await flush();
   await rtl.waitFor(() => expect(ep.named('rating_prompt_rate_tapped')).toHaveLength(1));

@@ -82,7 +82,7 @@ const waitForSettledAnswer = async (surface, timeoutMs) => {
     );
     const marker = text.includes(token);
     // The answer is whatever follows the prompt. Requiring real words rules out an empty bubble.
-    const answered = /\b(screen|app|shows?|screenshot|chat|Off Grid)\b/i.test(
+    const answered = /\b(screen|app|shows?|screenshot|chat|BD)\b/i.test(
       text.replace(prompt, ''),
     );
     if (marker && answered && !live) return text.slice(0, 400);

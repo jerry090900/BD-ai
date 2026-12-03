@@ -44,7 +44,7 @@ export function validateRemoteEndpoint(endpoint: string): URL {
 
 /**
  * A saved key is sent to every endpoint the app accepts: HTTPS anywhere, and HTTP only on a
- * private LAN or Tailscale address (validateRemoteEndpoint rejects public cleartext). Off Grid
+ * private LAN or Tailscale address (validateRemoteEndpoint rejects public cleartext). BD
  * Desktop's gateway serves plain HTTP on the LAN, so a phone must send its key there for the
  * gateway's API keys to work.
  */

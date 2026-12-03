@@ -14,7 +14,6 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/Feather';
-import { ProTabScreen } from '../screens/ProTabScreen';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
 import { triggerHaptic } from '../utils/haptics';
@@ -44,7 +43,6 @@ import {
   GalleryVideoScreen,
   RemoteServersScreen,
   RemoteServerEditorScreen,
-  ProDetailScreen,
   AboutScreen,
   GuideScreen,
   GuideTopicScreen,
@@ -70,7 +68,6 @@ const TAB_ICON_MAP: Record<string, string> = {
   ChatsTab: 'message-circle',
   ProjectsTab: 'folder',
   ModelsTab: 'cpu',
-  ProTab: 'award',
   SettingsTab: 'settings',
 };
 
@@ -217,14 +214,6 @@ const MainTabs: React.FC = () => {
           })}
         />
         <Tab.Screen
-          name="ProTab"
-          component={ProTabScreen}
-          options={{ tabBarLabel: t('Pro'), tabBarButtonTestID: 'pro-tab' }}
-          listeners={() => ({
-            tabPress: () => { triggerHaptic('selection'); },
-          })}
-        />
-        <Tab.Screen
           name="SettingsTab"
           component={SettingsScreen}
           options={{ tabBarLabel: t('Settings'), tabBarButtonTestID: 'settings-tab' }}
@@ -294,11 +283,6 @@ export const AppNavigator: React.FC = () => {
         <RootStack.Screen name="SearchModel" component={SearchModelScreen} />
         <RootStack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
         <RootStack.Screen name="EngineUpdates" component={EngineUpdatesScreen} />
-        <RootStack.Screen
-          name="ProDetail"
-          component={ProDetailScreen}
-          options={{ headerShown: false, animation: 'slide_from_bottom' }}
-        />
         <RootStack.Screen
           name="About"
           component={AboutScreen}

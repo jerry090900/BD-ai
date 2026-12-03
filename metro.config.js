@@ -2,12 +2,6 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
-const proPackagePath = path.resolve(__dirname, 'pro');
-const proStubPath = path.resolve(__dirname, 'src/bootstrap/proStub.js');
-// pro/ is a git submodule: the directory exists even when not checked out, so test
-// for a real file inside it (package.json) to detect a populated submodule.
-const proExists = fs.existsSync(path.resolve(proPackagePath, 'package.json'));
-
 // @offgrid/sync lives OUTSIDE the project root (shared monorepo). Metro must watch its dist and
 // resolve the package + its subpath adapters. We map the subpaths to concrete built files rather
 // than enabling `unstable_enablePackageExports` globally (that flag changes resolution for every
@@ -79,7 +73,6 @@ const syncRuntimeModules = {
 };
 
 const config = {
-  // pro/ is a submodule inside the project root, so Metro already watches it by default. The sync
   // package is out-of-root, so Metro must be told to watch it (for its dist) — nothing else needed.
   watchFolders: [
     syncPackagePath,
@@ -99,7 +92,6 @@ const config = {
     ...linkedNodeModulesPaths,
   ],
   resolver: {
-    // When resolving modules from outside the project root (i.e. @offgrid/pro),
     // Metro falls back here so @babel/runtime and all other peer deps are found.
     nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), sharedNodeModulesPath],
     resolveRequest: (context, moduleName, platform) => {
@@ -121,7 +113,6 @@ const config = {
       return context.resolveRequest(context, moduleName, platform);
     },
     extraNodeModules: {
-      // Exposes src/ as @offgrid/core so @offgrid/pro can import the design system,
       // stores, and registries without a circular package dependency.
       '@offgrid/core': path.resolve(__dirname, 'src'),
       // Shared, pure-TS RAG decisions. Point Metro at the built CommonJS entry directly:
@@ -143,9 +134,6 @@ const config = {
       // @offgrid/sync owns this dependency in its package manifest. Metro still needs the
       // out-of-root file dependency mapped to a watched, built CommonJS entry.
       '@offgrid/automation': path.resolve(automationPackagePath, 'dist/index.js'),
-      // Points to the real pro package when present on disk (store builds),
-      // falls back to a null stub so free builds bundle cleanly.
-      '@offgrid/pro': proExists ? proPackagePath : proStubPath,
       // Single source of truth for react-native-fs. The app imports
       // 'react-native-fs', but executorch's bare-resource-fetcher pulls the
       // maintained fork '@dr.pogodin/react-native-fs'. Shipping both produces

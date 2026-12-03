@@ -22,7 +22,7 @@ jest.unmock('@react-navigation/native');
 
 const SHEET_TITLE = 'Did that just work for you?';
 
-const RATE_LABEL = 'Rate Off Grid AI';
+const RATE_LABEL = 'Rate BD';
 
 describe('happy — support-share sheet dismisses after rating and does not re-nag (T096)', () => {
   it('llama.cpp: 3rd good reply shows the sheet; rating dismisses it; the 10th does not re-nag', async () => {

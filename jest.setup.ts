@@ -1,7 +1,7 @@
 /**
  * Jest Setup File
  *
- * Configures global mocks and test utilities for the Off Grid test suite.
+ * Configures global mocks and test utilities for the BD test suite.
  * This file runs after the test framework is installed in the environment.
  */
 
@@ -535,8 +535,8 @@ jest.mock('react-native-device-info', () => ({
   getPowerState: jest.fn(() => Promise.resolve({ batteryLevel: 0.64, batteryState: 'unplugged', lowPowerMode: false })),
   isTablet: jest.fn(() => false),
   // Synchronous build/device identity the PostHog SDK reads for its app properties.
-  getApplicationName: jest.fn(() => 'Off Grid'),
-  getBundleId: jest.fn(() => 'ai.offgridmobile'),
+  getApplicationName: jest.fn(() => 'BD'),
+  getBundleId: jest.fn(() => 'com.jerry090900.bd'),
   getManufacturerSync: jest.fn(() => 'Google'),
   isEmulatorSync: jest.fn(() => false),
   // Who installed the app (Android). Play is com.android.vending; adb / a sideload gives ''.

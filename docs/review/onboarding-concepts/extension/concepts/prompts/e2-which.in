@@ -1,4 +1,4 @@
-STYLE (match the attached reference screenshots of the real Off Grid AI desktop onboarding exactly; they are the design source):
+STYLE (match the attached reference screenshots of the real BD desktop onboarding exactly; they are the design source):
 - Dark theme. Near-black background with a faint fine dot lattice and one soft, diffuse emerald glow near the top. As in the references.
 - Geist sans: titles light and large; body regular. Geist Mono for small uppercase muted labels (like "OFF GRID AI · SETUP").
 - Tiles, rows and cards are translucent dark glass with hairline borders and rounded corners, as in the references. A picked tile has an emerald hairline edge and a small emerald check dot at its top right.
@@ -13,4 +13,4 @@ Screen: the extension's welcome page, step 2 of 5, "Which ones?". Top left mono 
 Two columns, each headed by a small mono label, with rows (line icon, name, muted description, a small muted "PRO" label at the right, and a pick circle; picked rows have the emerald check):
 Column "CHAT AND ASK": "Chat" — "Ask about the page you're on" (picked); "Ask about a photo" — "Ask about a screenshot of this tab"; "Web search and tools" — "Fresh answers from the web".
 Column "WRITE": "Fix and rewrite" — "Grammar and tone in any text box" (picked); "Dictation" — "Talk instead of typing".
-Footer: left muted line "Works with Off Grid AI on your computer. Nothing goes to a cloud." Centre: 5-segment progress, segment 2 active, mono step name "WHICH ONES". Right: text button "Back", then the emerald primary button "Continue".
+Footer: left muted line "Works with BD on your computer. Nothing goes to a cloud." Centre: 5-segment progress, segment 2 active, mono step name "WHICH ONES". Right: text button "Back", then the emerald primary button "Continue".

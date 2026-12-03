@@ -1,7 +1,7 @@
 /**
  * Closing the card of a video cut off by an app restart lets that video go.
  *
- * SPEC (OGAM user's view): a clip the app was making when it closed shows "Video generation
+ * SPEC (BD user's view): a clip the app was making when it closed shows "Video generation
  * interrupted" at the next launch. If I close that card, it does not come back at the next launch.
  * If I press Retry instead, the same clip is tried again. When the app itself clears the card (a new
  * clip starts), the interrupted clip is still kept.
@@ -22,7 +22,7 @@ import { videoGenerationService } from '@offgrid/pro/video/videoGenerationServic
 
 /** Where the video service keeps the clip it is making (videoGenerationService.ts). */
 const JOURNAL_KEY = 'offgrid.video.active-job.v1';
-const MODEL = CATALOG.find((model: { id: string }) => model.id === 'off-grid-ai/Wan2.1-T2V-1.3B-GGUF')!;
+const MODEL = CATALOG.find((model: { id: string }) => model.id === 'jerry090900/Wan2.1-T2V-1.3B-GGUF')!;
 
 /** What the service left on disk when the app closed mid-clip, made on this phone. */
 const interruptedJournal = () => ({

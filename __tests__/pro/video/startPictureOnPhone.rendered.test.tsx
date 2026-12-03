@@ -2,7 +2,7 @@
  * Extend a clip when the video model in use starts only from words, on a phone that can run a model
  * that starts from a picture.
  *
- * SPEC (OGAM user's view): Extend is muted. A tap opens one sheet with one next step, in this order:
+ * SPEC (BD user's view): Extend is muted. A tap opens one sheet with one next step, in this order:
  *  - the paired computer already has a start-picture model: "Extend on your computer", no download,
  *    and Extend goes on by itself once the computer switched to it;
  *  - otherwise this phone downloads one (its size shown; no "Connect your computer" beside it), and
@@ -20,7 +20,7 @@ import { closeStudioApp, launchStudioApp, makeClipInChat, type StudioApp } from 
 
 afterEach(() => closeStudioApp(), 90_000);
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 const CLIP = 'a red fox trotting through fresh snow';
 const GB = 1024 ** 3;
 

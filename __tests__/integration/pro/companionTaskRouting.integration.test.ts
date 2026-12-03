@@ -1,7 +1,7 @@
 /**
  * A Computer Use call from the phone reaches the Desktop the model named, and only that one.
  *
- * SPEC (OGAM user's view): with two Desktops connected, I ask for the task on "Studio Alias". The
+ * SPEC (BD user's view): with two Desktops connected, I ask for the task on "Studio Alias". The
  * Studio Mac runs it, the Office Mac never hears of it, and my chat gets the task's summary and its
  * reference.
  *

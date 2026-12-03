@@ -106,7 +106,7 @@ function resolveFileSize(file?: ModelFile, downloadedModel?: DownloadedModel) {
 
 const OFF_GRID_CREDIBILITY: ModelCredibility = { source: 'offgrid', isOfficial: false, isVerifiedQuantizer: false };
 
-/** A model from Off Grid AI's own org is Off Grid AI's, whatever else is said about it. */
+/** A model from BD's own org is BD's, whatever else is said about it. */
 function resolveCredibility(
   model: { id: string; credibility?: ModelCredibility },
   downloadedModel?: DownloadedModel,

@@ -413,7 +413,7 @@ describe('fetchModelCapabilities', () => {
   });
 
   it('prefers llama.cpp /props (vision + tools) over name-based detection — the Gateway case', async () => {
-    // Off Grid AI Gateway: /v1/models has no capability data, but /props reports
+    // BD Gateway: /v1/models has no capability data, but /props reports
     // the real modalities. Name says "no vision" (id has no vl/vision), yet the
     // model genuinely supports it — /props must win.
     globalThis.fetch = jest.fn().mockImplementation((url: string) => {

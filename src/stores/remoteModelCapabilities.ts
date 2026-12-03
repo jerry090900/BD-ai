@@ -321,7 +321,7 @@ async function probeLmStudioThinking(
 /**
  * Fetches model capabilities from a llama.cpp server via GET /props.
  *
- * The Off Grid AI Gateway is a llama.cpp server: its /v1/models list carries no
+ * The BD Gateway is a llama.cpp server: its /v1/models list carries no
  * capability data, but /props reports the loaded model's real capabilities —
  * authoritative because they come from the actually-loaded projector/template,
  * not a name guess. A llama.cpp server serves ONE model, so /props maps to it.

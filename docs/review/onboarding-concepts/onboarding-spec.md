@@ -1,6 +1,6 @@
 # Onboarding spec: what you want → which ones → how it works → models
 
-Bar: `oga-cpto`, `oga-ux`, `off-grid-ai/brand/DESIGN_PHILOSOPHY.md` (Desktop and Mobile profiles).
+Bar: `oga-cpto`, `oga-ux`, `jerry090900/brand/DESIGN_PHILOSOPHY.md` (Desktop and Mobile profiles).
 Feature list: [feature-map.md](feature-map.md). Concepts: [v2/](v2/).
 
 ## Flow (both apps)
@@ -54,7 +54,7 @@ Step 3 is the guide. It works with no model downloaded, because the media is pre
 | Stills → **tour** | Each topic is a short list of steps. A step is a still (dark and light), draw-over marks, one caption line and a voice-over clip. It works like the Computer Use step view: a step list ("Step 1 \| Type what you want to see"), and the screenshot of the active step. Controls: play (voice plays and the tour moves on by itself), back, next, step dots, ← / → keys, captions (on by default), mute. With Reduce Motion on, nothing moves by itself. |
 | Draw-over | Data, not pixels: each mark is `ring`, `pin` or `arrow` with a box in 0–1 units over the still. The app draws it in emerald, so it stays sharp in both themes and at every size, and one still serves many steps. |
 | Clips → **player** | The app's own video player with all its controls: play, scrub with chapter ticks, time, speed, captions, volume, picture in picture, full screen. Voice-over is the clip's sound track. On mobile, tapping the clip opens the full player as its own route. A player is never in a modal. |
-| Voice-over | Made on this Mac by Off Grid AI Desktop: `POST /v1/audio/speech` (Kokoro) on the local server, one fixed voice. A script reads each step's narration from shared, writes AAC audio and a WebVTT caption file, and stores the hash of the text. A test fails when the narration changes and the audio does not, so the audio and the words never drift apart. |
+| Voice-over | Made on this Mac by BD Desktop: `POST /v1/audio/speech` (Kokoro) on the local server, one fixed voice. A script reads each step's narration from shared, writes AAC audio and a WebVTT caption file, and stores the hash of the text. A test fails when the narration changes and the audio does not, so the audio and the words never drift apart. |
 | Ask box | Grows with the text, like Chat: from 1 to about 8 lines on desktop and to 150 pt on mobile, then it scrolls. Desktop: Enter sends and Shift+Enter starts a new line. Mobile: return starts a new line and the send button sends. Pasting a long text keeps the caret in view. |
 | Ask mic | The same transcription as Chat: desktop `useChatVoiceTurns`, mobile `VoiceRecordButton` with the Whisper check. While you speak, the live transcript goes into the box, then you send it. With no speech model yet (onboarding on mobile), the mic shows one line: "Talk to ask works once a voice model is set up". |
 

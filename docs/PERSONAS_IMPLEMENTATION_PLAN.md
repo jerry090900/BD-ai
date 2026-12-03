@@ -1,6 +1,6 @@
 # Personas — Full Implementation Plan
 
-> The goal: turn Off Grid from "a local LLM app" into "a private AI secretary you can actually trust." Personas are named assistants with personality, memory, skills, and integrations. The model picker disappears. The complexity hides. The magic stays.
+> The goal: turn BD from "a local LLM app" into "a private AI secretary you can actually trust." Personas are named assistants with personality, memory, skills, and integrations. The model picker disappears. The complexity hides. The magic stays.
 
 ---
 

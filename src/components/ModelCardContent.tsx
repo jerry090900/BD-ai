@@ -13,12 +13,12 @@ import { triggerHaptic } from '../utils/haptics';
 
 const OFF_GRID_LOGO = require('../assets/logo.png');
 
-/** The app's own mark beside a model Off Grid AI made: small, no words on the row. */
+/** The app's own mark beside a model BD made: small, no words on the row. */
 export const MadeByOffGrid: React.FC = () => (
   <Image
     source={OFF_GRID_LOGO}
     style={markStyles.mark}
-    accessibilityLabel="Made by Off Grid AI"
+    accessibilityLabel="Made by BD"
     accessibilityRole="image"
     testID="made-by-off-grid"
   />

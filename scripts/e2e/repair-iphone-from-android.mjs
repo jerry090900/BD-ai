@@ -12,7 +12,7 @@
 import { connectMesh, readPairingCode } from './mesh.mjs';
 
 const SHOTS =
-  '/private/tmp/claude-501/-Users-user-wednesday-off-grid-ai/cc8ce253-368c-4fc5-b1cf-8cab1fe50446/scratchpad';
+  '/private/tmp/claude-501/-Users-user-wednesday-jerry090900/cc8ce253-368c-4fc5-b1cf-8cab1fe50446/scratchpad';
 
 const interesting = (labels) =>
   labels.filter((l) => /connected|repair|pair|code|offline|enter|cancel|dismiss|retry|failed|error|match/i.test(l));

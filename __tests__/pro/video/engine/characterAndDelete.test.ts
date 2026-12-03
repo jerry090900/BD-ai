@@ -1,7 +1,7 @@
 /**
  * Keeping a person in every shot, and deleting what was made, below the UI.
  *
- * SPEC (OGAM): a person kept in a film needs my yes that the photos are of me or of people who agreed;
+ * SPEC (BD): a person kept in a film needs my yes that the photos are of me or of people who agreed;
  * without it the film does not start and I am told why, and nothing is made. With it, every shot of a
  * film made on the phone describes that person (the phone's model starts from words, so the person's
  * name and look go into each shot; the computer gets their photos, covered by the rendered test).

@@ -16,7 +16,7 @@ import { installWebSearchFake, type WebSearchFake } from '../../harness/webSearc
 // Real navigation: the app's own NavigationContainer and routes (chatHarness navigation: 'real').
 jest.unmock('@react-navigation/native');
 
-const QUERY = 'Off Grid AI release notes';
+const QUERY = 'BD release notes';
 const REPLY = 'I could not search the web just now.';
 
 describe('web search provider failure in a chat turn', () => {
@@ -60,7 +60,7 @@ describe('web search provider failure in a chat turn', () => {
     // Before: no search has happened in this chat.
     expect(h.view!.queryByTestId('tool-result-label-web_search')).toBeNull();
 
-    await h.tapSend('search the web for the Off Grid AI release notes');
+    await h.tapSend('search the web for the BD release notes');
     await h.rtl.waitFor(() => expect(h.view!.getByText(REPLY)).toBeTruthy());
 
     // Open the turn's work and the search result.

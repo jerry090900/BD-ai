@@ -31,7 +31,7 @@ const run = promisify(execFile);
 
 const DESKTOP_HOST = process.env.E2E_DESKTOP_HOST ?? '192.168.1.64';
 const DESKTOP_USER = process.env.E2E_DESKTOP_USER ?? 'admin';
-const PROFILE = `/Users/${DESKTOP_USER}/Library/Application Support/Off Grid AI Desktop`;
+const PROFILE = `/Users/${DESKTOP_USER}/Library/Application Support/BD Desktop`;
 
 const results = [];
 
@@ -76,10 +76,10 @@ const main = async () => {
   const mesh = await connectMesh();
 
   await step('desktop: app running and licensed', async () => {
-    const procs = Number(await desktop('pgrep -f "Off Grid AI Desktop.app/Contents/MacOS" | wc -l'));
+    const procs = Number(await desktop('pgrep -f "BD Desktop.app/Contents/MacOS" | wc -l'));
     if (procs < 1) throw new Error('the desktop app is not running');
     const entitled = await desktop(
-      `grep -c 'license loaded — entitled=true' "${PROFILE}/logs/off-grid-ai-desktop.log" || true`,
+      `grep -c 'license loaded — entitled=true' "${PROFILE}/logs/jerry090900-desktop.log" || true`,
     );
     if (Number(entitled) < 1) throw new Error('the desktop app has no Pro entitlement');
     return `${procs} process(es), Pro entitled`;

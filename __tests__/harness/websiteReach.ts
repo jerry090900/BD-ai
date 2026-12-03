@@ -3,7 +3,7 @@
  * the site answers; this puts the site online or offline for a test, and leaves every other URL to
  * whatever fetch was installed before (the Jest default refuses them). Returns the undo.
  */
-const SITE = 'https://getoffgridai.co/';
+const SITE = 'https://github.com/jerry090900/BD/';
 
 export function websiteReach(online: boolean): () => void {
   const before = globalThis.fetch;

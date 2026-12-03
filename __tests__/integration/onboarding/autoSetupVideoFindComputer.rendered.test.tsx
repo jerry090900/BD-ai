@@ -1,5 +1,5 @@
 /**
- * Auto Setup on a phone too small for any video model offers "Find my computer"; once an Off Grid AI
+ * Auto Setup on a phone too small for any video model offers "Find my computer"; once an BD
  * Desktop is paired, it names that computer as where videos are made (commit 035c87386).
  *
  * Product-correct outcome (the person's view): with Pro, on an 8 GB phone no video pack fits, so
@@ -47,12 +47,12 @@ function installNetwork(): () => void {
         return json({
           kinds: ['text', 'vision', 'image', 'video', 'speech', 'transcription'],
           memoryGb: 64,
-          models: [{ id: 'off-grid-ai/Wan2.1-T2V-1.3B-GGUF', name: 'Wan 2.1 (1.3B)', kind: 'video', org: 'Off Grid AI', tags: [], files: [] }],
+          models: [{ id: 'jerry090900/Wan2.1-T2V-1.3B-GGUF', name: 'Wan 2.1 (1.3B)', kind: 'video', org: 'BD', tags: [], files: [] }],
         });
       case 'GET /v1/models/installed':
-        return json({ installed: ['off-grid-ai/Wan2.1-T2V-1.3B-GGUF'] });
+        return json({ installed: ['jerry090900/Wan2.1-T2V-1.3B-GGUF'] });
       case 'GET /v1/models/active':
-        return json({ text: null, image: null, video: 'off-grid-ai/Wan2.1-T2V-1.3B-GGUF', speech: null, transcription: null });
+        return json({ text: null, image: null, video: 'jerry090900/Wan2.1-T2V-1.3B-GGUF', speech: null, transcription: null });
       default:
         return json({ error: 'not found' }, 404);
     }
@@ -88,7 +88,7 @@ describe('Auto Setup video on a small phone', () => {
       // First launch leads with Start chatting; the plans are behind Choose another.
       fireEvent.press(await waitFor(() => app.getByTestId('auto-setup-choose-another'), RENDER_WAIT));
       await waitFor(() => expect(videoRow()).toBeTruthy(), RENDER_WAIT);
-      expect(within(videoRow()).getByText('Videos are made on your computer with Off Grid AI Desktop.')).toBeTruthy();
+      expect(within(videoRow()).getByText('Videos are made on your computer with BD Desktop.')).toBeTruthy();
       expect(within(videoRow()).queryByText(`Videos are made on ${DESKTOP_NAME}.`)).toBeNull();
 
       // Find my computer opens Remote servers.

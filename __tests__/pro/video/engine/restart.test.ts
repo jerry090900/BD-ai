@@ -1,7 +1,7 @@
 /**
  * Video on the phone after the app is closed and opened again, below the UI.
  *
- * SPEC (OGAM): a clip still being made when the app opens again carries on and lands in its chat,
+ * SPEC (BD): a clip still being made when the app opens again carries on and lands in its chat,
  * without a second clip being started. A clip the phone stopped with the app is shown as interrupted,
  * and Retry makes it. A video model download that was running carries on from where it was: files
  * already on the phone are kept and no file is downloaded twice.

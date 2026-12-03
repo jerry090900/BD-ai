@@ -1,7 +1,7 @@
 /**
  * An image made on OpenRouter uses the model picked in the Image picker.
  *
- * SPEC (OGAM user's view): with OpenRouter added, I pick any image model it lists (Qwen Image,
+ * SPEC (BD user's view): with OpenRouter added, I pick any image model it lists (Qwen Image,
  * FLUX, Nano Banana) and the next image is made by that model. Picking an image model does not
  * change the model my chats use on that server.
  *

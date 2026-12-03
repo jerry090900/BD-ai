@@ -1,8 +1,32 @@
 // Colours come from @offgrid/design, the one token source desktop also reads; shadows are
-// React Native's form of the same look and stay here.
-import { COLORS_LIGHT, COLORS_DARK, type ThemeColors } from '@offgrid/design';
+// React Native's form of the same look and stay here. BD keeps the light/dark structure and
+// overrides only the accent, so the product reads as its own app rather than a reskin.
+import {
+  COLORS_LIGHT as BASE_COLORS_LIGHT,
+  COLORS_DARK as BASE_COLORS_DARK,
+  type ThemeColors,
+} from '@offgrid/design';
 
-export { COLORS_LIGHT, COLORS_DARK };
+/** BD's accent: a deep indigo that stays legible on both surfaces. */
+const BRAND = {
+  primary: '#4F6BFF',
+  primaryDark: '#3450CC',
+  onPrimary: '#FFFFFF',
+  trending: '#F0A43A',
+} as const;
+
+export const COLORS_LIGHT: ThemeColors = {
+  ...BASE_COLORS_LIGHT,
+  ...BRAND,
+};
+
+export const COLORS_DARK: ThemeColors = {
+  ...BASE_COLORS_DARK,
+  ...BRAND,
+  primary: '#7D93FF',
+  primaryDark: '#4F6BFF',
+};
+
 export type { ThemeColors };
 
 interface ShadowStyle {
@@ -34,7 +58,7 @@ export const SHADOWS_LIGHT: ThemeShadows = {
     boxShadow: '0px 4px 18px 0px rgba(0,0,0,0.35)',
   },
   glow: {
-    boxShadow: '0px 0px 12px 0px rgba(5,150,105,0.25)',
+    boxShadow: '0px 0px 12px 0px rgba(79,107,255,0.28)',
   },
   edge: {
     boxShadow: '0px 6px 6px -6px rgba(0,0,0,0.22)',
@@ -53,7 +77,7 @@ export const SHADOWS_DARK: ThemeShadows = {
     boxShadow: '0px 0px 10px 0px rgba(255,255,255,0.25)',
   },
   glow: {
-    boxShadow: '0px 0px 8px 0px rgba(52,211,153,0.30)',
+    boxShadow: '0px 0px 8px 0px rgba(125,147,255,0.34)',
   },
   edge: {
     boxShadow: '0px 6px 6px -6px rgba(0,0,0,0.6)',

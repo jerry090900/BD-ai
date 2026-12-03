@@ -65,9 +65,9 @@ function configFromEnvironment() {
   return {
     wdaUrl: wdaUrl.replace(/\/$/, ''),
     deviceId,
-    bundleId: process.env.IOS_SYNC_BUNDLE_ID ?? 'ai.offgridmobile.dev',
+    bundleId: process.env.IOS_SYNC_BUNDLE_ID ?? 'com.jerry090900.bd.dev',
     pairedDeviceName:
-      process.env.IOS_SYNC_PAIRED_DEVICE ?? 'Off Grid AI Desktop',
+      process.env.IOS_SYNC_PAIRED_DEVICE ?? 'BD Desktop',
     artifactDir: resolve(
       process.env.IOS_SYNC_ARTIFACT_DIR ??
         '.artifacts/physical-sync/ios-knowledge',

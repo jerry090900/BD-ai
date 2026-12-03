@@ -23,7 +23,7 @@ const run = promisify(execFile);
 const HOST = process.env.E2E_DESKTOP_HOST ?? '192.168.1.64';
 const USER = process.env.E2E_DESKTOP_USER ?? 'admin';
 const PASSWORD = process.env.E2E_DESKTOP_PASSWORD ?? '1234';
-const APP = process.env.E2E_DESKTOP_APP_PATH ?? '/Users/admin/offgrid-app/Off Grid AI Desktop.app';
+const APP = process.env.E2E_DESKTOP_APP_PATH ?? '/Users/admin/offgrid-app/BD Desktop.app';
 const PORT = Number(process.env.E2E_DESKTOP_CDP_PORT ?? 9222);
 
 const ssh = async (command, { timeoutMs = 60_000 } = {}) => {
@@ -47,7 +47,7 @@ const cdpUpRemotely = async () =>
  * starts with no GUI session and renders nothing.
  */
 export const relaunchWithCdp = async () => {
-  await ssh(`pkill -f "Off Grid AI Desktop.app/Contents/MacOS"; sleep 3; echo done`).catch(() => {});
+  await ssh(`pkill -f "BD Desktop.app/Contents/MacOS"; sleep 3; echo done`).catch(() => {});
   await ssh(
     `echo ${PASSWORD} | sudo -S -p "" launchctl asuser 501 open -a ${JSON.stringify(APP)} --args --remote-debugging-port=${PORT}`,
   );
@@ -85,7 +85,7 @@ export const connectDesktop = async ({ relaunch = false } = {}) => {
 
   const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
   const page = selectMainOffGridPage(targets);
-  if (!page) throw new Error(`no Off Grid page target. Saw: ${targets.map((t) => t.title).join(' | ')}`);
+  if (!page) throw new Error(`no BD page target. Saw: ${targets.map((t) => t.title).join(' | ')}`);
 
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {

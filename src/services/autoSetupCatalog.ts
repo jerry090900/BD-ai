@@ -93,7 +93,7 @@ export async function loadAutoSetupCompatibleCatalog(
     payload: { modelId: model.id },
   }));
 
-  // Video is Pro: without it Auto Setup offers no video model.
+  // Video is optional: without it Auto Setup offers no video model.
   const videoOn = videoSeam.available();
   const packs = videoOn ? completeVideoPacks() : [];
   const video = (videoOn ? videoPacksForPhone(ramGB) : []).map(model => {
@@ -104,9 +104,9 @@ export async function loadAutoSetupCompatibleCatalog(
     };
   });
   const videoExclusionReason = video.length ? undefined
-    : !videoOn ? 'Video needs Off Grid AI Pro.'
+    : !videoOn ? 'Video is not included in this build.'
     : packs.length
-      ? 'Videos are made on your computer with Off Grid AI Desktop.'
+      ? 'Videos are made on your computer with BD Desktop.'
       : 'Auto Setup has no complete video model to download.';
   const embedding = [BUNDLED_EMBEDDING_MODEL, ...RECOMMENDED_EMBEDDING_MODELS]
     .map((model, index) => ({

@@ -1,7 +1,7 @@
 /**
  * A clip made before an iOS update still continues and still saves.
  *
- * SPEC (OGAM user's view): I made a clip. The app is updated (iOS gives it a new container; the clip moves
+ * SPEC (BD user's view): I made a clip. The app is updated (iOS gives it a new container; the clip moves
  * with it). Under the clip, Extend starts the next clip from its last frame, and Save in the viewer saves
  * that clip. (iPhone 17 Pro Max, 2026-10-28: the clip's saved path still named the old container, so reads
  * that used it as it was found no file.)
@@ -17,7 +17,7 @@ import { closeStudioApp, launchStudioApp, makeClipInChat, relaunchStudioApp } fr
 
 afterEach(() => closeStudioApp(), 90_000);
 
-const LIGHT = 'off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4';
+const LIGHT = 'jerry090900/Wan2.2-TI2V-5B-GGUF-Q4';
 const CLIP = 'a red fox trotting through fresh snow';
 /** The app container the clip was made in. iOS gives the updated app a new one. */
 const OLD_CONTAINER = '/var/mobile/Containers/Data/Application/F2899DBD-0000-4000-8000-000000000000/Documents';

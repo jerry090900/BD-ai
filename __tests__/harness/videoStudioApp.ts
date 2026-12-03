@@ -1,5 +1,5 @@
 /**
- * The real App with Pro, paired with Off Grid AI Desktop as its video computer, for Studio journeys.
+ * The real App with Pro, paired with BD Desktop as its video computer, for Studio journeys.
  *
  * Device boundaries only (see analyticsApp): the llama.rn engine, the disk, the RAM sensor, and
  * Desktop's gateway at `fetch` (its video jobs, its model manager and its film jobs). Nothing in the app is seeded:

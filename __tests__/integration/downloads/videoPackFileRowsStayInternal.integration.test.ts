@@ -1,7 +1,7 @@
 /**
  * A video pack is one download to the person, however many files it has.
  *
- * SPEC (OGAM user's view): the Download Manager shows a Wan pack as one row with the pack's size and
+ * SPEC (BD user's view): the Download Manager shows a Wan pack as one row with the pack's size and
  * progress. Each file of the pack is its own native download (key `video-file:<id>/<file>`, model id
  * `video:<id>`), and after a relaunch those native file rows never become rows of their own: a file's
  * row once replaced the pack's row and showed the file's size (100% before the pack was done).
@@ -14,10 +14,10 @@ import { installNativeBoundary, GB } from '../../harness/nativeBoundary';
 it('a relaunch hydrates other downloads but never a video pack\'s file as its own row', async () => {
   const boundary = installNativeBoundary({ fs: true, download: true, ram: { platform: 'android', totalBytes: 12 * GB, availBytes: 8 * GB } });
   boundary.download!.seedActive({
-    downloadId: 'dl-encoder', modelId: 'video:off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4',
-    fileName: 'off-grid-ai%2FWan2.2-TI2V-5B-GGUF-Q4_umt5-xxl-encoder-Q4_K_M.gguf', modelType: 'video',
+    downloadId: 'dl-encoder', modelId: 'video:jerry090900/Wan2.2-TI2V-5B-GGUF-Q4',
+    fileName: 'jerry090900%2FWan2.2-TI2V-5B-GGUF-Q4_umt5-xxl-encoder-Q4_K_M.gguf', modelType: 'video',
     bytesDownloaded: 3.3 * GB, totalBytes: 3.4 * GB,
-    modelKey: 'video-file:off-grid-ai/Wan2.2-TI2V-5B-GGUF-Q4/umt5-xxl-encoder-Q4_K_M.gguf', createdAt: 2,
+    modelKey: 'video-file:jerry090900/Wan2.2-TI2V-5B-GGUF-Q4/umt5-xxl-encoder-Q4_K_M.gguf', createdAt: 2,
   });
   boundary.download!.seedActive({
     downloadId: 'dl-text', modelId: 'author/chat-model', fileName: 'chat-Q4_K_M.gguf', modelType: 'text',

@@ -85,7 +85,7 @@ export const ImageModelCardItem: React.FC<ImageModelCardProps> = ({
   const isDownloaded = useAppStore(s => s.downloadedImageModels.some(d => d.id === model.id));
   const isActiveModel = useAppStore(s => s.activeImageModelId === model.id);
   const authorLabel = model._coreml ? 'Core ML' : imageBackendLabel(model.backend);
-  // Who publishes the files (the repo's owner), as on the Text and Video tabs: Off Grid AI's
+  // Who publishes the files (the repo's owner), as on the Text and Video tabs: BD's
   // own builds carry its mark.
   const source = determineCredibility((model.repo ?? '').split('/')[0] ?? '');
   const variantSuffix = model.variant ? ` \u00B7 ${getVariantLabel(model.variant)}` : '';

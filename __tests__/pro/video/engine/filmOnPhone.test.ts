@@ -1,7 +1,7 @@
 /**
  * A film made on the phone, below the UI.
  *
- * SPEC (OGAM): a film is its shots made one by one, in the storyboard's order, then joined into one
+ * SPEC (BD): a film is its shots made one by one, in the storyboard's order, then joined into one
  * film that is saved on the phone and shown as a card in its chat. When my image model is drawing the
  * storyboard's stills and I tap Make it real, the film waits for the stills (they share the phone's one
  * engine) and is then made; it never fails with "already running". Stop during that wait stops the

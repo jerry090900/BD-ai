@@ -1,7 +1,7 @@
 /**
  * Scanning a network that HAS a server puts it in the list and says so.
  *
- * The product outcome, from the user's side: "I tap Scan network, my Mac is running Off Grid AI
+ * The product outcome, from the user's side: "I tap Scan network, my Mac is running BD
  * Desktop on the same Wi-Fi, so it turns up in my list with its address and the screen tells me it
  * was added." That is the whole point of the screen, and nothing covered it — the file that claimed
  * to (`__tests__/rntl/screens/RemoteServersScreen.test.tsx`) mocked our theme, our modal, our alert,
@@ -37,7 +37,7 @@ const GATEWAY_PORT = 7878;
 // A server row reads "<status> · <address>" on one line.
 const MAC_ROW_ADDRESS = new RegExp(` · http://${MAC_IP.replaceAll('.', '\\.')}:${GATEWAY_PORT}$`);
 
-describe('scanning a network that has an Off Grid AI Desktop on it', () => {
+describe('scanning a network that has an BD Desktop on it', () => {
   let lan: LanProbeHandle;
 
   beforeEach(() => {

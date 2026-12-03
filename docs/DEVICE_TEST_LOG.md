@@ -1,6 +1,6 @@
 # Device test log — PR #510
 
-On-device testing of PR #510 (Android dev `ai.offgridmobile.dev` + iOS "Mac's iPhone"). One line per bug.
+On-device testing of PR #510 (Android dev `com.jerry090900.bd.dev` + iOS "Mac's iPhone"). One line per bug.
 Status: ✅ verified on device · 🔁 fixed, needs recheck on next build · 🔎 open/investigating.
 
 ## Adversarial QA sweep — broken user flows to verify after fix (🔎)
@@ -100,7 +100,7 @@ fixes the E4B false-refusal; a naive tightening re-introduces it.
 - [x] Gemma-4 GGUF load + generate (iOS).
 - [x] Gemma-4 LiteRT load + generate (Android).
 - [x] TTS + STT.
-- [x] Remote / Off Grid AI Gateway (GW).
+- [x] Remote / BD Gateway (GW).
 - [x] Message queues.
 - [x] Tool calling.
 - [x] Regenerate image on iOS (tapping the image message).

@@ -16,8 +16,8 @@
 import { AdbClient } from '../android/adb-client.mjs';
 import { WdaClient } from '../ios/wda-client.mjs';
 
-export const IOS_BUNDLE_ID = process.env.E2E_IOS_BUNDLE ?? 'ai.offgridmobile.dev';
-export const ANDROID_PACKAGE = process.env.E2E_ANDROID_PACKAGE ?? 'ai.offgridmobile.dev';
+export const IOS_BUNDLE_ID = process.env.E2E_IOS_BUNDLE ?? 'com.jerry090900.bd.dev';
+export const ANDROID_PACKAGE = process.env.E2E_ANDROID_PACKAGE ?? 'com.jerry090900.bd.dev';
 
 /**
  * The device to drive, already launched into the app.

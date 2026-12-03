@@ -1,5 +1,5 @@
 /**
- * Calls to Off Grid AI Desktop have no deadline (commit ae9c0c950): a Desktop that takes 6 seconds
+ * Calls to BD Desktop have no deadline (commit ae9c0c950): a Desktop that takes 6 seconds
  * to load a model or to accept an image still finishes the job.
  *
  * Product-correct outcome (the person's view): the person picks Desktop's image model in the remote
@@ -91,7 +91,7 @@ function serveSlowDesktop(): { aborted: string[]; restore: () => void } {
   return { aborted, restore: () => { globalThis.fetch = original; } };
 }
 
-describe('a slow Off Grid AI Desktop', () => {
+describe('a slow BD Desktop', () => {
   let desktop: ReturnType<typeof serveSlowDesktop> | undefined;
 
   afterEach(async () => {

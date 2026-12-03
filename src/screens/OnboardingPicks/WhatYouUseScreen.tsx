@@ -8,7 +8,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   onboardingGroups,
   partsFor,
-  tierOf,
   togglePartAnywhere,
 } from '@offgrid/features';
 import { AliveScreen } from '../../components/AliveScreen';
@@ -56,7 +55,6 @@ export const WhatYouUseScreen: React.FC<Props> = ({ navigation }) => {
                 icon={PART_ICONS[p.id] ?? 'circle'}
                 title={p.name}
                 line={p.does}
-                pro={tierOf(p, PICKS_PLATFORM) === 'pro'}
                 on={picks.parts.includes(p.id)}
                 onPress={() => {
                   const next = togglePartAnywhere(picks, p.id, PICKS_PLATFORM);

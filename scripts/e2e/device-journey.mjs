@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { AdbClient } from '../android/adb-client.mjs';
 import { WdaClient } from '../ios/wda-client.mjs';
 
-export const APP_ID = process.env.E2E_APP_ID ?? 'ai.offgridmobile.dev';
+export const APP_ID = process.env.E2E_APP_ID ?? 'com.jerry090900.bd.dev';
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const safe = (value) => String(value).replace(/[^a-z0-9-]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 

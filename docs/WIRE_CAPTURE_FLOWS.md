@@ -8,7 +8,7 @@ Two constraints drive the ordering:
 2. **Only ONE heavy model is resident at a time** — every text↔image↔vision switch forces a load/unload.
    So do ALL prompts for a loaded model before switching. Never ping-pong.
 
-Pull anytime (lossless): `adb exec-out run-as ai.offgridmobile.dev cat files/offgrid-wire.log > /tmp/wire-android.log`
+Pull anytime (lossless): `adb exec-out run-as com.jerry090900.bd.dev cat files/offgrid-wire.log > /tmp/wire-android.log`
 
 ---
 

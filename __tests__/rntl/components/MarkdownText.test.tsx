@@ -134,11 +134,11 @@ describe('MarkdownText', () => {
   it('turns a plain web address into a safe clickable link', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const rendered = render(
-      <MarkdownText>{'Main page: https://github.com/off-grid-ai'}</MarkdownText>,
+      <MarkdownText>{'Main page: https://github.com/jerry090900'}</MarkdownText>,
     );
 
     fireEvent.press(rendered.getByRole('link'));
-    expect(openURL).toHaveBeenCalledWith('https://github.com/off-grid-ai');
+    expect(openURL).toHaveBeenCalledWith('https://github.com/jerry090900');
   });
 });
 

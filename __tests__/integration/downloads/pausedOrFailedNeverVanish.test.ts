@@ -1,7 +1,7 @@
 /**
  * A paused or failed download never vanishes when the app comes back to the front.
  *
- * SPEC (OGAM user's view): a download that waits for the person (paused, or failed with Retry) keeps
+ * SPEC (BD user's view): a download that waits for the person (paused, or failed with Retry) keeps
  * its card until they act on it. If its native task is gone, the card says so (failed, Tap retry),
  * never disappears. Device 2026-11-06: hydrate kept only active rows, so paused and failed cards
  * dropped with no notice.

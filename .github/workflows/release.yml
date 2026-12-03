@@ -29,17 +29,13 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0  # Fetch all history for changelog
 
-      - name: Read pinned Pro revision
-        id: pro_revision
-        run: echo "sha=$(git rev-parse HEAD:pro)" >> "$GITHUB_OUTPUT"
 
-      # Pro at the commit this core commit pins, shared main, Node and node_modules: the CI setup
-      # (.github/actions/setup-mobile). A release restores what main's CI saved and writes no cache.
+      # Node, node_modules and the shared packages: the CI setup (.github/actions/setup-mobile).
+      # A release restores what main's CI saved and writes no cache.
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
         with:
           private-token: ${{ secrets.PRO_SUBMODULE_PAT }}
-          pro-ref: ${{ steps.pro_revision.outputs.sha }}
           shared-ref: main
           save-caches: 'false'
 
@@ -149,7 +145,7 @@ jobs:
             android/app/build/outputs/apk/release/OffgridMobile-v${{ env.NEW_VERSION }}.apk \
             android/app/build/outputs/apk/release/OffgridMobile-v${{ env.NEW_VERSION }}-with-model.apk \
             android/app/build/outputs/apk/release/OffgridMobile-v${{ env.NEW_VERSION }}.aab \
-            --title "Off Grid v${{ env.NEW_VERSION }}" \
+            --title "BD v${{ env.NEW_VERSION }}" \
             --notes-file release-notes.md
 
       - name: Upload APK artifact
@@ -196,7 +192,7 @@ jobs:
         if: success()
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          PRODUCT: Off Grid AI Mobile (Android)
+          PRODUCT: BD Mobile (Android)
           VERSION: ${{ env.NEW_VERSION }}
           NOTES_FILE: release-notes.md
         run: node scripts/notify-slack-release.mjs

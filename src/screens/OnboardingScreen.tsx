@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, Image, Linking } from 'react-native';
+import { View, Text } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import Icon from 'react-native-vector-icons/Feather';
 import { activeLocale, t } from '@offgrid/i18n';
@@ -21,7 +21,6 @@ import {
   SPACING,
   TYPOGRAPHY,
   FONTS,
-  WEDNESDAY_URL,
 } from '../constants';
 import { RootStackParamList } from '../navigation/types';
 import { useWideLayout } from '../hooks/useWideLayout';
@@ -147,7 +146,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const { wide, portrait } = useWideLayout();
   const stacked = wide && portrait;
 
-  // One page about Off Grid AI, then the picks: what you want to do, which ones, how it works, then
+  // One page about BD, then the picks: what you want to do, which ones, how it works, then
   // setup. Onboarding counts as done once the picks are finished or skipped there.
   const getStarted = () => {
     navigation.replace('OnboardingGroups');
@@ -171,23 +170,6 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
         style={styles.nextButton}
         testID="onboarding-next"
       />
-      <TouchableOpacity
-        onPress={() => Linking.openURL(WEDNESDAY_URL)}
-        style={styles.madeWithLove}
-      >
-        <View style={styles.madeWithLoveRow}>
-          <Text style={styles.madeWithLoveText}>
-            {'made with '}
-            <Text style={styles.heart}>{'♥'}</Text>
-            {' by '}
-          </Text>
-          <Image
-            source={require('../assets/wednesday_logo.png')}
-            style={styles.wednesdayLogo}
-          />
-          <Text style={styles.madeWithLoveText}>{'Wednesday'}</Text>
-        </View>
-      </TouchableOpacity>
     </View>
   );
 
@@ -297,7 +279,6 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   nextButton: {
     width: '100%' as const,
   },
-  madeWithLove: { alignItems: 'center' as const, paddingTop: SPACING.md },
   wideRow: {
     flex: 1,
     flexDirection: 'row' as const,
@@ -311,18 +292,5 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     flex: 1,
     paddingHorizontal: SPACING.xl,
     paddingBottom: SPACING.lg,
-  },
-  madeWithLoveText: { ...TYPOGRAPHY.bodySmall, color: colors.textMuted },
-  heart: { color: '#FF0000', fontSize: 14 },
-  wednesdayLink: { textDecorationLine: 'underline' as const },
-  wednesdayLogo: {
-    width: 20,
-    height: 20,
-    resizeMode: 'contain' as const,
-    marginHorizontal: 4,
-  },
-  madeWithLoveRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
   },
 });

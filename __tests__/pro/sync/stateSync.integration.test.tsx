@@ -169,7 +169,7 @@ describe('Pro mobile state sync journey', () => {
   it('converges state and honors visible sharing controls through the rendered app', async () => {
     const remoteDevice: DeviceInfo = {
       id: 'desktop-state-peer',
-      name: 'Off Grid AI Desktop',
+      name: 'BD Desktop',
       platform: 'macos',
       version: '1',
       host: '127.0.0.1',

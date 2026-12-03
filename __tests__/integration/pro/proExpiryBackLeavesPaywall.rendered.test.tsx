@@ -1,5 +1,5 @@
 /**
- * An expired Pro credential sends the person to the "Off Grid AI Pro" screen. Its Back button must
+ * An expired Pro credential sends the person to the "BD Pro" screen. Its Back button must
  * leave that screen and show the app's home. Before the fix the redirect replaced the whole stack
  * with only the Pro screen, so Back had nothing to pop and the person was trapped on the paywall.
  *
@@ -80,12 +80,12 @@ describe('expired Pro credential → Pro screen → Back', () => {
     const ui = render(<AppShell />);
 
     // Before: the redirect put the person on the Pro screen.
-    await waitFor(() => expect(ui.getByText('Off Grid AI Pro')).toBeTruthy());
+    await waitFor(() => expect(ui.getByText('BD Pro')).toBeTruthy());
 
     fireEvent.press(ui.getByLabelText('Back'));
 
     // After: the Pro screen is gone and the app's home is on screen.
-    await waitFor(() => expect(ui.queryByText('Off Grid AI Pro')).toBeNull());
+    await waitFor(() => expect(ui.queryByText('BD Pro')).toBeNull());
     expect(ui.getByTestId('home-screen')).toBeTruthy();
     expect(ui.getByTestId('home-tab')).toBeTruthy();
 
@@ -119,13 +119,13 @@ describe('a reinstall that finds an expired Pro credential', () => {
     const ui = render(<AppShell />);
 
     await waitFor(() => expect(ui.getByTestId('onboarding-screen')).toBeTruthy());
-    expect(ui.queryByText('Off Grid AI Pro')).toBeNull();
+    expect(ui.queryByText('BD Pro')).toBeNull();
 
     fireEvent.press(ui.getByTestId('onboarding-next'));
     fireEvent.press(await ui.findByTestId('onboarding-picks-skip'));
     fireEvent.press(await ui.findByTestId('auto-setup-skip'));
 
-    await waitFor(() => expect(ui.getByText('Off Grid AI Pro')).toBeTruthy());
+    await waitFor(() => expect(ui.getByText('BD Pro')).toBeTruthy());
     fireEvent.press(ui.getByLabelText('Back'));
     await waitFor(() => expect(ui.getByTestId('home-screen')).toBeTruthy());
 

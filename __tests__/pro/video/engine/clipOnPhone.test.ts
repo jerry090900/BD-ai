@@ -1,7 +1,7 @@
 /**
  * A clip made on the phone, below the UI.
  *
- * SPEC (OGAM): I pick a downloaded video model, describe a clip in a chat and Send. The phone's engine
+ * SPEC (BD): I pick a downloaded video model, describe a clip in a chat and Send. The phone's engine
  * makes it with progress I can see, the clip is saved on the phone at the size and frame rate it was
  * made with, and it lands in the chat as a playable clip. Stop ends it quietly and the phone can make
  * the next one at once. A second clip asked for while one is made is refused with a reason, never

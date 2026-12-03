@@ -1,7 +1,7 @@
 /**
  * Whether the phone has the memory to make a clip, below the UI.
  *
- * SPEC (OGAM): before a clip starts, the phone checks it has the memory for it. On an iPhone the
+ * SPEC (BD): before a clip starts, the phone checks it has the memory for it. On an iPhone the
  * model's weights are memory-mapped (clean pages, not counted against the app's limit), so only the
  * clip's own working set is checked: an iPhone 17 Pro Max with 5.9 GB free makes a clip without a
  * word about memory. An Android phone copies the weights, so they count there. A phone that is truly

@@ -180,7 +180,7 @@ if [ "$DO_GITHUB" = 1 ]; then
   # since the beta: the beta sits on the same commit, so that range is empty).
   PREV_RELEASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v${TARGET_VERSION}" --exclude '*-beta*' "v${TARGET_VERSION}" 2>/dev/null || echo "")
   { printf '## Highlights\n\n'; cat "$STORE_NOTES"
-    [ -n "$PREV_RELEASE" ] && printf '\n**Full Changelog**: https://github.com/off-grid-ai/OGAM/compare/%s...v%s\n' "$PREV_RELEASE" "$TARGET_VERSION"
+    [ -n "$PREV_RELEASE" ] && printf '\n**Full Changelog**: https://github.com/jerry090900/BD/compare/%s...v%s\n' "$PREV_RELEASE" "$TARGET_VERSION"
   } > "$NOTES_FILE"
   # Slack hears about a release once: from the run that creates it. A re-run (to re-attach builds
   # or refresh notes) must not announce the same version again.
@@ -195,18 +195,18 @@ if [ "$DO_GITHUB" = 1 ]; then
       info "Attached the tested builds to v${TARGET_VERSION}: $(for a in "${ASSETS[@]}"; do basename "$a"; done | tr '\n' ' ')"
     fi
   elif [ "${#ASSETS[@]}" -gt 0 ]; then
-    gh release create "v${TARGET_VERSION}" "${ASSETS[@]}" --title "Off Grid ${TARGET_VERSION}" --notes-file "$NOTES_FILE" --latest
+    gh release create "v${TARGET_VERSION}" "${ASSETS[@]}" --title "BD ${TARGET_VERSION}" --notes-file "$NOTES_FILE" --latest
     info "Cut GitHub release v${TARGET_VERSION} with the tested builds: $(for a in "${ASSETS[@]}"; do basename "$a"; done | tr '\n' ' ')"
   else
     warn "No builds found on ${BETA_TAG} - creating the release without a binary (attach manually or run the iOS AltStore workflow)."
-    gh release create "v${TARGET_VERSION}" --title "Off Grid ${TARGET_VERSION}" --notes-file "$NOTES_FILE" --latest
+    gh release create "v${TARGET_VERSION}" --title "BD ${TARGET_VERSION}" --notes-file "$NOTES_FILE" --latest
   fi
   # Announce production in Slack, as uat.sh does for a beta. Fail-soft: a chat message must
   # never fail a release. The webhook comes from .env.keygen locally (the SLACK_WEBHOOK_URL secret
   # in CI); notify-slack-release.mjs no-ops without one.
   if [ "$ANNOUNCE" = 1 ]; then
     SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL:-$(sed -n 's/^SLACK_WEBHOOK_URL=//p' "$ROOT_DIR/.env.keygen" 2>/dev/null)}" \
-      PRODUCT="Off Grid AI Mobile" VERSION="$TARGET_VERSION" CHANNEL_LABEL="production" \
+      PRODUCT="BD Mobile" VERSION="$TARGET_VERSION" CHANNEL_LABEL="production" \
       RELEASE_URL="$(gh release view "v${TARGET_VERSION}" --json url -q .url 2>/dev/null)" NOTES_FILE="$NOTES_FILE" \
       node "$ROOT_DIR/scripts/notify-slack-release.mjs" || true
   else
