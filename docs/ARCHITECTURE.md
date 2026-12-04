@@ -1297,7 +1297,7 @@ OffgridMobile/
 
 ```bash
 # Clone repository
-git clone https://github.com/jerry090900/BD.git
+git clone https://github.com/jerry090900/BD-ai.git
 cd BD
 
 # Install JavaScript dependencies

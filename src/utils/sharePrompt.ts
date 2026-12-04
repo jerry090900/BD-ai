@@ -2,7 +2,7 @@ import InAppReview from 'react-native-in-app-review';
 import { openStoreListing, ratingStore } from './ratingStore';
 
 // Star button (Settings) points at the mobile repo specifically.
-const GITHUB_URL = 'https://github.com/jerry090900/BD';
+const GITHUB_URL = 'https://github.com/jerry090900/BD-ai';
 // Community links (Settings "Stay in the loop" card + About screen). Single source of truth.
 const FOLLOW_X_URL = 'https://x.com/jerry090900';
 

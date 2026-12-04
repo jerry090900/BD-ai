@@ -180,7 +180,7 @@ if [ "$DO_GITHUB" = 1 ]; then
   # since the beta: the beta sits on the same commit, so that range is empty).
   PREV_RELEASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v${TARGET_VERSION}" --exclude '*-beta*' "v${TARGET_VERSION}" 2>/dev/null || echo "")
   { printf '## Highlights\n\n'; cat "$STORE_NOTES"
-    [ -n "$PREV_RELEASE" ] && printf '\n**Full Changelog**: https://github.com/jerry090900/BD/compare/%s...v%s\n' "$PREV_RELEASE" "$TARGET_VERSION"
+    [ -n "$PREV_RELEASE" ] && printf '\n**Full Changelog**: https://github.com/jerry090900/BD-ai/compare/%s...v%s\n' "$PREV_RELEASE" "$TARGET_VERSION"
   } > "$NOTES_FILE"
   # Slack hears about a release once: from the run that creates it. A re-run (to re-attach builds
   # or refresh notes) must not announce the same version again.

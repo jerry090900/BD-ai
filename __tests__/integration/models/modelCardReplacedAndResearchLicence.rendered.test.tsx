@@ -17,7 +17,7 @@
  */
 import { installNativeBoundary, requireRTL, GB } from '../../harness/nativeBoundary';
 
-const CATALOG_URL = 'https://raw.githubusercontent.com/jerry090900/BD/main/catalog/models.json';
+const CATALOG_URL = 'https://raw.githubusercontent.com/jerry090900/BD-ai/main/catalog/models.json';
 
 type Route = (url: URL) => unknown | undefined;
 

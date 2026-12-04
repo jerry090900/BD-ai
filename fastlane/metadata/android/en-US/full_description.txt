@@ -31,5 +31,5 @@ Your prompts, chats, documents, photos, voice notes and videos. The model runs i
 
 Works on Android 10 or later with 4 GB of RAM or more. Video needs more memory, and the app shows which video models fit your phone.
 
-Privacy policy: https://github.com/jerry090900/BD/privacy/
-Terms of use: https://github.com/jerry090900/BD/terms/
+Privacy policy: https://github.com/jerry090900/BD-ai/privacy/
+Terms of use: https://github.com/jerry090900/BD-ai/terms/

@@ -2,7 +2,15 @@
   "name": "@offgrid/notes-editor",
   "version": "0.0.1",
   "private": true,
-  "description": "Local CI stub for @offgrid/notes-editor; the real package lives in the private shared monorepo.",
+  "description": "Standalone local implementation for @offgrid/notes-editor; BD-ai has no shared monorepo.",
   "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./webview-html": "./webview-html.js"
+  },
   "license": "AGPL-3.0-only"
 }

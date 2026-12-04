@@ -1,7 +1,10 @@
-name: Build debug APK
+name: Build APK
 
-# Cloud builds of the debug APK for feature branches, so a phone build does not depend on a
-# workstation with the Android SDK installed. Manual dispatch builds any branch.
+# Cloud builds for feature branches, so a phone build does not depend on a workstation with
+# the Android SDK installed. Manual dispatch builds any branch.
+#
+# This repository is standalone: every @offgrid/* package resolves inside stubs/offgrid/ and
+# no sibling `shared` checkout is required, so no private token is involved.
 on:
   push:
     branches:
@@ -11,13 +14,14 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch replaces the running build: the APK from the newest commit is the
-# only one worth downloading.
+# A new push to the same branch replaces the running build: the APK from the newest commit is
+# the only one worth downloading.
 concurrency:
-  group: build-debug-apk-${{ github.ref }}
+  group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # ── Debug APK (expects a Metro server; kept for device testing) ──────────────────────────
   build-debug-apk:
     name: assembleDebug
     runs-on: ubuntu-latest
@@ -63,7 +67,7 @@ jobs:
           java-version: '17'
 
       # The app compiles stable-diffusion.cpp in CMake for the video runtime
-      # (android/app/src/main/cpp/CMakeLists.txt), so assembleDebug needs the pinned NDK and the
+      # (android/app/src/main/cpp/CMakeLists.txt), so native builds need the pinned NDK and the
       # prepared .video-build source. This composite action is the one definition of that setup,
       # shared with CI and release. Its Gradle cache also keeps repeated branch builds short.
       - name: Set up the Android build
@@ -93,3 +97,95 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  # ── Release APK (self-contained: JS bundled into the APK, no Metro needed) ───────────────
+  build-release-apk:
+    name: assembleRelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      BD_KEYSTORE_BASE64: ${{ secrets.BD_KEYSTORE_BASE64 }}
+      BD_STORE_PASSWORD: ${{ secrets.BD_STORE_PASSWORD }}
+      BD_KEY_ALIAS: ${{ secrets.BD_KEY_ALIAS }}
+      BD_KEY_PASSWORD: ${{ secrets.BD_KEY_PASSWORD }}
+      BD_KEYSTORE_TYPE: ${{ secrets.BD_KEYSTORE_TYPE }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # The committed android/app/bd-release.keystore is the same certificate the debug APK
+      # uses, so a release build installs over an existing install without uninstalling (and
+      # without wiping chats/settings). A secret, when present, overrides it.
+      - name: Decode signing keystore
+        if: ${{ env.BD_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ -z "$BD_STORE_PASSWORD" ] || [ -z "$BD_KEY_ALIAS" ] || [ -z "$BD_KEY_PASSWORD" ]; then
+            echo "BD_KEYSTORE_BASE64 is set but BD_STORE_PASSWORD/BD_KEY_ALIAS/BD_KEY_PASSWORD are not." >&2
+            exit 1
+          fi
+          echo "$BD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bd-release.keystore"
+          echo "BD_KEYSTORE_FILE=$RUNNER_TEMP/bd-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Report the signing certificate source
+        run: |
+          if [ -n "$BD_KEYSTORE_FILE" ]; then
+            echo "Signing with the keystore decoded from BD_KEYSTORE_BASE64."
+          else
+            echo "Signing with the committed android/app/bd-release.keystore."
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up the Android build
+        uses: ./.github/actions/setup-android
+
+      # assembleRelease runs the React Native Gradle plugin's bundleReleaseJsAndAssets first,
+      # which writes assets/index.android.bundle into the APK. Only the `debug` variant is
+      # debuggable (build.gradle), so release never skips the JS bundle.
+      - name: Build release APK
+        env:
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
+          OFFGRID_NATIVE_JOBS: '2'
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease
+
+      - name: Confirm the JS bundle is inside the APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::Release APK was not produced."; exit 1; }
+          echo "APK: $(du -h "$APK" | cut -f1)"
+          # A release APK must carry its own JS: without this entry the app opens expecting
+          # a Metro server and shows the red "could not connect" screen.
+          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle' \
+            || { echo "::error::assets/index.android.bundle is missing from the release APK."; exit 1; }
+          echo "JS bundle present in the release APK."
+
+      - name: Verify the APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee "$RUNNER_TEMP/apksigner.txt"
+          grep -q 'Number of signers: 1' "$RUNNER_TEMP/apksigner.txt" \
+            || { echo "::error::Release APK is not signed by exactly one certificate."; exit 1; }
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BD-ai-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -10,11 +10,11 @@
 
 Anonymous stats and crash reports are off unless you turn them on, and never include your prompts, replies or files. See [what we share](docs/ANALYTICS.md).
 
-[![GitHub stars](https://img.shields.io/github/stars/jerry090900/BD?style=social)](https://github.com/jerry090900/BD)
+[![GitHub stars](https://img.shields.io/github/stars/jerry090900/BD-ai?style=social)](https://github.com/jerry090900/BD-ai)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Android APK](https://img.shields.io/badge/Android-Download%20APK-brightgreen?logo=android)](https://github.com/jerry090900/BD/releases/latest)
+[![Android APK](https://img.shields.io/badge/Android-Download%20APK-brightgreen?logo=android)](https://github.com/jerry090900/BD-ai/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20macOS-green.svg)](#install)
-[![codecov](https://codecov.io/gh/jerry090900/BD/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD)
+[![codecov](https://codecov.io/gh/jerry090900/BD-ai/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD-ai)
 </div>
 
 ---
@@ -74,16 +74,16 @@ Tested on Snapdragon 8 Gen 2/3, Apple A17 Pro. Results vary by model size and qu
 
 <div align="center">
 <table><tr>
-<td align="center"><a href="https://github.com/jerry090900/BD/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white&style=for-the-badge" alt="Download the Android APK" height="54" /></a></td>
+<td align="center"><a href="https://github.com/jerry090900/BD-ai/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white&style=for-the-badge" alt="Download the Android APK" height="54" /></a></td>
 </tr></table>
 </div>
 
-On Android, install the APK from the [**latest GitHub release**](https://github.com/jerry090900/BD/releases/latest).
+On Android, install the APK from the [**latest GitHub release**](https://github.com/jerry090900/BD-ai/releases/latest).
 
 ### Build from source
 
 ```bash
-git clone https://github.com/jerry090900/BD.git
+git clone https://github.com/jerry090900/BD-ai.git
 cd BD
 npm install
 
@@ -102,8 +102,8 @@ npm run ios
 
 ## Testing
 
-[![CI](https://github.com/jerry090900/BD/actions/workflows/ci.yml/badge.svg)](https://github.com/jerry090900/BD/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/jerry090900/BD/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD)
+[![CI](https://github.com/jerry090900/BD-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/jerry090900/BD-ai/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/jerry090900/BD-ai/graph/badge.svg)](https://codecov.io/gh/jerry090900/BD-ai)
 
 Tests run across three platforms on every PR:
 
@@ -133,7 +133,7 @@ This project is tested with BrowserStack.
 
 ## Community
 
-Open an issue or discussion on [**GitHub**](https://github.com/jerry090900/BD) — ask questions, share feedback, and connect with other BD users and contributors.
+Open an issue or discussion on [**GitHub**](https://github.com/jerry090900/BD-ai) — ask questions, share feedback, and connect with other BD users and contributors.
 
 ---
 
@@ -154,9 +154,9 @@ Built on the shoulders of giants:
 
 <a href="https://www.star-history.com/?repos=jerry090900%2FBD&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&theme=dark&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry090900/BD&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD-ai&type=date&theme=dark&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry090900/BD-ai&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry090900/BD-ai&type=date&legend=top-left&sealed_token=d1NvdHkxMRYA5HzG4HHcLDnnNhj976V0-Ofw_LKDg38CF9bluDsbRYsDxM8LEom7XSb5CbN9VHh8vpKJOkzOvDYZF1agMvBHd_p7GV7nRGWXsQ0G01GIAQ" />
  </picture>
 </a>
 
@@ -166,6 +166,6 @@ Built on the shoulders of giants:
 
 *No cloud. Your chats and files never leave your device. Just AI that works anywhere.*
 
-[Open an issue on GitHub](https://github.com/jerry090900/BD/issues)
+[Open an issue on GitHub](https://github.com/jerry090900/BD-ai/issues)
 
 </div>

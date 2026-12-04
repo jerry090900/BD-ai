@@ -455,8 +455,8 @@ submitted twice.
 | `shared`      | [jerry090900/shared#3](https://github.com/jerry090900/shared/pull/3)             |
 | `desktop/pro` | [jerry090900/desktop-pro#41](https://github.com/jerry090900/BD-pro/pull/41) |
 | `desktop`     | [jerry090900/OGAD#80](https://github.com/jerry090900/OGAD/pull/80)               |
-| `mobile/pro`  | [jerry090900/mobile-pro#50](https://github.com/jerry090900/BD/pull/50)   |
-| `mobile`      | [jerry090900/BD#628](https://github.com/jerry090900/BD/pull/628)             |
+| `mobile/pro`  | [jerry090900/mobile-pro#50](https://github.com/jerry090900/BD-ai/pull/50)   |
+| `mobile`      | [jerry090900/BD-ai#628](https://github.com/jerry090900/BD-ai/pull/628)             |
 
 ### 2026-08-13 - Mobile filesystem boundary, incremental verification
 
