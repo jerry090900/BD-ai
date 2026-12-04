@@ -110,18 +110,52 @@ android {
         buildConfigField "String", "LLAMA_ENGINE_VERSION", "\"${llamaRn.version}\""
     }
     signingConfigs {
+        // One persistent key for local debug, local release and CI. Android only installs an
+        // update when the certificate matches, so a changing debug key forced an uninstall
+        // (and wiped chats/settings) on every reinstall. Release CI with its own upload key
+        // (OFFGRID_UPLOAD_*) keeps using that key, so published APKs do not change identity.
+        //
+        // Credentials come from -PBD_* or the environment. When they are absent, the committed
+        // dev-release keystore is the fallback, so a clean checkout and CI both sign with the
+        // same certificate. The keystore is an update identity, not a secret; keep a backup.
+        // See docs/RELEASE_SIGNING.md for the GitHub secrets and backup steps.
+        def signingValue = { String name ->
+            def fromProperty = project.findProperty(name)
+            if (fromProperty != null && !fromProperty.toString().trim().isEmpty()) return fromProperty.toString()
+            def fromEnv = System.getenv(name)
+            if (fromEnv != null && !fromEnv.trim().isEmpty()) return fromEnv
+            return null
+        }
+        def bdStoreFile = signingValue('BD_KEYSTORE_FILE') ? file(signingValue('BD_KEYSTORE_FILE')) : file('bd-release.keystore')
+        def bdStorePassword = signingValue('BD_STORE_PASSWORD') ?: 'bd-update-key'
+        def bdKeyAlias = signingValue('BD_KEY_ALIAS') ?: 'bd-key'
+        def bdKeyPassword = signingValue('BD_KEY_PASSWORD') ?: bdStorePassword
+        // The committed fallback is PKCS#12 (keytool's default since JDK 9). A JKS secret sets
+        // BD_KEYSTORE_TYPE=JKS.
+        def bdStoreType = signingValue('BD_KEYSTORE_TYPE') ?: 'PKCS12'
         debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            storeFile bdStoreFile
+            storePassword bdStorePassword
+            keyAlias bdKeyAlias
+            keyPassword bdKeyPassword
+            storeType bdStoreType
         }
         release {
+            // The GitHub/Play release pipeline supplies its own upload key through
+            // OFFGRID_UPLOAD_* (release.yml, uat-dev.yml). Keep honouring it so published APKs
+            // and Play uploads keep their existing certificate; otherwise use the same key as
+            // debug.
             if (project.hasProperty('OFFGRID_UPLOAD_STORE_FILE')) {
                 storeFile file(OFFGRID_UPLOAD_STORE_FILE)
                 storePassword OFFGRID_UPLOAD_STORE_PASSWORD
                 keyAlias OFFGRID_UPLOAD_KEY_ALIAS
                 keyPassword OFFGRID_UPLOAD_KEY_PASSWORD
+            } else {
+                storeFile bdStoreFile
+                storePassword bdStorePassword
+                keyAlias bdKeyAlias
+                keyPassword bdKeyPassword
+                storeType bdStoreType
             }
         }
     }
@@ -147,7 +181,7 @@ android {
             applicationIdSuffix ".dev"
         }
         release {
-            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }

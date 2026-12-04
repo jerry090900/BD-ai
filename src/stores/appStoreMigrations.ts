@@ -66,6 +66,20 @@ function migrateBoostedContext(
 function migrateAutoBatch(merged: any): void {
   if (merged.settings?.nBatch === 512) merged.settings = { ...merged.settings, nBatch: 0 };
 }
+/** The Android text default moved from CPU to Adreno OpenCL. Move an install still on the old
+ *  default once; the loader probes OpenCL and falls back to CPU when the phone cannot run it.
+ *  The marker stops this from re-flipping a user who later picks CPU on purpose. */
+function migrateAndroidGpuDefault(merged: any): void {
+  if (merged.settings?.gpuDefaultMigrated) return;
+  if (Platform.OS === 'android' && merged.settings?.inferenceBackend === INFERENCE_BACKENDS.CPU) {
+    merged.settings = {
+      ...merged.settings,
+      inferenceBackend: INFERENCE_BACKENDS.OPENCL,
+      enableGpu: true,
+    };
+  }
+  merged.settings = { ...merged.settings, gpuDefaultMigrated: true };
+}
 export function migratePersistedState<TState>(
   persistedState: any,
   currentState: TState,
@@ -109,9 +123,11 @@ export function migratePersistedState<TState>(
       inferenceBackend:
         Platform.OS === 'ios'
           ? INFERENCE_BACKENDS.METAL
-          : INFERENCE_BACKENDS.CPU,
+          : INFERENCE_BACKENDS.OPENCL,
+      enableGpu: true,
     };
   }
+  migrateAndroidGpuDefault(merged);
 
   if (
     merged.checklistDismissed &&

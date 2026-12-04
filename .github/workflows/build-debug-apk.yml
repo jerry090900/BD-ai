@@ -22,9 +22,30 @@ jobs:
     name: assembleDebug
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    env:
+      # Optional persistent-key secrets. When BD_KEYSTORE_BASE64 is absent, Gradle uses the
+      # committed android/app/bd-release.keystore, so CI still signs with the same certificate
+      # as local builds. Set all of BD_KEYSTORE_BASE64, BD_STORE_PASSWORD, BD_KEY_ALIAS and
+      # BD_KEY_PASSWORD together, plus BD_KEYSTORE_TYPE if the file is not PKCS#12.
+      # See docs/RELEASE_SIGNING.md.
+      BD_KEYSTORE_BASE64: ${{ secrets.BD_KEYSTORE_BASE64 }}
+      BD_STORE_PASSWORD: ${{ secrets.BD_STORE_PASSWORD }}
+      BD_KEY_ALIAS: ${{ secrets.BD_KEY_ALIAS }}
+      BD_KEY_PASSWORD: ${{ secrets.BD_KEY_PASSWORD }}
+      BD_KEYSTORE_TYPE: ${{ secrets.BD_KEYSTORE_TYPE }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Decode signing keystore
+        if: ${{ env.BD_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ -z "$BD_STORE_PASSWORD" ] || [ -z "$BD_KEY_ALIAS" ] || [ -z "$BD_KEY_PASSWORD" ]; then
+            echo "BD_KEYSTORE_BASE64 is set but BD_STORE_PASSWORD/BD_KEY_ALIAS/BD_KEY_PASSWORD are not." >&2
+            exit 1
+          fi
+          echo "$BD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bd-release.keystore"
+          echo "BD_KEYSTORE_FILE=$RUNNER_TEMP/bd-release.keystore" >> "$GITHUB_ENV"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -59,6 +80,11 @@ jobs:
           chmod +x android/gradlew
           cd android
           ./gradlew assembleDebug
+
+      - name: Verify the APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

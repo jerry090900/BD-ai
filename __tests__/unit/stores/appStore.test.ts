@@ -6,6 +6,7 @@
  */
 
 import { useAppStore } from '../../../src/stores/appStore';
+import { Platform } from 'react-native';
 import { resetStores, getAppState } from '../../utils/testHelpers';
 import {
   createDownloadedModel,
@@ -1420,6 +1421,37 @@ describe('appStore', () => {
       );
       // Should be set to something (not undefined)
       expect(result.settings.inferenceBackend).toBeDefined();
+    });
+
+    it('moves the old Android CPU default to OpenCL once, then respects CPU', () => {
+      const merge = getMergeFn();
+      const originalOS = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      try {
+        const first = merge(
+          { settings: { inferenceBackend: 'cpu', enableGpu: false } },
+          useAppStore.getState(),
+        );
+        expect(first.settings.inferenceBackend).toBe('opencl');
+        expect(first.settings.enableGpu).toBe(true);
+        expect(first.settings.gpuDefaultMigrated).toBe(true);
+
+        // The marker means a later explicit CPU choice survives the next launch.
+        const second = merge(
+          {
+            settings: {
+              inferenceBackend: 'cpu',
+              enableGpu: false,
+              gpuDefaultMigrated: true,
+            },
+          },
+          useAppStore.getState(),
+        );
+        expect(second.settings.inferenceBackend).toBe('cpu');
+        expect(second.settings.enableGpu).toBe(false);
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+      }
     });
 
     it('resets checklistDismissed when checklist is incomplete', () => {
