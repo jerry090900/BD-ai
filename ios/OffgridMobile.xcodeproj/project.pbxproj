@@ -59,7 +59,6 @@
 		A084C602C3B4A415DC74D43F /* libPods-OffgridMobile.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A3BA1A946E10FA48AA4C0EB /* libPods-OffgridMobile.a */; };
 		AA6B365ADC22F0E7D36EB07F /* DownloaderExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D221056AEEA5E7A74ED105A /* DownloaderExtension.swift */; };
 		AABB000100000000000001AA /* OffgridMobileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB000200000000000002AA /* OffgridMobileTests.swift */; };
-		E29F58BAB90929BB7573C306 /* nsfw_384_xnnpack_fp32.pte in Resources */ = {isa = PBXBuildFile; fileRef = 68FDA03D378DB8834FB8D787 /* nsfw_384_xnnpack_fp32.pte */; };
 		EAF6032D64B6BBFCAFA9BEF7 /* BundledModelDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 75433DF1CD3412551868F40C /* BundledModelDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EB41087B1C40046EAC95BB6F /* BundledModelModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B8E8AC374FAA1BD8E46EE112 /* BundledModelModule.m */; };
 /* End PBXBuildFile section */
@@ -162,7 +161,6 @@
 		4D221056AEEA5E7A74ED105A /* DownloaderExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DownloaderExtension.swift; sourceTree = "<group>"; };
 		5C1B00032F44000100C11A00 /* ScribeEntryModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ScribeEntryModule.m; sourceTree = "<group>"; };
 		5C1B00042F44000100C11A00 /* ScribeEntryModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScribeEntryModule.swift; sourceTree = "<group>"; };
-		68FDA03D378DB8834FB8D787 /* nsfw_384_xnnpack_fp32.pte */ = {isa = PBXFileReference; lastKnownFileType = file; path = nsfw_384_xnnpack_fp32.pte; sourceTree = "<group>"; };
 		6D173888147964608FDC773C /* BundledModelDownloader.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = BundledModelDownloader.entitlements; sourceTree = "<group>"; };
 		75433DF1CD3412551868F40C /* BundledModelDownloader.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BundledModelDownloader.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = OffgridMobile/AppDelegate.swift; sourceTree = "<group>"; };
@@ -263,7 +261,6 @@
 				0A7B3D052F3A0B1200CC5FA1 /* all-MiniLM-L6-v2-Q8_0.gguf */,
 				21D8F1806D17F57FF05D712B /* BundledModelModule.swift */,
 				B8E8AC374FAA1BD8E46EE112 /* BundledModelModule.m */,
-				68FDA03D378DB8834FB8D787 /* nsfw_384_xnnpack_fp32.pte */,
 			);
 			name = OffgridMobile;
 			sourceTree = "<group>";
@@ -498,7 +495,6 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				80EE15520A374D84DFA0E523 /* PrivacyInfo.xcprivacy in Resources */,
 				0A7B3D062F3A0B1200CC5FA1 /* all-MiniLM-L6-v2-Q8_0.gguf in Resources */,
-				E29F58BAB90929BB7573C306 /* nsfw_384_xnnpack_fp32.pte in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

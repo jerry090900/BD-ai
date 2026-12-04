@@ -6,13 +6,6 @@ import logger from '../utils/logger';
 import { generateId } from '../utils/generateId';
 import { useRemoteServerStore } from '../stores/remoteServerStore';
 import { runRemoteImageGeneration } from './remoteImageGeneration';
-import {
-  BLOCKED_IMAGE_MESSAGE,
-  BLOCKED_PROMPT_MESSAGE,
-  ContentBlockedError,
-  checkImagePrompt,
-  screenGeneratedImage,
-} from './contentSafety';
 import { resolveMobileImageParameters } from './imageParameterPolicy';
 import {
   generationProgressStatus,
@@ -161,9 +154,7 @@ class ImageGenerationService {
     // card's label uses (reasonFromLoadError) so the label and the eject can never
     // disagree — no second regex to drift.
     const memoryPressure = reasonFromLoadError(error) === 'insufficient-memory';
-    // A request the safety check refused would be refused again: no Retry, and the title says so.
-    const blocked = opts?.cause instanceof ContentBlockedError;
-    const onRetry = this._lastParams && !blocked
+    const onRetry = this._lastParams
       ? async () => {
           if (memoryPressure && !opts?.remote)
             await activeModelService.ejectAll().catch(() => {});
@@ -187,9 +178,7 @@ class ImageGenerationService {
     const drawFailed = failedWhileDrawing && !opts?.remote && !memoryPressure;
     reportModelFailure('image', opts?.cause ?? error, {
       message: error,
-      title: blocked
-        ? 'Image not made'
-        : opts?.remote ? 'Remote image error' : drawFailed ? "Image model: Couldn't make the image" : undefined,
+      title: opts?.remote ? 'Remote image error' : drawFailed ? "Image model: Couldn't make the image" : undefined,
       remote: opts?.remote,
       onRetry,
       onLoadAnyway,
@@ -361,15 +350,6 @@ class ImageGenerationService {
         if (result?.imagePath) await this.discardStopped(result, activeImageModel.id, params.conversationId);
         return this.resetFor(job);
       }
-      // No image reaches the screen, the Gallery or a chat before the on-device safety check.
-      this.updateState({ previewPath: null, status: 'Checking image...' });
-      const removeImage = () => onnxImageGeneratorService.deleteGeneratedImage(result.id, result.imagePath);
-      const safe = await screenGeneratedImage(result.imagePath, removeImage);
-      if (!safe) return this.failFor(job, BLOCKED_IMAGE_MESSAGE, { cause: new ContentBlockedError(BLOCKED_IMAGE_MESSAGE) });
-      if (!this.isLive(job)) {
-        await removeImage().catch(() => false);
-        return this.resetFor(job);
-      }
       // Publish the result message BEFORE announcing 'done': whoever reacts to 'done' (voice mode
       // speaks the finished turn) reads the chat, and the reply must already be in it.
       const saved = saveImageGenerationResult(result, {
@@ -452,13 +432,6 @@ class ImageGenerationService {
     }
   }
 
-  /** Whether a prompt may go to an image model (contentSafety). */
-  private promptAllowed(prompt: string): boolean {
-    const verdict = checkImagePrompt(prompt);
-    if (!verdict.allowed) logger.warn(`[ContentSafety] prompt blocked (${verdict.match})`);
-    return verdict.allowed;
-  }
-
   /** The image route this request will use, in the spec's terms. */
   private analyticsFacts(): ModelFacts {
     if (useRemoteServerStore.getState().getActiveRemoteMediaServer('image')?.mediaModels?.image) {
@@ -473,18 +446,12 @@ class ImageGenerationService {
     params: GenerateImageParams,
     opts?: { override?: boolean },
   ): Promise<GeneratedImage | null> {
-    if (!this.promptAllowed(params.prompt)) {
-      // The refusal belongs to this request: nothing of the previous image stays in the state.
-      this.updateFor(job, { prompt: params.prompt, conversationId: params.conversationId || null, messageId: null, result: null });
-      return this.failFor(job, BLOCKED_PROMPT_MESSAGE, { cause: new ContentBlockedError(BLOCKED_PROMPT_MESSAGE) });
-    }
     const remoteServer = useRemoteServerStore
       .getState()
       .getActiveRemoteMediaServer('image');
     if (remoteServer?.mediaModels?.image) {
       const enhancedPrompt = await this._enhancePrompt(job, params);
       if (!this.isLive(job)) return this.resetFor(job);
-      if (!this.promptAllowed(enhancedPrompt)) return this.failFor(job, BLOCKED_PROMPT_MESSAGE, { cause: new ContentBlockedError(BLOCKED_PROMPT_MESSAGE) });
       return runRemoteImageGeneration(params, remoteServer, {
         updateState: state => this.updateFor(job, state),
         fail: (message, cause) => this.failFor(job, message, { cause, remote: true }),
@@ -536,8 +503,6 @@ class ImageGenerationService {
     // Stop can arrive while prompt enhancement owns the text engine. Do not clear that request and
     // continue into the image model after the user already pressed X.
     if (!this.isLive(job)) return this.resetFor(job);
-    // The enhancer and the style add words of their own: they pass the same filter.
-    if (!this.promptAllowed(enhancedPrompt)) return this.failFor(job, BLOCKED_PROMPT_MESSAGE, { cause: new ContentBlockedError(BLOCKED_PROMPT_MESSAGE) });
 
     // Establish the generating state unconditionally — not only when enhancement
     // is off. When enhancement is ON but _enhancePrompt bailed early (e.g. no text
@@ -588,11 +553,12 @@ class ImageGenerationService {
     await job.settled;
   }
 
-  /** A stopped image is removed; one the phone cannot remove is kept only once it passes the check. */
+  /** A stopped image is removed; one the phone cannot remove is kept in Gallery as a best effort. */
   private async discardStopped(result: GeneratedImage, modelId: string, conversationId?: string): Promise<void> {
-    const remove = () => onnxImageGeneratorService.deleteGeneratedImage(result.id, result.imagePath);
-    const removed = await remove().catch(() => false);
-    if (removed || !(await screenGeneratedImage(result.imagePath, remove))) return;
+    const removed = await onnxImageGeneratorService
+      .deleteGeneratedImage(result.id, result.imagePath)
+      .catch(() => false);
+    if (removed) return;
     result.modelId = modelId;
     if (conversationId) result.conversationId = conversationId;
     useAppStore.getState().addGeneratedImage(result);
