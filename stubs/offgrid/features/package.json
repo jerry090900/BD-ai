@@ -1,0 +1,8 @@
+{
+  "name": "@offgrid/features",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Local CI stub for @offgrid/features; the real package lives in the private shared monorepo.",
+  "main": "index.js",
+  "license": "AGPL-3.0-only"
+}

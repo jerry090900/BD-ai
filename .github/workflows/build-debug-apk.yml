@@ -1,0 +1,69 @@
+name: Build debug APK
+
+# Cloud builds of the debug APK for feature branches, so a phone build does not depend on a
+# workstation with the Android SDK installed. Manual dispatch builds any branch.
+on:
+  push:
+    branches:
+      - 'feat/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same branch replaces the running build: the APK from the newest commit is the
+# only one worth downloading.
+concurrency:
+  group: build-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The app compiles stable-diffusion.cpp in CMake for the video runtime
+      # (android/app/src/main/cpp/CMakeLists.txt), so assembleDebug needs the pinned NDK and the
+      # prepared .video-build source. This composite action is the one definition of that setup,
+      # shared with CI and release. Its Gradle cache also keeps repeated branch builds short.
+      - name: Set up the Android build
+        uses: ./.github/actions/setup-android
+
+      - name: Build debug APK
+        env:
+          # A phone is arm64-v8a, so skip the emulator's x86_64 slice and keep a first native build
+          # inside the job timeout. On a 4-core runner, cap the native compile pool as well so the
+          # C++ builds and the Gradle daemon do not run it out of memory.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
+          OFFGRID_NATIVE_JOBS: '2'
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BD-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
