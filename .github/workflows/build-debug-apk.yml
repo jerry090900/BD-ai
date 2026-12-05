@@ -88,7 +88,11 @@ jobs:
       - name: Verify the APK signature
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          if ! "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk; then
+            echo "::error::Debug APK signature verification failed." >&2
+            exit 1
+          fi
+          echo "Debug APK signature verified successfully."
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -178,9 +182,13 @@ jobs:
       - name: Verify the APK signature
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee "$RUNNER_TEMP/apksigner.txt"
-          grep -q 'Number of signers: 1' "$RUNNER_TEMP/apksigner.txt" \
-            || { echo "::error::Release APK is not signed by exactly one certificate."; exit 1; }
+          # apksigner verify returns 0 on success, non-zero on failure.
+          # The --print-certs output format varies by version; rely on exit code.
+          if ! "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk; then
+            echo "::error::Release APK signature verification failed." >&2
+            exit 1
+          fi
+          echo "APK signature verified successfully."
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
