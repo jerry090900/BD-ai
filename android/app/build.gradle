@@ -101,8 +101,8 @@ android {
         applicationId project.findProperty("bdApplicationId") ?: "com.jerry090900.bd"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1796324730
-        versionName "0.0.130"
+        versionCode 1796449503
+        versionName "0.0.131"
         // An engine pack fits only the llama.rn Java/JS bridge this APK carries (see enginepack/).
         def llamaRn = new groovy.json.JsonSlurper().parse(file("../../node_modules/llama.rn/package.json"))
         buildConfigField "String", "LLAMA_ENGINE_BRIDGE", "\"${llamaRn.offgrid?.engineBridge ?: ''}\""

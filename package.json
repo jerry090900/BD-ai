@@ -1,6 +1,6 @@
 {
   "name": "bd",
-  "version": "0.0.130",
+  "version": "0.0.131",
   "private": true,
   "scripts": {
     "android": "react-native run-android --mode=debug --appId com.jerry090900.bd.dev",
