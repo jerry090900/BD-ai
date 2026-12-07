@@ -46,6 +46,8 @@ function diffMergedCatalog() { return { added: [], removed: [] }; }
 function mergeCatalogEntries(entries) { return entries; }
 function isLoadableOnDevice() { return false; }
 function pickModelsForDevice() { return []; }
+// The guide's topic list: callers do guideTopicsFor('mobile').map(...), so the shape is an array.
+function guideTopicsFor() { return []; }
 
 module.exports = {
   CATALOG, REASONING_BUDGET_OPTIONS, VIDEO_SETTING_KEYS, WEB_SEARCH_PROVIDERS,
@@ -57,6 +59,7 @@ module.exports = {
   REASONING_BUDGET_AUTO, mobileCatalogKey, normalizeMaxToolCalls,
   loadCachedCatalog, refreshRemoteCatalog, parseMobileCatalogSections,
   diffMergedCatalog, mergeCatalogEntries, isLoadableOnDevice, pickModelsForDevice,
+  guideTopicsFor,
 };
 
 // ── Generated fallbacks for exports this app imports ──

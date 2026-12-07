@@ -9,8 +9,10 @@
 // default empty, readiness rules report "not ready".
 const FEATURE_SWITCHES = [];
 const DEFAULT_FEATURE_SWITCHES = {};
-const DEFAULT_PICKS = {};
-const onboardingGroups = [];
+// The screens call onboardingGroups(platform) and read picks.groups / picks.parts, so the
+// fallbacks keep those shapes: a function that lists nothing, and empty pick arrays.
+const DEFAULT_PICKS = { groups: [], parts: [] };
+const onboardingGroups = (_platform) => [];
 const extensionStores = {};
 
 function parseFeatureSwitches(raw) { return raw && typeof raw === 'object' ? raw : {}; }
