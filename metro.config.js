@@ -24,7 +24,12 @@ const appJsxRuntimes = {
   'react/jsx-dev-runtime': path.resolve(__dirname, 'src/i18n/jsxDevRuntime.js'),
 };
 const appRuntimeFiles = new Set(Object.values(appJsxRuntimes));
-const usesI18nRuntime = (origin) => !origin.includes(`${path.sep}node_modules${path.sep}`);
+// The stubs i18n directory must NOT go through the i18n runtime (its own jsx-runtime.js
+// does `require('react/jsx-runtime')`). Exclude it exactly like main excludes the shared
+// i18n package path, so the stub resolves to React's actual JSX runtime.
+const stubsI18nPath = stub('i18n');
+const usesI18nRuntime = (origin) =>
+  !origin.startsWith(stubsI18nPath + path.sep) && !origin.includes(`${path.sep}node_modules${path.sep}`);
 
 // Packages whose build used to live outside the root are now watched here. Metro indexes
 // files by real path, so the stubs directory must be in watchFolders for Fast Refresh.
