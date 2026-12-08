@@ -15,8 +15,30 @@ const SPEECH_ONSET_LOOKBACK_MS = 250;
 const WAV_HEADER_BYTES = 44;
 const WAV_HEADER_SCAN_BYTES = 4096;
 const EMPTY_LIVE_TRANSCRIPT = { text: '', parts: [], settled: true };
-const VOICE_TURN_LABELS = {};
-const VOICE_DELAY_LABELS = {};
+const VOICE_TURN_LABELS = {
+  tap: {
+    label: 'Tap to start and stop',
+    description: 'You start and end each turn yourself. Best when you think as you speak.',
+  },
+  silence: {
+    label: 'Stop after a pause',
+    description: 'The turn ends when you stop speaking; tap to start the next one.',
+  },
+  handsfree: {
+    label: 'Hands-free',
+    description: 'The turn ends at a pause and the mic opens again for your next turn.',
+  },
+};
+const VOICE_DELAY_LABELS = {
+  silenceAfterSpeech: {
+    label: 'Pause to end a turn',
+    description: 'How long a silence ends your turn.',
+  },
+  speakerDrain: {
+    label: 'Wait after the reply',
+    description: 'How long to wait before the mic opens again, so the reply is not heard as your voice.',
+  },
+};
 
 function transcriptionLanguages() { return []; }
 function transcriptionLanguageFor(code) { return String(code || 'en'); }

@@ -36,7 +36,9 @@ export type ModelDownloadStartRequest =
       modelType: 'image';
       model: import('../imageModelDownloadTypes').ImageModelDescriptor;
     }
-  | { modelType: 'stt'; modelId: string };
+  | { modelType: 'stt'; modelId: string }
+  /** A voice (text-to-speech) model, by this app's voice id (`kokoro-en-us`). */
+  | { modelType: 'tts'; modelId: string };
 
 /**
  * What a given download supports RIGHT NOW. This is how the abstraction handles

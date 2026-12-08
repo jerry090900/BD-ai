@@ -1,7 +1,8 @@
-name: Build APK
+name: Build Release APK
 
 # Cloud builds for feature branches, so a phone build does not depend on a workstation with
-# the Android SDK installed. Manual dispatch builds any branch.
+# the Android SDK installed. Manual dispatch builds any branch. Only the Release APK is built:
+# it carries its own JS bundle and installs without a Metro server.
 #
 # This repository is standalone: every @offgrid/* package resolves inside stubs/offgrid/ and
 # no sibling `shared` checkout is required, so no private token is involved.
@@ -21,87 +22,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ── Debug APK (expects a Metro server; kept for device testing) ──────────────────────────
-  build-debug-apk:
-    name: assembleDebug
-    runs-on: ubuntu-latest
-    timeout-minutes: 300
-    env:
-      # Optional persistent-key secrets. When BD_KEYSTORE_BASE64 is absent, Gradle uses the
-      # committed android/app/bd-release.keystore, so CI still signs with the same certificate
-      # as local builds. Set all of BD_KEYSTORE_BASE64, BD_STORE_PASSWORD, BD_KEY_ALIAS and
-      # BD_KEY_PASSWORD together, plus BD_KEYSTORE_TYPE if the file is not PKCS#12.
-      # See docs/RELEASE_SIGNING.md.
-      BD_KEYSTORE_BASE64: ${{ secrets.BD_KEYSTORE_BASE64 }}
-      BD_STORE_PASSWORD: ${{ secrets.BD_STORE_PASSWORD }}
-      BD_KEY_ALIAS: ${{ secrets.BD_KEY_ALIAS }}
-      BD_KEY_PASSWORD: ${{ secrets.BD_KEY_PASSWORD }}
-      BD_KEYSTORE_TYPE: ${{ secrets.BD_KEYSTORE_TYPE }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Decode signing keystore
-        if: ${{ env.BD_KEYSTORE_BASE64 != '' }}
-        run: |
-          if [ -z "$BD_STORE_PASSWORD" ] || [ -z "$BD_KEY_ALIAS" ] || [ -z "$BD_KEY_PASSWORD" ]; then
-            echo "BD_KEYSTORE_BASE64 is set but BD_STORE_PASSWORD/BD_KEY_ALIAS/BD_KEY_PASSWORD are not." >&2
-            exit 1
-          fi
-          echo "$BD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bd-release.keystore"
-          echo "BD_KEYSTORE_FILE=$RUNNER_TEMP/bd-release.keystore" >> "$GITHUB_ENV"
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-
-      - name: Install JavaScript dependencies
-        run: npm ci
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      # The app compiles stable-diffusion.cpp in CMake for the video runtime
-      # (android/app/src/main/cpp/CMakeLists.txt), so native builds need the pinned NDK and the
-      # prepared .video-build source. This composite action is the one definition of that setup,
-      # shared with CI and release. Its Gradle cache also keeps repeated branch builds short.
-      - name: Set up the Android build
-        uses: ./.github/actions/setup-android
-
-      - name: Build debug APK
-        env:
-          # A phone is arm64-v8a, so skip the emulator's x86_64 slice and keep a first native build
-          # inside the job timeout. On a 4-core runner, cap the native compile pool as well so the
-          # C++ builds and the Gradle daemon do not run it out of memory.
-          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
-          OFFGRID_NATIVE_JOBS: '2'
-        run: |
-          chmod +x android/gradlew
-          cd android
-          ./gradlew assembleDebug
-
-      - name: Verify the APK signature
-        run: |
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          if ! "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk; then
-            echo "::error::Debug APK signature verification failed." >&2
-            exit 1
-          fi
-          echo "Debug APK signature verified successfully."
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: BD-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
   # ── Release APK (self-contained: JS bundled into the APK, no Metro needed) ───────────────
   build-release-apk:
     name: assembleRelease
