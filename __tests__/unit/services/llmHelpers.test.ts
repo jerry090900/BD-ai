@@ -70,6 +70,19 @@ describe('getGpuLayersForDevice', () => {
       expect(getGpuLayersForDevice(7 * GB, 99)).toBe(12);
     });
 
+    it('lowers the cap to the share of the model that fits free RAM past the driver reserve', () => {
+      // 7.3GB phone, a 2.33GB model, 2.5GB free: 1.3GB budget after the reserve → 6 of 12 layers.
+      expect(getGpuLayersForDevice(7.3 * GB, 99, { modelBytes: 2.33 * GB, availableBytes: 2.5 * GB })).toBe(6);
+    });
+
+    it('offloads nothing when free RAM is under the driver reserve', () => {
+      expect(getGpuLayersForDevice(7.3 * GB, 99, { modelBytes: 2.33 * GB, availableBytes: 1 * GB })).toBe(0);
+    });
+
+    it('keeps the tier cap when the model fits what is free', () => {
+      expect(getGpuLayersForDevice(7.3 * GB, 99, { modelBytes: 2.33 * GB, availableBytes: 6 * GB })).toBe(12);
+    });
+
     it('caps GPU layers to 24 on Android with 12GB RAM', () => {
       expect(getGpuLayersForDevice(12 * GB, 99)).toBe(24);
     });

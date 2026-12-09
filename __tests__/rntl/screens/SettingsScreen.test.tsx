@@ -105,6 +105,17 @@ describe('SettingsScreen', () => {
     expect(queryByText('On-device speech to text')).toBeNull();
   });
 
+  it('names each Features switch, with its subtitle, never rendering undefined', () => {
+    const { getByTestId, queryAllByText } = renderSettings();
+    const section = getByTestId('settings-feature-switches');
+    expect(section).toBeTruthy();
+    // The row titles are marked hidden for screen readers (the switch carries the name), so
+    // they are only in the tree as hidden text.
+    expect(queryAllByText('undefined', { includeHiddenElements: true })).toEqual([]);
+    expect(queryAllByText('Vault', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    expect(queryAllByText('Scribe', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  });
+
   it('renders navigation item descriptions', () => {
     const { getByText } = renderSettings();
     expect(getByText('Instructions, replies, and speed')).toBeTruthy();

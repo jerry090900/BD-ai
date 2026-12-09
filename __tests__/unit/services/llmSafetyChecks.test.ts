@@ -142,6 +142,16 @@ describe('checkMemoryForModel', () => {
     expect((await checkMemoryForModel({ ...args, projectorFileSize: 0.92e9 })).safe).toBe(true);
   });
 
+  it('counts the GPU driver buffers as required memory when layers are offloaded', async () => {
+    // A 7.3 GB Android phone with ~3.2 GB free and a 2.33 GB GGUF copied in: the weights and the
+    // q8_0 KV cache fit, but not with the driver's buffers on top - the exact allocation that
+    // aborts natively when it does not fit.
+    mockGetMemory.mockResolvedValue({ available: 3300 * 1024 * 1024, total: 7.3 * 1024 ** 3 });
+    const args = { modelFileSize: 2.33e9, contextLength: 4096, getAvailableMemory: mockGetMemory, quantizedCache: true };
+    expect((await checkMemoryForModel(args)).safe).toBe(true);
+    expect((await checkMemoryForModel({ ...args, gpuOverheadMB: 512 })).safe).toBe(false);
+  });
+
   it('refuses mapped weights past what the fit rule allows on this RAM (8.5 GB on 12 GB)', async () => {
     // The iPhone's chat ceiling is 70% of 11.2 GB (7.8 GB): Gemma 4 12B (7.3 GB) loads, 8.5 GB does not.
     mockGetMemory.mockResolvedValue(IPHONE_12GB);

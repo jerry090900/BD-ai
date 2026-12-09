@@ -6,6 +6,9 @@ export const BYTES_PER_GB = 1024 * 1024 * 1024;
 // Android Adreno GPU caps (≤4GB/≤6GB→0, ≤8GB→12, >8GB→24).
 const ANDROID_GPU_LAYER_CAPS: { maxGB: number; layers: number }[] = [{ maxGB: 4, layers: 0 }, { maxGB: 6, layers: 0 }, { maxGB: 8, layers: 12 }];
 const ANDROID_GPU_LAYERS_FALLBACK = 24;
+// What the Adreno driver needs beyond the offloaded weights: its command buffers and
+// the compute graph it builds at context init. Kept free or the driver aborts natively.
+const ANDROID_GPU_RESERVE_BYTES = 1.2 * BYTES_PER_GB;
 
 /**
  * iOS Metal uses UNIFIED memory: offloaded weights + the compute-graph
@@ -32,7 +35,18 @@ export function getGpuLayersForDevice(
   if (Platform.OS === 'android') {
     const tier = ANDROID_GPU_LAYER_CAPS.find(t => totalGB <= t.maxGB);
     const maxLayers = tier ? tier.layers : ANDROID_GPU_LAYERS_FALLBACK;
-    return Math.min(requestedLayers, maxLayers);
+    const capped = Math.min(requestedLayers, maxLayers);
+    // Cap by what is free NOW too: offloaded weights + the driver's buffers come out of
+    // available RAM, and an allocation the driver cannot hold aborts the process natively.
+    // With no headroom past the reserve nothing is offloaded (CPU load) rather than crashing.
+    if (capped > 0 && opts?.modelBytes && opts?.availableBytes) {
+      const budget = opts.availableBytes - ANDROID_GPU_RESERVE_BYTES;
+      if (budget <= 0) return 0;
+      if (opts.modelBytes > budget) {
+        return Math.max(0, Math.floor(capped * (budget / opts.modelBytes)));
+      }
+    }
+    return capped;
   }
 
   // iOS: cap Metal offload by free RAM vs model size (see IOS_METAL_RESERVE_BYTES).

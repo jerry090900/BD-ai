@@ -93,7 +93,7 @@ describe('Report a problem', () => {
 
     expect(app.composed).toHaveLength(1);
     const [mail] = app.composed;
-    expect(mail.to).toBe('support@bd.app');
+    expect(mail.to).toBe('jerry452453@gmail.com');
     expect(mail.subject).toBe('[Problem] BD v0.0.103');
     expect(mail.body).toContain('What went wrong:');
     expect(mail.body).toContain('video render failed at frame 4');
@@ -109,7 +109,7 @@ describe('Report a problem', () => {
     await app.sendProblemReport();
 
     const [mail] = app.composed;
-    expect(mail.to).toBe('support@bd.app');
+    expect(mail.to).toBe('jerry452453@gmail.com');
     expect(mail.subject).toBe('[Problem] BD v0.0.103');
     expect(mail.body).not.toContain('To: ');
     expect(mail.attachmentPath).toBe(app.logPath);
@@ -128,7 +128,7 @@ describe('Report a problem', () => {
     const [{ content, options }] = app.shared;
     expect(content.title).toBe('[Problem] BD v0.0.103');
     expect(options.subject).toBe('[Problem] BD v0.0.103');
-    expect(content.message).toContain('support@bd.app');
+    expect(content.message).toContain('jerry452453@gmail.com');
     expect(content.message).toContain('download stopped at 40%');
   });
 
@@ -143,7 +143,7 @@ describe('Report a problem', () => {
     expect(app.composed).toHaveLength(0);
     expect(app.shared).toHaveLength(1);
     const [{ content }] = app.shared;
-    expect(content.message).toContain('support@bd.app');
+    expect(content.message).toContain('jerry452453@gmail.com');
     expect(content.url).toBe(`file://${app.logPath}`);
   });
 
@@ -172,7 +172,7 @@ describe('Report a problem', () => {
     await app.sendProblemReport();
 
     const [mail] = app.composed;
-    expect(mail.to).toBe('support@bd.app');
+    expect(mail.to).toBe('jerry452453@gmail.com');
     expect(mail.attachmentPath).toBe('');
     expect(mail.body).toContain('What went wrong:');
   });
@@ -195,6 +195,6 @@ describe('Report a problem', () => {
 
     expect(app.composed).toHaveLength(0);
     expect(app.shared).toHaveLength(1);
-    expect(app.shared[0].content.message).toContain('support@bd.app');
+    expect(app.shared[0].content.message).toContain('jerry452453@gmail.com');
   });
 });

@@ -193,9 +193,15 @@ class LLMService {
     // Copied weights are charged in full against what is free right now: no reclaim credit, since
     // the OS kills the app before it reclaims enough (7 GB Android, 0.0.122). Mapped weights are
     // bounded by the fit rule, and only the KV cache must fit in what is free.
+    // A GPU backend adds the driver's buffers and compute graph on top: counted so a tight phone
+    // is refused in JS instead of aborting natively inside the driver.
+    const gpuOverheadMB = (p: typeof params) => p.nGpuLayers > 0
+      ? Math.min(512, (fileSize / (1024 * 1024)) * 0.2)
+      : 0;
     const check = (p: typeof params) => checkMemoryForModel({
       modelFileSize: fileSize, contextLength: p.ctxLen, getAvailableMemory: p.copiesWeights ? getFreeMem : getMappedMem,
       quantizedCache: !p.usesF16Cache, weightsMapped: !p.copiesWeights, projectorFileSize, systemAvailableBytes,
+      gpuOverheadMB: gpuOverheadMB(p),
     });
     let memCheck = await check(params);
     if (!memCheck.safe && params.copiesWeights) {

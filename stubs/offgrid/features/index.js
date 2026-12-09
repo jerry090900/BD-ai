@@ -9,7 +9,12 @@
 // every screen reads the same one-line explanation and its one next step.
 // See stubs/offgrid/README.md for what each package stands in for.
 
-const FEATURE_SWITCHES = ['vault', 'scribe'];
+// Each switch the Settings → Features section offers: the id kept in
+// featureSwitches, and the title and one-line description the row shows.
+const FEATURE_SWITCHES = [
+  { id: 'vault', name: 'Vault', does: 'Fills your passwords and sign-ins for you.' },
+  { id: 'scribe', name: 'Scribe', does: 'Improves text you select in other apps.' },
+];
 const DEFAULT_FEATURE_SWITCHES = { vault: false, scribe: false };
 const extensionStores = {};
 

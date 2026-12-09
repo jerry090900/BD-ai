@@ -66,19 +66,21 @@ function migrateBoostedContext(
 function migrateAutoBatch(merged: any): void {
   if (merged.settings?.nBatch === 512) merged.settings = { ...merged.settings, nBatch: 0 };
 }
-/** The Android text default moved from CPU to Adreno OpenCL. Move an install still on the old
- *  default once; the loader probes OpenCL and falls back to CPU when the phone cannot run it.
- *  The marker stops this from re-flipping a user who later picks CPU on purpose. */
-function migrateAndroidGpuDefault(merged: any): void {
-  if (merged.settings?.gpuDefaultMigrated) return;
-  if (Platform.OS === 'android' && merged.settings?.inferenceBackend === INFERENCE_BACKENDS.CPU) {
+/** Android text default moved from Adreno OpenCL back to CPU: on phones whose Adreno driver
+ *  advertises OpenCL but cannot hold the model's buffers, llama.rn aborts natively
+ *  (SIGSEGV/SIGABRT inside JNI) and no JS guard can catch that. An install still on the old
+ *  GPU default moves once; the marker stops this from re-flipping a user who later picks GPU
+ *  on purpose. */
+function migrateAndroidGpuDefaultToCpu(merged: any): void {
+  if (merged.settings?.androidCpuDefaultMigrated) return;
+  if (Platform.OS === 'android' && merged.settings?.inferenceBackend === INFERENCE_BACKENDS.OPENCL) {
     merged.settings = {
       ...merged.settings,
-      inferenceBackend: INFERENCE_BACKENDS.OPENCL,
-      enableGpu: true,
+      inferenceBackend: INFERENCE_BACKENDS.CPU,
+      enableGpu: false,
     };
   }
-  merged.settings = { ...merged.settings, gpuDefaultMigrated: true };
+  merged.settings = { ...merged.settings, androidCpuDefaultMigrated: true };
 }
 export function migratePersistedState<TState>(
   persistedState: any,
@@ -123,11 +125,11 @@ export function migratePersistedState<TState>(
       inferenceBackend:
         Platform.OS === 'ios'
           ? INFERENCE_BACKENDS.METAL
-          : INFERENCE_BACKENDS.OPENCL,
-      enableGpu: true,
+          : INFERENCE_BACKENDS.CPU,
+      enableGpu: Platform.OS === 'ios',
     };
   }
-  migrateAndroidGpuDefault(merged);
+  migrateAndroidGpuDefaultToCpu(merged);
 
   if (
     merged.checklistDismissed &&

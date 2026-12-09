@@ -41,6 +41,61 @@ function maxPartialTagSuffix() { return 0; }
 function partialTagSuffix() { return ''; }
 function isRuntimeOnlyMessage() { return false; }
 
+// ── Chat as a thread of versions ─────────────────────────────────────────────
+// Each message follows a parent; messages with the same parent are versions of
+// each other and the latest chosen one is shown. Rows are { message, uuid, parent?, selectedAt? }.
+
+const parentKeyOf = row => (row && row.parent != null ? String(row.parent) : '');
+
+/** The thread of `rows`: the shown message per version group, and each uuid's place among its versions. */
+function chatThread(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const groups = new Map();
+  for (const row of list) {
+    const key = parentKeyOf(row);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const versions = new Map();
+  const shown = new Map();
+  for (const group of groups.values()) {
+    group.forEach((row, index) => versions.set(row.uuid, { index, count: group.length }));
+    // The latest chosen version; a chat that never chose one shows the last appended.
+    let chosen = group[group.length - 1];
+    for (const row of group) {
+      if (row.selectedAt != null && (chosen.selectedAt == null || row.selectedAt >= chosen.selectedAt)) chosen = row;
+    }
+    shown.set(parentKeyOf(chosen), chosen);
+  }
+  return { messages: list.filter(row => shown.get(parentKeyOf(row)) === row), versions };
+}
+
+/** What a message appended at the end stores: its parent, only once the chat has versions. */
+function appendPlace(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (list.length === 0) return {};
+  const hasVersions = list.some(row => row.parent != null)
+    || new Set(list.map(parentKeyOf)).size !== list.length;
+  if (!hasVersions) return {};
+  return { parent: list[list.length - 1].uuid };
+}
+
+/** The parent a new version of `uuid` takes (its own parent), or undefined when it is not in the chat. */
+function parentOfVersion(rows, uuid) {
+  const row = (rows || []).find(candidate => candidate.uuid === uuid);
+  return row ? row.parent : undefined;
+}
+
+/** The uuid of the version `direction` steps from `uuid` (-1 older, +1 newer), if one is there. */
+function neighbourVersion(rows, uuid, direction) {
+  const list = rows || [];
+  const row = list.find(candidate => candidate.uuid === uuid);
+  if (!row) return undefined;
+  const siblings = list.filter(candidate => parentKeyOf(candidate) === parentKeyOf(row));
+  const target = siblings[siblings.indexOf(row) + direction];
+  return target ? target.uuid : undefined;
+}
+
 class SyncEngine {
   async start() { return undefined; }
   async stop() { return undefined; }
@@ -62,6 +117,7 @@ module.exports = {
   chatListPreviewLine, stripChatControlTokens, preprocessChatMarkdown,
   splitInlineReasoning, parseChatThinkingContent, parseChatModelOutput,
   safeChatExternalUrl, maxPartialTagSuffix, partialTagSuffix, isRuntimeOnlyMessage,
+  chatThread, appendPlace, parentOfVersion, neighbourVersion,
   SyncEngine, CompositeDiscoveryService, DiscoveryOrchestrator,
   MultiTransportBridge, IncrementalChecksum,
 };

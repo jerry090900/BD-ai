@@ -1423,32 +1423,32 @@ describe('appStore', () => {
       expect(result.settings.inferenceBackend).toBeDefined();
     });
 
-    it('moves the old Android CPU default to OpenCL once, then respects CPU', () => {
+    it('moves the old Android OpenCL default back to CPU once, then respects a later GPU choice', () => {
       const merge = getMergeFn();
       const originalOS = Platform.OS;
       Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
       try {
         const first = merge(
-          { settings: { inferenceBackend: 'cpu', enableGpu: false } },
+          { settings: { inferenceBackend: 'opencl', enableGpu: true } },
           useAppStore.getState(),
         );
-        expect(first.settings.inferenceBackend).toBe('opencl');
-        expect(first.settings.enableGpu).toBe(true);
-        expect(first.settings.gpuDefaultMigrated).toBe(true);
+        expect(first.settings.inferenceBackend).toBe('cpu');
+        expect(first.settings.enableGpu).toBe(false);
+        expect(first.settings.androidCpuDefaultMigrated).toBe(true);
 
-        // The marker means a later explicit CPU choice survives the next launch.
+        // The marker means a later explicit GPU choice survives the next launch.
         const second = merge(
           {
             settings: {
-              inferenceBackend: 'cpu',
-              enableGpu: false,
-              gpuDefaultMigrated: true,
+              inferenceBackend: 'opencl',
+              enableGpu: true,
+              androidCpuDefaultMigrated: true,
             },
           },
           useAppStore.getState(),
         );
-        expect(second.settings.inferenceBackend).toBe('cpu');
-        expect(second.settings.enableGpu).toBe(false);
+        expect(second.settings.inferenceBackend).toBe('opencl');
+        expect(second.settings.enableGpu).toBe(true);
       } finally {
         Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
       }

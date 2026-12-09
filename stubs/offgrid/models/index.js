@@ -530,6 +530,60 @@ function videoTakesStartImage(weight) {
   return /ti2v|i2v/i.test(String(weight || ''));
 }
 
+// ── Per-model thinking settings ──────────────────────────────────────────────
+// The app keeps each model's thinking switch and budget under a key in
+// settings.thinkingByModel. These two helpers are the only way it reads and writes
+// that map, so they must return the shapes it destructures ({ thinking, budget }).
+
+/** The thinking settings for `key`: its own saved entry over the fallback, or the fallback. */
+function modelThinkingOf(byModel, key, fallback) {
+  const base = fallback || {};
+  if (key == null) return base;
+  const saved = (byModel || {})[key];
+  return saved ? Object.assign({}, base, saved) : base;
+}
+
+/** A copy of the map with `patch` merged into `key`'s entry; the same map when there is no key. */
+function withModelThinking(byModel, key, patch) {
+  const map = byModel || {};
+  if (key == null) return map;
+  return Object.assign({}, map, {
+    [key]: Object.assign({}, map[key] || {}, patch || {}),
+  });
+}
+
+// ── Thinking support ────────────────────────────────────────────────────────
+// The shared level table is not bundled: a supported model reports its support
+// shape, and the level list stays empty, which call sites render as "off".
+
+/** How a model kind takes thinking: the channel's kind plus what it accepts. */
+function thinkingSupportOf(kind, options) {
+  const o = options || {};
+  return {
+    kind: kind || 'none',
+    tokenBudget: !!o.tokenBudget,
+    mandatory: !!o.mandatory,
+  };
+}
+
+/** The effort levels a support offers. Empty: the shared table is not bundled. */
+function thinkingEffortsFor(_support, _steps) {
+  return [];
+}
+
+/** Which effort level the current switch and budget are on, or undefined when none fits. */
+function thinkingEffortOf(levels, thinking, budget) {
+  if (!thinking || !Array.isArray(levels)) return undefined;
+  const match = levels.find(level => level && level.thinking && (level.budget == null || level.budget === budget));
+  return match ? match.effort : undefined;
+}
+
+/** The completion payload a thinking budget rides (llama.rn's thinking_budget_tokens). */
+function thinkingBudgetPayload(enabled, budget) {
+  if (!enabled || typeof budget !== 'number' || budget <= 0) return {};
+  return { thinking_budget_tokens: budget };
+}
+
 module.exports = {
   CATALOG, REASONING_BUDGET_OPTIONS, VIDEO_SETTING_KEYS, WEB_SEARCH_PROVIDERS,
   MOBILE_DEVICE_ROWS, MOBILE_GUIDE_GROUPS, MOBILE_BACKEND_ROWS, IMAGE_STYLES,
@@ -549,6 +603,8 @@ module.exports = {
   searchHuggingFace, isImageWeightAvailableOn, isVideoWeightAvailableOn,
   sdImagePackFor, videoPackError, videoArchitecture, videoModelDefaults,
   videoTakesStartImage,
+  modelThinkingOf, withModelThinking, thinkingSupportOf, thinkingEffortsFor,
+  thinkingEffortOf, thinkingBudgetPayload,
 };
 
 // ── Generated fallbacks for exports this app imports ──
