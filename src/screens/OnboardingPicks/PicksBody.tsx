@@ -18,16 +18,10 @@ export const PicksBody: React.FC<{
   pictureIds: readonly string[];
   testID?: string;
 }> = ({ children, contentStyle, pictureIds, testID }) => {
-  const { wide, portrait } = useWideLayout();
+  const { wide: _wide, portrait } = useWideLayout();
   // Stacked, the picks are as tall as their content (measured), shrinking to scroll if they outgrow it.
   const [picksHeight, setPicksHeight] = useState<number | undefined>(undefined);
-  if (!wide) {
-    return (
-      <ScrollView contentContainerStyle={contentStyle} testID={testID}>
-        {children}
-      </ScrollView>
-    );
-  }
+  // Use contentStyle as-is - the dynamic paddingBottom is already added in the parent component
   if (portrait) {
     return (
       <View style={stackStyle}>

@@ -2,8 +2,9 @@
  * Onboarding step 2: which ones? The features of each picked group, a section per group. Only
  * what is picked gets set up; a Pro pick offers Pro here.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { SPACING } from '../../constants';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   DEFAULT_PICKS,
@@ -44,6 +45,13 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
   const groups = onboardingGroups(PICKS_PLATFORM).filter(g =>
     picks.groups.includes(g.id),
   );
+
+  // Footer height state - updated when footer layout changes
+  const [footerHeight, setFooterHeight] = useState<number>(0);
+  const onFooterLayout = ({ nativeEvent }: { nativeEvent: { layout: { height: number } } }) => {
+    setFooterHeight(nativeEvent.layout.height);
+  };
+
   return (
     <AliveScreen
       style={styles.container}
@@ -51,7 +59,13 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
       testID="onboarding-features"
     >
       <ScreenHeader title="The details" onBack={() => navigation.goBack()} />
-      <PicksBody contentStyle={styles.content} pictureIds={pickedTopics(picks)}>
+      <PicksBody
+        contentStyle={[
+          styles.content,
+          { paddingBottom: footerHeight > 0 ? footerHeight + SPACING.xl : styles.content.paddingBottom },
+        ]}
+        pictureIds={pickedTopics(picks)}
+      >
         <Text style={styles.title}>Which ones?</Text>
         <Text style={styles.description}>
           We only set up what you pick. Add more any time.
@@ -78,7 +92,7 @@ export const OnboardingFeaturesScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         ))}
       </PicksBody>
-      <View style={wide ? [styles.footer, styles.footerWide] : styles.footer}>
+      <View style={wide ? [styles.footer, styles.footerWide] : styles.footer} onLayout={onFooterLayout}>
         <Button
           title="Skip, I'll set it up"
           variant="ghost"

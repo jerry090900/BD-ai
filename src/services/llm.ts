@@ -274,8 +274,20 @@ class LLMService {
       try {
         // A copy that kills the app leaves this marker; that model then starts mapped (lowMemoryLoads).
         if (params.copiesWeights) await copiedLoadStarted(modelPath);
-        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers } = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize })
-          .finally(() => params.copiesWeights ? copiedLoadEnded() : undefined);
+        let initResult: Awaited<ReturnType<LLMService['initConfiguredContext']>>;
+        try {
+          initResult = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize })
+            .finally(() => params.copiesWeights ? copiedLoadEnded() : undefined);
+        } catch (initError: any) {
+          // A failed/corrupted model load surfaces here. Log and rethrow with a clear message so the
+          // user sees which model failed and why, instead of an opaque native error.
+          const initMsg = initError?.message || String(initError);
+          logger.error(`[LLM] Model context initialization failed: ${initMsg}`);
+          throw new Error(
+            `This model could not be loaded. It may be corrupted or incompatible with this device. (${initMsg})`
+          );
+        }
+        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers } = initResult;
         this.loadedInLowMemory = params.lowMemory;
         // attemptedGpuLayers (post device-cap/backend resolution) is what the init actually offered the
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.

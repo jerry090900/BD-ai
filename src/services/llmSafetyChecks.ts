@@ -33,8 +33,8 @@ function decodeLittleEndianUint32(bytes: string): number | null {
 /** Why a split model cannot load from its first part (a part is not beside it), or null when it can. */
 async function missingSplitPartReason(modelPath: string): Promise<string | null> {
   const parts = splitGgufPartNames(modelPath);
-  const present = await Promise.all(parts.slice(1).map(async part => !!(await statFile(part))));
-  const missing = parts.slice(1).filter((_, i) => !present[i]).map(part => part.split('/').pop());
+  const present = await Promise.all(parts.slice(1).map(async (part: string) => !!(await statFile(part))));
+  const missing = parts.slice(1).filter((_: string, i: number) => !present[i]).map((part: string) => part.split('/').pop());
   if (missing.length === 0) return null;
   return `This model comes in ${parts.length} parts and ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing. Download it again to fetch the missing part.`;
 }
@@ -100,7 +100,7 @@ export async function validateModelFile(
     if (header !== undefined) {
       logger.log(`[LLM] GGUF magic OK`);
     }
-    // Try to read GGUF version (bytes 4-7, little-endian uint32)
+    // Try to read GGUF version (bytes 4-7, little-endian uint32). Non-critical: only log it.
     try {
       const versionBytes = await RNFS.read(modelPath, 4, 4, 'ascii');
       if (versionBytes) {
