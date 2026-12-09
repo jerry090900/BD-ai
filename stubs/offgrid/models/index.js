@@ -584,6 +584,206 @@ function thinkingBudgetPayload(enabled, budget) {
   return { thinking_budget_tokens: budget };
 }
 
+// ── Residency planning ──────────────────────────────────────────────────────
+// The app asks these before loading a model. Each returns the shape it reads:
+// an eviction plan is { fits, evict }, a budget is a number of MB.
+
+const mb = value => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+const evictable = resident =>
+  !!resident && resident.pinned !== true &&
+  (typeof resident.canEvict !== 'function' || !!resident.canEvict());
+
+/**
+ * The eviction plan for admitting `spec` under `budgetMB`: which residents to unload,
+ * and whether it fits once they are gone. `singleModel` evicts every evictable
+ * resident (one model at a time). The incoming model replaces a resident with its
+ * own key, so it is charged nothing extra.
+ */
+function planEviction(residents, spec, budgetMB, options) {
+  const list = Array.isArray(residents) ? residents.filter(Boolean) : [];
+  const incoming = spec || {};
+  const singleModel = !!(options && options.singleModel);
+  const budget = mb(budgetMB);
+  const alreadyResident = list.some(r => r.key === incoming.key);
+  const incomingMB = alreadyResident ? 0 : mb(incoming.sizeMB);
+  const residentMB = list.reduce((sum, r) => sum + mb(r.sizeMB), 0);
+  // Oldest-used first: the model idle longest is the one worth unloading.
+  const candidates = list
+    .filter(evictable)
+    .sort((a, b) => mb(a.lastUsedAt) - mb(b.lastUsedAt));
+  const evict = [];
+  let freedMB = 0;
+  for (const resident of candidates) {
+    const fitsNow = residentMB - freedMB + incomingMB <= budget;
+    if (fitsNow && !singleModel) break;
+    evict.push(resident);
+    freedMB += mb(resident.sizeMB);
+  }
+  return { fits: residentMB - freedMB + incomingMB <= budget, evict };
+}
+
+/** The MB a load may occupy: the physical cap, or under dirty pressure also real free
+ *  RAM plus what evicting our residents frees, less the dirty headroom; never past the floor. */
+function admissionBudgetMB(args) {
+  const o = args || {};
+  const physical = mb(o.physicalCapMB);
+  const floor = mb(o.floorMB);
+  if (!o.dirtyPressure) return Math.max(floor, physical);
+  const real = mb(o.availableMB) + mb(o.residentMB) - mb(o.headroomMB);
+  return Math.max(floor, Math.min(physical, real));
+}
+
+/** Reserve kept free for the OS during a dirty (GPU/anonymous) load; aggressive holds less. */
+function dirtyHeadroomMB(totalMB, policy, _platform) {
+  const total = mb(totalMB);
+  return Math.max(256, total * (policy === 'aggressive' ? 0.1 : 0.15));
+}
+
+/** Whether `spec` fits beside every resident without evicting anything. */
+function fitsWithoutEviction(residents, spec, budgetMB) {
+  const list = Array.isArray(residents) ? residents.filter(Boolean) : [];
+  const incoming = spec || {};
+  const alreadyResident = list.some(r => r.key === incoming.key);
+  const usedMB = list.reduce((sum, r) => sum + mb(r.sizeMB), 0);
+  return usedMB + (alreadyResident ? 0 : mb(incoming.sizeMB)) <= mb(budgetMB);
+}
+
+/** Residents to unload on an OS memory warning: pinned and in-use ones stay, oldest-used first. */
+function memoryWarningVictims(residents) {
+  return (Array.isArray(residents) ? residents.filter(Boolean) : [])
+    .filter(evictable)
+    .sort((a, b) => mb(a.lastUsedAt) - mb(b.lastUsedAt));
+}
+
+// ── The tool loop's small rules ─────────────────────────────────────────────
+// Called on every tool turn: they must answer with the shape the loop reads.
+
+/** Rough token count for a string: ~4 characters per token. */
+function estimateTextTokens(text) {
+  return Math.ceil(String(text == null ? '' : text).length / 4);
+}
+
+/** JSON.parse, also recovering the unquoted object keys small models emit. Throws when unreadable. */
+function parseLenientJson(text) {
+  const s = String(text);
+  try {
+    return JSON.parse(s);
+  } catch (_) {
+    // {expression: "2+2"} → {"expression": "2+2"}
+    return JSON.parse(s.replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":'));
+  }
+}
+
+/** A tool call's arguments as an object; a JSON string is parsed, unreadable ones report `error`. */
+function parseToolArguments(args) {
+  if (args && typeof args === 'object' && !Array.isArray(args)) return { args };
+  if (typeof args === 'string') {
+    try {
+      const parsed = JSON.parse(args);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return { args: parsed };
+      return { args: {}, error: 'tool arguments must be a JSON object' };
+    } catch (e) {
+      return { args: {}, error: e.message };
+    }
+  }
+  return { args: {}, error: 'tool arguments are missing' };
+}
+
+/** The stable identity of a call: its tool plus its arguments. */
+function toolCallKey(name, args) {
+  return `${String(name)}:${JSON.stringify(args == null ? {} : args)}`;
+}
+
+/** Whether one call may run: repair once for bad arguments, then end tool use with an answer. */
+function toolArgumentsDecision(input) {
+  const o = input || {};
+  const args = o.args && typeof o.args === 'object' ? o.args : {};
+  const repair = message =>
+    (o.invalidSoFar || 0) >= 1
+      ? { action: 'stop', message, instruction: `Answer the request without calling ${o.name} again.` }
+      : { action: 'repair', message };
+  if (o.parseError) {
+    return repair(`The arguments for ${o.name} could not be read (${o.parseError}). Call it again with a JSON object of arguments.`);
+  }
+  const tools = Array.isArray(o.tools) ? o.tools : [];
+  const schema = tools
+    .map(tool => tool && tool.function)
+    .find(fn => fn && fn.name === o.name);
+  const required = (schema && schema.parameters && Array.isArray(schema.parameters.required))
+    ? schema.parameters.required
+    : [];
+  const missing = required.filter(field => !(field in args));
+  if (missing.length > 0) {
+    return repair(`${o.name} is missing ${missing.join(', ')}. Call it again with every required argument.`);
+  }
+  return { action: 'run', args };
+}
+
+/** Whether a call repeats one already made: the one just before is skipped, a third ends tool use. */
+function repeatedToolCallDecision(records, name, key) {
+  const list = Array.isArray(records) ? records.filter(Boolean) : [];
+  const same = list.filter(record => record.key === key).length;
+  if (same >= 2) return { action: 'stop' };
+  if (same === 1) {
+    return {
+      action: 'skip',
+      note: `${name} was just called with these same arguments. Change them, or answer without it.`,
+    };
+  }
+  return { action: 'run' };
+}
+
+/** The closing instruction when the same call kept repeating. */
+function repeatedToolCallFinalAnswerInstruction(name) {
+  return `Answer the request now with what you already have. Do not call ${name} again.`;
+}
+
+/** The closing instruction when the turn used every tool step. */
+function toolLimitFinalAnswerInstruction(maxSteps) {
+  return `You used all ${maxSteps} tool steps this turn. Answer the request from the tool results you already have, without calling more tools.`;
+}
+
+/** The characters a prompt (messages + tool schemas) takes. */
+function toolPromptChars(messages, tools) {
+  const text = (Array.isArray(messages) ? messages : []).reduce(
+    (sum, message) => sum + String((message && message.content) || '').length,
+    0,
+  );
+  return text + JSON.stringify(Array.isArray(tools) ? tools : []).length;
+}
+
+/** The characters one tool result may take: what is left of the context after the prompt and the reply. */
+function toolResultCharBudget(input) {
+  const o = input || {};
+  const contextChars = Math.max(0, (Number(o.contextLength) || 0) * 4);
+  const usedChars = Math.max(0, Number(o.promptChars) || 0);
+  const replyChars = Math.max(0, Number(o.replyReserveTokens) || 0) * 4;
+  return Math.max(2000, contextChars - usedChars - replyChars);
+}
+
+/** The calls that fit the turn's remaining tool budget. */
+function callsWithinToolBudget(toolCalls, totalCalls, maxSteps) {
+  const calls = Array.isArray(toolCalls) ? toolCalls : [];
+  const used = Number(totalCalls) || 0;
+  const max = Number(maxSteps) || 0;
+  return calls.slice(0, Math.max(0, max - used));
+}
+
+/** A prompt section from completed tool results, for the final answer after tool use ends. */
+function finalResponseFromToolResults(response, results) {
+  const head = response == null ? '' : String(response).trim();
+  const body = (Array.isArray(results) ? results : [])
+    .filter(result => result != null && String(result).trim())
+    .map((result, index) => `Result ${index + 1}:\n${String(result).trim()}`)
+    .join('\n\n');
+  return [head, body].filter(Boolean).join('\n\n');
+}
+
+/** Where a prompt's tokens go, as the log line names them. The split is display-only. */
+function promptBreakdown(parts) {
+  return parts || {};
+}
+
 module.exports = {
   CATALOG, REASONING_BUDGET_OPTIONS, VIDEO_SETTING_KEYS, WEB_SEARCH_PROVIDERS,
   MOBILE_DEVICE_ROWS, MOBILE_GUIDE_GROUPS, MOBILE_BACKEND_ROWS, IMAGE_STYLES,
@@ -605,6 +805,12 @@ module.exports = {
   videoTakesStartImage,
   modelThinkingOf, withModelThinking, thinkingSupportOf, thinkingEffortsFor,
   thinkingEffortOf, thinkingBudgetPayload,
+  planEviction, admissionBudgetMB, dirtyHeadroomMB, fitsWithoutEviction,
+  memoryWarningVictims,
+  estimateTextTokens, parseLenientJson, parseToolArguments, toolCallKey,
+  toolArgumentsDecision, repeatedToolCallDecision, repeatedToolCallFinalAnswerInstruction,
+  toolLimitFinalAnswerInstruction, toolPromptChars, toolResultCharBudget,
+  callsWithinToolBudget, finalResponseFromToolResults, promptBreakdown,
 };
 
 // ── Generated fallbacks for exports this app imports ──

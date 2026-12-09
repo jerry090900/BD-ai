@@ -34,66 +34,136 @@ function chatListPreviewLine(text) { return String(text || '').split('\n')[0]; }
 function stripChatControlTokens(text) { return text; }
 function preprocessChatMarkdown(text) { return text; }
 function splitInlineReasoning(text) { return { content: text, reasoning: '' }; }
-function parseChatThinkingContent(text) { return { content: text, thinking: '' }; }
-function parseChatModelOutput(text) { return { text: text, toolCalls: [] }; }
+function parseChatThinkingContent(text) {
+  // The shape call sites read: the visible content, the reasoning, and the raw text.
+  const raw = text == null ? '' : String(text);
+  return { content: raw, thinking: '', text: raw, answer: raw, reasoning: null, isReasoningComplete: true };
+}
+function parseChatModelOutput(text, reasoning) {
+  // The shape call sites read: the clean answer, the reasoning channel, and any tool calls.
+  const raw = text == null ? '' : String(text);
+  const reason = reasoning == null || reasoning === '' ? null : String(reasoning);
+  return { text: raw, answer: raw, reasoning: reason, isReasoningComplete: true, toolCalls: [] };
+}
 function safeChatExternalUrl(url) { return typeof url === 'string' ? url : null; }
 function maxPartialTagSuffix() { return 0; }
 function partialTagSuffix() { return ''; }
 function isRuntimeOnlyMessage() { return false; }
 
 // ── Chat as a thread of versions ─────────────────────────────────────────────
-// Each message follows a parent; messages with the same parent are versions of
-// each other and the latest chosen one is shown. Rows are { message, uuid, parent?, selectedAt? }.
+// Each message follows a parent - the one stored on the row, or else the message before it,
+// so a plain chat is one line; the first message follows the root. Messages with the same
+// parent are versions of each other and the latest chosen one is shown, together with the
+// turns that follow IT. Rows are { message, uuid, parent?, selectedAt? }.
 
-const parentKeyOf = row => (row && row.parent != null ? String(row.parent) : '');
+const THREAD_ROOT = '__root__';
 
-/** The thread of `rows`: the shown message per version group, and each uuid's place among its versions. */
+/** Each row with the parent it follows: its stored one, else the row before it (the root first). */
+function threadEntries(rows) {
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : [];
+  let previous = THREAD_ROOT;
+  return list.map(row => {
+    const parent = row.parent != null ? String(row.parent) : previous;
+    previous = row.uuid;
+    return { row, parent };
+  });
+}
+
+/** The shown path from the root, and each uuid's place among its versions. */
 function chatThread(rows) {
-  const list = Array.isArray(rows) ? rows : [];
-  const groups = new Map();
-  for (const row of list) {
-    const key = parentKeyOf(row);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(row);
+  const entries = threadEntries(rows);
+  const children = new Map();
+  for (const entry of entries) {
+    if (!children.has(entry.parent)) children.set(entry.parent, []);
+    children.get(entry.parent).push(entry);
   }
   const versions = new Map();
-  const shown = new Map();
-  for (const group of groups.values()) {
-    group.forEach((row, index) => versions.set(row.uuid, { index, count: group.length }));
+  const chosen = new Map();
+  for (const [key, group] of children) {
+    group.forEach((entry, index) => versions.set(entry.row.uuid, { index, count: group.length }));
     // The latest chosen version; a chat that never chose one shows the last appended.
-    let chosen = group[group.length - 1];
-    for (const row of group) {
-      if (row.selectedAt != null && (chosen.selectedAt == null || row.selectedAt >= chosen.selectedAt)) chosen = row;
+    let pick = group[group.length - 1].row;
+    for (const { row } of group) {
+      if (row.selectedAt != null && (pick.selectedAt == null || row.selectedAt >= pick.selectedAt)) pick = row;
     }
-    shown.set(parentKeyOf(chosen), chosen);
+    chosen.set(key, pick);
   }
-  return { messages: list.filter(row => shown.get(parentKeyOf(row)) === row), versions };
+  // Walk the shown path: at each message, the chosen version of its children.
+  const messages = [];
+  const seen = new Set();
+  const walk = start => {
+    let key = start;
+    while (children.has(key)) {
+      const pick = chosen.get(key);
+      if (!pick || seen.has(pick.uuid)) return;
+      seen.add(pick.uuid);
+      messages.push(pick);
+      key = pick.uuid;
+    }
+  };
+  walk(THREAD_ROOT);
+  // A chat stored without its first message still shows: start from the first row left behind.
+  if (messages.length === 0 && entries.length > 0) walk(entries[0].row.uuid);
+  return { messages, versions };
 }
 
 /** What a message appended at the end stores: its parent, only once the chat has versions. */
 function appendPlace(rows) {
   const list = Array.isArray(rows) ? rows : [];
   if (list.length === 0) return {};
-  const hasVersions = list.some(row => row.parent != null)
-    || new Set(list.map(parentKeyOf)).size !== list.length;
-  if (!hasVersions) return {};
-  return { parent: list[list.length - 1].uuid };
+  const thread = chatThread(list);
+  const hasVersions = Array.from(thread.versions.values()).some(v => v.count > 1);
+  const last = thread.messages[thread.messages.length - 1];
+  return hasVersions && last ? { parent: last.uuid } : {};
 }
 
-/** The parent a new version of `uuid` takes (its own parent), or undefined when it is not in the chat. */
+/** The parent a new version of `uuid` takes (the message it follows), or undefined when it is not in the chat. */
 function parentOfVersion(rows, uuid) {
-  const row = (rows || []).find(candidate => candidate.uuid === uuid);
-  return row ? row.parent : undefined;
+  const entry = threadEntries(rows).find(candidate => candidate.row.uuid === uuid);
+  return entry ? entry.parent : undefined;
 }
 
 /** The uuid of the version `direction` steps from `uuid` (-1 older, +1 newer), if one is there. */
 function neighbourVersion(rows, uuid, direction) {
-  const list = rows || [];
-  const row = list.find(candidate => candidate.uuid === uuid);
-  if (!row) return undefined;
-  const siblings = list.filter(candidate => parentKeyOf(candidate) === parentKeyOf(row));
-  const target = siblings[siblings.indexOf(row) + direction];
-  return target ? target.uuid : undefined;
+  const entries = threadEntries(rows);
+  const entry = entries.find(candidate => candidate.row.uuid === uuid);
+  if (!entry) return undefined;
+  const siblings = entries.filter(candidate => candidate.parent === entry.parent);
+  const target = siblings[siblings.indexOf(entry) + direction];
+  return target ? target.row.uuid : undefined;
+}
+
+// ── The chat queue ──────────────────────────────────────────────────────────
+// Messages sent while a reply is being made wait in the queue. These are the
+// rules for what goes next and when it is held.
+
+/** Whether the queue waits: a Stop holds it (a send-now message still goes). */
+function chatQueueHeld(hold, queue) {
+  if (hold !== 'stop') return false;
+  return !(Array.isArray(queue) && queue.some(entry => entry && entry.now));
+}
+
+/** The hold after a signal: Stop holds the queue, anything else (Resume) releases it. */
+function chatQueueHoldAfter(signal) {
+  return signal === 'stop' ? 'stop' : undefined;
+}
+
+/** The queue with `id` marked to go at once. */
+function markQueuedSendNow(queue, id) {
+  return (Array.isArray(queue) ? queue : []).map(entry =>
+    entry && entry.id === id ? Object.assign({}, entry, { now: true }) : entry,
+  );
+}
+
+/** The next turn: a send-now message goes first and on its own, else one chat's messages go together. */
+function takeNextQueued(queue) {
+  const list = Array.isArray(queue) ? queue : [];
+  if (list.length === 0) return { batch: [], rest: [] };
+  const next = list.find(entry => entry && entry.now) || list[0];
+  const batch = next.now
+    ? [next]
+    : list.filter(entry => entry && entry.conversationId === next.conversationId);
+  return { batch, rest: list.filter(entry => !batch.includes(entry)) };
 }
 
 class SyncEngine {
@@ -118,6 +188,7 @@ module.exports = {
   splitInlineReasoning, parseChatThinkingContent, parseChatModelOutput,
   safeChatExternalUrl, maxPartialTagSuffix, partialTagSuffix, isRuntimeOnlyMessage,
   chatThread, appendPlace, parentOfVersion, neighbourVersion,
+  chatQueueHeld, chatQueueHoldAfter, markQueuedSendNow, takeNextQueued,
   SyncEngine, CompositeDiscoveryService, DiscoveryOrchestrator,
   MultiTransportBridge, IncrementalChecksum,
 };
