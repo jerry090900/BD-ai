@@ -15,7 +15,14 @@ const OFFGRID_SYNC_PORT = 47823;
 const REASONING_DELIMITERS = [];
 const TOOL_CALL_OPENERS = [];
 const TOOL_CALL_CLOSERS = [];
-const XML_TOOL_CALL_FUNCTION_MARKER = 'function';
+// The `<function=NAME>` / `<parameter=KEY>VALUE` grammar models emit as text, shared by
+// the tool-call extractor and the display stripper. Each marker is a regex fragment:
+// the capture groups are the name and the parameter key.
+const XML_TOOL_CALL_FUNCTION_MARKER = '<function=([^>]*)>';
+const XML_TOOL_CALL_PARAMETER_MARKER = '<parameter=([^>]*)>';
+// Pairing codes a person reads out and types: no ambiguous characters, short.
+const PAIRING_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PAIRING_CODE_LENGTH = 6;
 
 const KNOWLEDGE_DOCUMENT_ENTITY = 'knowledge_document';
 const NOTE_FILE_ENTITY = 'note_file';
@@ -31,24 +38,93 @@ const PROMPT_ENHANCEMENT_REASONING_LABEL = 'reasoning';
 
 function hasProAccess() { return false; }
 function chatListPreviewLine(text) { return String(text || '').split('\n')[0]; }
-function stripChatControlTokens(text) { return text; }
 function preprocessChatMarkdown(text) { return text; }
-function splitInlineReasoning(text) { return { content: text, reasoning: '' }; }
-function parseChatThinkingContent(text) {
-  // The shape call sites read: the visible content, the reasoning, and the raw text.
-  const raw = text == null ? '' : String(text);
-  return { content: raw, thinking: '', text: raw, answer: raw, reasoning: null, isReasoningComplete: true };
+/** Remove chat control tokens: <|im_end|>, <|channel|>, <|message|>, and a turn's role marker. */
+function stripChatControlTokens(text) {
+  return String(text == null ? '' : text)
+    .replace(/<\|im_start\|>\s*(?:system|user|assistant)?\s*/g, '')
+    .replace(/<\|[^|>]*\|>/g, '')
+    .replace(/<\|[^>]*>/g, '')
+    .trim();
 }
+
+function parseChatThinkingContent(text) {
+  const parsed = parseChatModelOutput(text);
+  return {
+    content: parsed.answer,
+    thinking: parsed.reasoning || '',
+    text: parsed.text,
+    answer: parsed.answer,
+    reasoning: parsed.reasoning,
+    isReasoningComplete: parsed.isReasoningComplete,
+  };
+}
+
+/**
+ * Split raw model output into reasoning and a clean answer. Handles the formats this app's
+ * models emit:  thinking…</think>, Gemma 4's <|channel>thought…<channel|> (closed or cut
+ * off), Qwen's <|channel|>analysis<|message|>…<|channel|>final<|message|>, and a bare
+ * closing </think> (Qwen3's template injects the opener). Control tokens never survive.
+ */
 function parseChatModelOutput(text, reasoning) {
-  // The shape call sites read: the clean answer, the reasoning channel, and any tool calls.
   const raw = text == null ? '' : String(text);
-  const reason = reasoning == null || reasoning === '' ? null : String(reasoning);
-  return { text: raw, answer: raw, reasoning: reason, isReasoningComplete: true, toolCalls: [] };
+  let answer = raw;
+  const thoughts = [];
+  if (reasoning != null && String(reasoning).trim()) thoughts.push(String(reasoning).trim());
+
+  // Qwen channel format: analysis first, then the final answer.
+  const qwenThought = answer.match(/<\|channel\|>analysis<\|message\|>([\s\S]*?)(?=<\|channel\|>|$)/);
+  if (qwenThought) {
+    thoughts.push(qwenThought[1].trim());
+    answer = answer.replace(qwenThought[0], '');
+  }
+  const qwenFinal = answer.match(/<\|channel\|>final<\|message\|>([\s\S]*)$/);
+  if (qwenFinal) answer = qwenFinal[1];
+
+  // Gemma 4 channel: <|channel>thought … <channel|> answer; unclosed means all thought.
+  const gemma = answer.match(/<\|channel>\s*thought\s*([\s\S]*?)(?:<channel\|>|$)/);
+  if (gemma) {
+    thoughts.push(gemma[1].trim());
+    answer = answer.replace(gemma[0], '');
+  }
+
+  //  thinking…</think>, an unclosed opener, or only the closing tag.
+  const openAt = answer.search(/<think[^>]*>/i);
+  const closeAt = answer.search(/<\/think>/i);
+  if (closeAt >= 0) {
+    const insideFrom = openAt >= 0 ? answer.indexOf('>', openAt) + 1 : 0;
+    thoughts.push(answer.slice(insideFrom, closeAt).trim());
+    answer = (openAt >= 0 ? answer.slice(0, openAt) : '') + answer.slice(closeAt + '</think>'.length);
+  } else if (openAt >= 0) {
+    thoughts.push(answer.slice(answer.indexOf('>', openAt) + 1).trim());
+    answer = answer.slice(0, openAt);
+  }
+
+  const cleaned = stripChatControlTokens(answer);
+  const thought = stripChatControlTokens(thoughts.filter(Boolean).join('\n'));
+  return {
+    text: raw,
+    answer: cleaned,
+    reasoning: thought || null,
+    // An opener with no closer is a reply cut off mid-thought.
+    isReasoningComplete: !(/<think[^>]*>/i.test(raw) && !/<\/think>/i.test(raw)),
+    toolCalls: [],
+  };
 }
 function safeChatExternalUrl(url) { return typeof url === 'string' ? url : null; }
 function maxPartialTagSuffix() { return 0; }
 function partialTagSuffix() { return ''; }
 function isRuntimeOnlyMessage() { return false; }
+
+/** Split an inline reasoning block from the answer:  thinking…</think> before the reply. */
+function splitInlineReasoning(text) {
+  const raw = text == null ? '' : String(text);
+  const match = raw.match(/^\s*<(?:think|thought|reasoning)>([\s\S]*?)<\/(?:think|thought|reasoning)>\s*/i);
+  if (!match) return { content: raw, answer: raw, reasoning: '', reasoningLabel: undefined };
+  const reasoning = match[1].trim();
+  const answer = raw.slice(match[0].length);
+  return { content: answer, answer, reasoning, reasoningLabel: reasoning ? 'Thought' : undefined };
+}
 
 // ── Chat as a thread of versions ─────────────────────────────────────────────
 // Each message follows a parent - the one stored on the row, or else the message before it,
@@ -166,16 +242,309 @@ function takeNextQueued(queue) {
   return { batch, rest: list.filter(entry => !batch.includes(entry)) };
 }
 
+// ── Streamed replies from paired devices ───────────────────────────────────
+// A peer's preview is a status phase, a message body, or both. These rules say
+// which, so the phone and the computer draw the same row.
+
+const STATUS_PHASES = new Set(['waiting', 'loading', 'thinking', 'searching', 'ranking', 'opening']);
+
+/** Whether a stream phase is a status (the work row), not the reply itself. */
+function chatStreamPhaseIsStatus(phase) {
+  return STATUS_PHASES.has(String(phase || ''));
+}
+
+/** The words a status phase shows. */
+function chatStreamPhaseLabel(phase, progress) {
+  const label = {
+    waiting: 'Waiting…',
+    loading: 'Loading model…',
+    thinking: 'Thinking…',
+    searching: 'Searching your documents…',
+    ranking: 'Reading your documents…',
+    opening: 'Opening documents…',
+  }[String(phase || '')] || '';
+  const p = progress && Number(progress.total) > 0
+    ? ` ${Math.min(100, Math.round((Number(progress.done) / Number(progress.total)) * 100))}%`
+    : '';
+  return label ? label.replace('…', `${p}…`) : '';
+}
+
+/** Whether a preview already carries reply text (content or reasoning). */
+function chatStreamPreviewHasMessageBody(preview) {
+  return !!(preview && (String(preview.content || '').trim() || String(preview.reasoning || '').trim()));
+}
+
+/** Whether a message is the model's supporting context before an image result: reasoning only. */
+function isSupportingChatContext(input) {
+  const o = input || {};
+  return !!o.reasoningLabel &&
+    String(o.reasoning || '').trim().length > 0 &&
+    String(o.answer || '').trim().length === 0;
+}
+
+/** The previews that belong to one conversation, in order, under a stable id. */
+function chatStreamPreviewRows(previews, conversationId) {
+  const list = Array.isArray(previews) ? previews.filter(Boolean) : [];
+  if (!conversationId) return [];
+  return list
+    .filter(preview => preview.conversationId === undefined || preview.conversationId === conversationId)
+    .map(preview => Object.assign({}, preview, {
+      id: preview.id || `${preview.deviceId || 'peer'}:${preview.messageId || preview.seq || ''}`,
+    }));
+}
+
+/** Start a tool row on a streamed reply: the row the peer's preview adds. */
+function startChatStreamTool(tools, tool) {
+  const list = Array.isArray(tools) ? tools : [];
+  if (!tool) return list;
+  return [...list, Object.assign({ status: 'running' }, tool, { id: tool.id || tool.name })];
+}
+
+/** Complete a tool row on a streamed reply. */
+function completeChatStreamTool(tools, toolName, result) {
+  const list = Array.isArray(tools) ? tools : [];
+  return list.map(tool => tool && tool.name === toolName
+    ? Object.assign({}, tool, { status: 'done', result: result == null ? '' : String(result) })
+    : tool);
+}
+
+// ── Synced message context ─────────────────────────────────────────────────
+
+/** A message's sync context as the wire string, or null when it carries none. */
+function serializeSyncedMessageContext(context) {
+  const c = context || {};
+  const fields = {};
+  for (const [key, value] of Object.entries(c)) {
+    if (value !== undefined && value !== null) fields[key] = value;
+  }
+  if (Object.keys(fields).length === 0) return null;
+  try {
+    return JSON.stringify(fields);
+  } catch (_) {
+    return null;
+  }
+}
+
+/** A synced turn as this device stores it (the fields a message keeps). */
+function projectSyncedMessageTurn(input) {
+  const i = input || {};
+  return {
+    id: i.id,
+    role: i.role,
+    content: String(i.content == null ? '' : i.content),
+    reasoning: i.reasoning,
+    timeline: i.timeline,
+    notice: !!i.notice,
+    toolsOffered: i.toolsOffered,
+    toolArtifacts: i.toolArtifacts,
+    turnKind: i.turnKind,
+    videoStoryId: i.videoStoryId,
+    parent: i.parent,
+    selectedAt: i.selectedAt,
+  };
+}
+
+/** The fields a knowledge document's sync record carries. */
+function createKnowledgeDocumentStateFields(document) {
+  const d = document || {};
+  return Object.assign({}, d, { syncId: d.syncId });
+}
+
+/** The fields a shared file's sync record carries. */
+function createSharedFileStateFields(file) {
+  const f = file || {};
+  return Object.assign({}, f, { syncId: f.syncId });
+}
+
+/** The id a writing-learned record syncs under. */
+function writingLearnedEntityId(item) {
+  const i = item || {};
+  return `writing-learned:${i.id || i.key || i.learnedAt || ''}`;
+}
+
+/** The fields a writing-learned record carries, with when it was learned. */
+function createWritingLearnedFields(item, learnedAt) {
+  return Object.assign({}, item || {}, { learnedAt });
+}
+
+/** Why a transferred model manifest is blocked from registering, or null when it is fine. */
+function ogamModelTransferBlocker(manifest) {
+  const m = manifest || {};
+  if (!m.id || !m.name) return 'The transfer names no model.';
+  if (!Array.isArray(m.files) || m.files.length === 0) return 'The transfer carries no files.';
+  if (!m.files.some(file => file && (file.role === 'primary' || file.role === undefined))) {
+    return 'The transfer has no primary model file.';
+  }
+  return null;
+}
+
+/** The computer id a BD Desktop's health answer names. */
+function readGatewayComputerId(body) {
+  const b = body || {};
+  return String(b.computerId || b.deviceId || b.id || '');
+}
+
+/** Whether a peer's advertised address can be dialled: loopback only reaches this device. */
+function isDialableAddress(host) {
+  const h = String(host || '').trim();
+  if (!h || h === 'localhost' || h === '::1') return false;
+  return !/^127\./.test(h);
+}
+
+/** The TXT record a device advertises over mDNS: its identity as strings. */
+function createTxtRecord(device) {
+  const d = device || {};
+  return {
+    id: String(d.id || ''),
+    name: String(d.name || ''),
+    platform: String(d.platform || ''),
+    version: String(d.version || ''),
+    host: String(d.host || ''),
+    port: String(d.port || ''),
+  };
+}
+
+// ── Blob transfer and checksums ───────────────────────────────────────────
+
+/** A short hex tag for a string (not cryptographic; the shared hash rule is not bundled). */
+function hexTag(text) {
+  let hash = 0x811c9dc5;
+  const s = String(text || '');
+  for (let i = 0; i < s.length; i++) {
+    hash ^= s.charCodeAt(i) & 0xff;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/** The base64 form of a blob key (opaque tag; the shared key rule is not bundled). */
+function blobKeyBase64(key) {
+  const text = hexTag(key);
+  // Simple base64 of the hex tag, using the standard alphabet.
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let out = '';
+  for (let i = 0; i < text.length; i += 3) {
+    const chunk = text.slice(i, i + 3);
+    const codes = [chunk.charCodeAt(0), chunk.charCodeAt(1) || 0, chunk.charCodeAt(2) || 0];
+    const triple = (codes[0] << 16) | (codes[1] << 8) | codes[2];
+    out += alphabet[(triple >> 18) & 63] + alphabet[(triple >> 12) & 63];
+    out += chunk.length > 1 ? alphabet[(triple >> 6) & 63] : '=';
+    out += chunk.length > 2 ? alphabet[triple & 63] : '=';
+  }
+  return out;
+}
+
+/** The token, key and nonce one blob transfer uses (derived tags; the shared crypto is not bundled). */
+function createBlobMaterial(secret, requestId) {
+  return {
+    token: hexTag(`token|${requestId}`),
+    keyBase64: blobKeyBase64(`key|${secret}|${requestId}`),
+    nonceBase64: blobKeyBase64(`nonce|${requestId}`),
+  };
+}
+
+/** The app checksum from a native SHA-512 hex digest: the digest itself, lowercased. */
+function checksumFromSha512Hex(hex) {
+  return String(hex || '').toLowerCase();
+}
+
+// ── Next-message suggestions ───────────────────────────────────────────────
+
+/** The messages the suggestion request is made of: what was asked and answered. */
+function suggestionMessages(input) {
+  const o = input || {};
+  const asked = String(o.asked || '').trim();
+  const answer = String(o.answer || '').trim();
+  return [
+    { role: 'system', content: 'Write the short message the person would most likely send next. One line, no quotes.' },
+    ...(asked ? [{ role: 'user', content: asked }] : []),
+    ...(answer ? [{ role: 'assistant', content: answer }] : []),
+  ];
+}
+
+/** The same request, with the model's own thought as the finished start of its reply. */
+function suggestionAfterThought(messages, thought) {
+  const list = Array.isArray(messages) ? messages : [];
+  return [...list, { role: 'assistant', content: String(thought || '') }];
+}
+
+/** The suggestion text as one clean line: no quotes, label or extra lines. */
+function cleanSuggestion(text) {
+  let out = String(text == null ? '' : text).trim();
+  out = out.replace(/^["'`]+|["'`]+$/g, '').trim();
+  out = out.replace(/^(suggested (?:next )?(?:message|reply)|next message)\s*:\s*/i, '');
+  return out.split('\n').map(line => line.trim()).find(Boolean) || '';
+}
+
 class SyncEngine {
   async start() { return undefined; }
   async stop() { return undefined; }
-  on() { return undefined; }
+  on() { return () => {}; }
+  off() { return undefined; }
+  async pair(_device, _passphrase) { return undefined; }
+  async pairWith(_device, _authenticator) { return undefined; }
+  async cancelPairing(_deviceId) { return undefined; }
+  async identify(_host, _port, _timeoutMs) { return undefined; }
+  async listPairingAttempts() { return []; }
+  async dismissPairingAttempt(_attemptId) { return undefined; }
+  async forget(_deviceId, _expectedMembershipId) { return undefined; }
+  async retryMembershipRevocation(_device) { return undefined; }
+  async dismissMembershipRevocation(_revocationId) { return undefined; }
+  async listMembershipRevocations() { return []; }
+  async reconnect(_device, _sharedSecret, _membershipId) { return undefined; }
+  async disconnect(_deviceId) { return undefined; }
+  async send(_deviceId, _message) { return undefined; }
+  async sendApp(_deviceId, _channel, _data) { return undefined; }
+  isPaired(_deviceId) { return false; }
+}
+class CompositeDiscoveryService {
+  constructor(_options) {}
+  async start() { return undefined; }
+  async stop() { return undefined; }
+  on() { return () => {}; }
   off() { return undefined; }
 }
-class CompositeDiscoveryService {}
-class DiscoveryOrchestrator {}
-class MultiTransportBridge {}
-class IncrementalChecksum {}
+class DiscoveryOrchestrator {
+  constructor(_options) {}
+  async start() { return undefined; }
+  async stop() { return undefined; }
+  async rescan() { return undefined; }
+  async refreshAdvertisement() { return undefined; }
+  async setDiscoverable(_on) { return undefined; }
+  isDiscoverable() { return false; }
+  async setBrowsing(_on) { return undefined; }
+  isBrowsing() { return false; }
+  handleDisconnected(_deviceId, _reason) { return undefined; }
+  getDiscoveryHealthSnapshot() { return { ok: true, browsing: false, discoverable: false }; }
+  getDiscoveryState() { return { devices: [], scanning: false }; }
+  noteAnnounced(_device) { return undefined; }
+  noteRoutes(_deviceId, _routes) { return undefined; }
+  notePeerLink(_deviceId, _event) { return undefined; }
+  noteRosterChanged() { return undefined; }
+  peerLink(_deviceId) { return undefined; }
+}
+class MultiTransportBridge {
+  constructor(_options) { this.boundPort = 0; }
+  async start() { return undefined; }
+  async stop() { return undefined; }
+  getTransportHealthSnapshot() { return { routes: [] }; }
+}
+/** Incremental fallback checksum (FNV-1a): the shared cryptographic rule is not bundled. */
+class IncrementalChecksum {
+  constructor() { this.hash = 0x811c9dc5; this.length = 0; }
+  update(chunk) {
+    const bytes = chunk || [];
+    for (let i = 0; i < bytes.length; i++) {
+      this.hash ^= bytes[i] & 0xff;
+      this.hash = Math.imul(this.hash, 0x01000193) >>> 0;
+    }
+    this.length += bytes.length;
+    return this;
+  }
+  digest() {
+    return `${this.hash.toString(16).padStart(8, '0')}${this.length.toString(16).padStart(8, '0')}`;
+  }
+}
 
 module.exports = {
   BLOB_FRAME_BYTES, BLOB_TOKEN_TTL_MS, CHUNK_SIZE, OFFGRID_SYNC_PORT,
@@ -189,6 +558,15 @@ module.exports = {
   safeChatExternalUrl, maxPartialTagSuffix, partialTagSuffix, isRuntimeOnlyMessage,
   chatThread, appendPlace, parentOfVersion, neighbourVersion,
   chatQueueHeld, chatQueueHoldAfter, markQueuedSendNow, takeNextQueued,
+  chatStreamPhaseIsStatus, chatStreamPhaseLabel, chatStreamPreviewHasMessageBody,
+  isSupportingChatContext, chatStreamPreviewRows, startChatStreamTool, completeChatStreamTool,
+  serializeSyncedMessageContext, projectSyncedMessageTurn,
+  createKnowledgeDocumentStateFields, createSharedFileStateFields,
+  writingLearnedEntityId, createWritingLearnedFields, ogamModelTransferBlocker,
+  readGatewayComputerId, blobKeyBase64, createBlobMaterial, checksumFromSha512Hex,
+  suggestionMessages, suggestionAfterThought, cleanSuggestion,
+  XML_TOOL_CALL_PARAMETER_MARKER, PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH,
+  isDialableAddress, createTxtRecord,
   SyncEngine, CompositeDiscoveryService, DiscoveryOrchestrator,
   MultiTransportBridge, IncrementalChecksum,
 };

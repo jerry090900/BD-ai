@@ -51,14 +51,10 @@ function liveTranscriptParts(session) { return session && session.parts ? sessio
 function fromRealtimeSlices(slices) { return { text: '', parts: slices || [] }; }
 function initialVoiceSession() { return { active: false, turns: [] }; }
 function nextVoiceSession(session) { return session; }
-function secondsLabel(ms) { return (Number(ms || 0) / 1000).toFixed(1) + 's'; }
+function secondsLabel(ms) { return `${(Number(ms || 0) / 1000).toFixed(1)}s`; }
 function micShouldBeOpen() { return false; }
 function speechMayPlay() { return false; }
 
-class SpeechEndpointTimer {
-  arm() { return undefined; }
-  cancel() { return undefined; }
-}
 
 // The component form some screens render draws nothing.
 function SpeechEndpointTimerComponent() { return React.createElement(React.Fragment, null); }

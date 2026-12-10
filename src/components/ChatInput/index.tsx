@@ -36,6 +36,7 @@ import { bestInstalledVideoModel, videoPacksForPhone } from '../../services/phon
 import { AppSheet } from '../AppSheet';
 import { Button } from '../Button';
 import { StyleRow } from '../MediaStyles/StyleRow';
+import { StyleSuggestions } from '../MediaStyles/StyleSuggestions';
 import { NEW_CHAT_STYLE_KEY, useMediaStyleStore } from '../../stores/mediaStyleStore';
 import { useNextMessageStore } from '../../stores/nextMessageStore';
 import { useChatStore } from '../../stores/chatStore';
@@ -203,7 +204,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   showSettingsDot = false,
   onImagePress,
   assistantAvailability = 'no-pro',
-  onAssistantUpgrade,
+  onAssistantUpgrade: _onAssistantUpgrade,
   onAssistantSetupSync,
   onAssistantEnableTools,
   assistantSelected,
@@ -775,6 +776,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           kind={styleKind}
           selectedId={chosenStyle}
           onChange={styleId => pickStyle(styleKind, styleId)}
+        />
+      ) : null}
+      {/* Image mode: one compact row of style chips, so a style is one tap away. */}
+      {styleKind === 'image' ? (
+        <StyleSuggestions
+          kind="image"
+          selectedId={chosenStyle}
+          onPick={styleId => pickStyle('image', styleId)}
         />
       ) : null}
       {/* Scribe's fix for the word at the caret, or Improve for a selection: inside the box it acts on. */}

@@ -14,7 +14,12 @@
 const CATALOG = require('../../../catalog/models.json').sections.models;
 const REASONING_BUDGET_OPTIONS = [];
 const VIDEO_SETTING_KEYS = [];
-const WEB_SEARCH_PROVIDERS = [];
+const WEB_SEARCH_PROVIDERS = [
+  { id: 'builtin', label: 'Built-in search', does: 'Free. Uses the search this app ships with.' },
+  { id: 'searxng', label: 'SearXNG', does: 'Your own SearXNG server.' },
+  { id: 'brave', label: 'Brave Search', does: 'Your own Brave Search API key.' },
+  { id: 'tavily', label: 'Tavily', does: 'Your own Tavily API key.' },
+];
 const MOBILE_DEVICE_ROWS = {
   ios: { defaultBackend: 'metal', benchBackends: ['metal', 'cpu'] },
   'android-npu': { defaultBackend: 'htp', benchBackends: ['htp', 'opencl', 'cpu'] },
@@ -28,8 +33,41 @@ const MOBILE_BACKEND_ROWS = {
   // HTP keeps its smaller batch; guarded backends stay on f16 without saving a session.
   htp: { batch: 128, sessionSave: false, quantizedKv: false },
 };
-const IMAGE_STYLES = [];
-const VIDEO_STYLES = [];
+// The styles a picture or clip can take. Ids match the phone's preview images
+// (src/components/MediaStyles), names are what the row shows, and `words` is what
+// the style adds to the prompt.
+const IMAGE_STYLES = [
+  { id: 'photoreal', name: 'Photorealistic', words: 'photorealistic, natural lighting, true-to-life detail' },
+  { id: 'cinematic', name: 'Cinematic', words: 'cinematic composition, dramatic lighting, film still' },
+  { id: 'anime', name: 'Anime', words: 'anime style, clean line art, vibrant colors' },
+  { id: 'sketch', name: 'Pencil Sketch', words: 'pencil sketch, hand-drawn lines, cross-hatching' },
+  { id: 'watercolor', name: 'Watercolor', words: 'watercolor painting, soft washes, visible paper texture' },
+  { id: 'oil-painting', name: 'Oil Painting', words: 'oil painting, expressive brush strokes, rich texture' },
+  { id: 'monochrome', name: 'Monochrome', words: 'black and white, monochrome, high contrast' },
+  { id: 'neon', name: 'Cyberpunk', words: 'cyberpunk, neon lights, glowing edges' },
+  { id: '3d-render', name: '3D Render', words: '3D render, volumetric lighting, polished surfaces' },
+  { id: 'steampunk', name: 'Steampunk', words: 'steampunk, brass and gears, Victorian machinery' },
+  { id: 'surreal', name: 'Surreal', words: 'surreal, dreamlike, impossible geometry' },
+  { id: 'vintage-film', name: 'Vintage Film', words: 'vintage film photograph, grain, warm faded tones' },
+  { id: 'minimal', name: 'Minimal', words: 'minimal, flat composition, generous negative space' },
+  { id: 'risograph', name: 'Risograph', words: 'risograph print, limited spot colors, ink texture' },
+  { id: 'fantasy-art', name: 'Fantasy', words: 'fantasy art, epic scale, painterly detail' },
+  { id: 'studio-portrait', name: 'Studio Portrait', words: 'studio portrait, soft key light, shallow depth of field' },
+];
+const VIDEO_STYLES = [
+  { id: 'talking-head', name: 'Talking Head', words: 'talking head, centered speaker, shallow depth of field' },
+  { id: 'cinematic', name: 'Cinematic', words: 'cinematic camera move, dramatic light' },
+  { id: 'product', name: 'Product', words: 'product shot, clean background, slow orbit' },
+  { id: 'nature', name: 'Nature', words: 'nature documentary, golden hour' },
+  { id: 'animation', name: 'Animation', words: '2D animation, expressive motion' },
+  { id: 'vintage', name: 'Vintage', words: 'vintage footage, film grain, faded color' },
+];
+
+/** The style `id` of `kind` (image or video), or undefined when it is not one. */
+function mediaStyle(kind, id) {
+  const list = kind === 'video' ? VIDEO_STYLES : IMAGE_STYLES;
+  return list.find(style => style.id === id);
+}
 
 /** Which table row a phone's facts select: iOS, Android with a Hexagon NPU, with an Adreno, or CPU-only. */
 function classifyMobileDevice(device) {
@@ -208,7 +246,9 @@ const MAX_TOOL_RESULT_CHARS = 12000;
 const NEXT_MESSAGE_MAX_TOKENS = 2048;
 const MOBILE_MTP_DRAFT_TOKENS = 3;
 const IPHONE_INFERENCE_THREADS = 4;
-const PHONE_FIT_BUDGET = { soft: 0.55, hard: 0.8 };
+// The fit rule's thresholds as fractions of total RAM: `soft` is where a model starts
+// to be a tight fit, `ceil` is the hard ceiling past which it is not offered.
+const PHONE_FIT_BUDGET = { soft: 0.45, hard: 0.5, ceil: 0.5 };
 const MOBILE_CATALOG_URL = '';
 const DEFAULT_WEB_SEARCH_SETTINGS = { provider: 'none' };
 const THINKING_EFFORT_HINTS = {};
@@ -784,6 +824,570 @@ function promptBreakdown(parts) {
   return parts || {};
 }
 
+// ═══ Filled-in behaviour for the standalone build ═══════════════════════════
+// The private shared package is not bundled with BD-ai. Each function below is
+// the documented rule its call sites (and this repo's own tests) read, kept
+// small and dependency-free.
+
+// ── File names: what a file is ──────────────────────────────────────────────
+
+const fileBaseName = file => String(file || '').split('/').pop().toLowerCase();
+const withoutFileExt = name => name.replace(/\.(gguf|litertlm|bin|safetensors|ckpt|sft)$/i, '');
+
+/** An MTP head carries only the extra draft layers ("mtp-…" or "…-MTP-ONLY-…"), never a model of its own. */
+function isMtpHeadFile(file) {
+  return /(^|[-_.])mtp([-_.]|$)/.test(withoutFileExt(fileBaseName(file)));
+}
+
+/** A draft model speeds another up ("…-DFlash-…" or "…-draft-…") and cannot run alone. */
+function isDraftModelFile(file) {
+  return /(^|[-_.])(dflash|draft)([-_.]|$)/.test(withoutFileExt(fileBaseName(file)));
+}
+
+/** Importance matrices are the quantizer's calibration data, not weights. */
+function isImatrixFile(file) {
+  const name = fileBaseName(file);
+  return name.includes('imatrix') || name.endsWith('.imatrix');
+}
+
+/** A multimodal projector file (mmproj/projector/clip weights). */
+function isMMProjName(file) {
+  const name = fileBaseName(file);
+  return name.endsWith('.gguf') && /mmproj|projector|(^|[-_.])clip([-_.]|$)/.test(name);
+}
+
+/** A file that only serves another model: projector, MTP head, draft model, importance matrix. */
+function isCompanionFile(file) {
+  return isMMProjName(file) || isMtpHeadFile(file) || isDraftModelFile(file) || isImatrixFile(file);
+}
+
+// ── Model identity: which model a file is ──────────────────────────────────
+
+// Quantization and packaging words name HOW a model was made, not WHICH model it
+// is: one projector serves every quant of its model.
+const QUANT_WORD = /(^|[-_.])(q\d+(_[a-z0-9]+)*|iq\d+(_[a-z0-9]+)*|bf16|fp16|f16|fp32|f32|f64|int[48]|qad|ud|kquant)(?=$|[-_.])/g;
+const PACKAGING_WORD = /(^|[-_.])(mmproj|projector|clip|ggml|model|text)(?=$|[-_.])/g;
+
+/** The name+variant a model and its projectors share: no quant, extension, split suffix or packaging word. */
+function modelIdentityStem(fileName) {
+  let name = withoutFileExt(fileBaseName(fileName));
+  name = name.replace(/-\d{5}-of-\d{5}$/, '');
+  name = name.replace(QUANT_WORD, '$1');
+  name = name.replace(PACKAGING_WORD, '$1');
+  return name.replace(/[-_.]{2,}/g, '-').replace(/^[-_.]+|[-_.]+$/g, '');
+}
+
+/** The projectors that may pair with a model: its own name+variant match, else the repo's generic ones
+ *  (a projector naming no model). Another model's projector is never returned. */
+function projectorsFor(modelFileName, files) {
+  const list = Array.isArray(files) ? files : [];
+  const modelStem = modelIdentityStem(modelFileName);
+  const projectors = list.filter(file => file && isMMProjName(file.rfilename));
+  const exact = modelStem
+    ? projectors.filter(file => modelIdentityStem(file.rfilename) === modelStem)
+    : [];
+  if (exact.length > 0) return exact;
+  return projectors.filter(file => modelIdentityStem(file.rfilename) === '');
+}
+
+/** The published MTP head for a model, when the catalog carries one (this build's catalog does not). */
+function mtpHeadForModel(_model) {
+  return null;
+}
+
+/** The published MTP head for a model's primary file, when the catalog carries one. */
+function mtpHeadForPrimaryFile(_fileName) {
+  return null;
+}
+
+/** The model a repo id names, for matching a catalog model across uploaders: "org/Name-GGUF" → "name". */
+function baseModelKey(repoId) {
+  return String(repoId || '').split('/').pop().toLowerCase().replace(/-gguf$/, '');
+}
+
+/** The model card's URL on Hugging Face. */
+function modelCardUrl(repoId, revision) {
+  return `https://huggingface.co/${String(repoId)}/raw/${revision || 'main'}/README.md`;
+}
+
+/** Whether a model card says the model does not reason (so the Thinking toggle stays off). */
+function modelCardDeniesReasoning(card) {
+  return /non[- ]?reasoning|not a reasoning model|does not (?:reason|think|support reasoning)/i.test(String(card || ''));
+}
+
+/** Whether a Hugging Face repo belongs to this app's maker. */
+function isOffGridHfRepo(repoId) {
+  const owner = String(repoId || '').split('/')[0].toLowerCase();
+  return ['offgridai', 'offgrid', 'off-grid-ai', 'jerry090900'].includes(owner);
+}
+
+/** Q4_0 on Android's CPU or NPU: llama.cpp repacks it for ARM and HTP runs it natively. */
+function prefersQ4_0(platform, backend) {
+  return platform === 'android' && (backend === 'cpu' || backend === 'htp');
+}
+
+/** The parameter counts a MoE model's name carries ("35B-A3B" → total 35B, active 3B). */
+function parseMoeParams(name) {
+  const match = String(name || '').match(/(\d+(?:\.\d+)?)\s*B[-_ ]?A(\d+(?:\.\d+)?)\s*B/i);
+  if (!match) return undefined;
+  return { totalParams: `${match[1]}B`, activeParams: `${match[2]}B` };
+}
+
+/** How many cores inference should thread: the phones' performance cluster(s), from capacity or frequency. */
+function androidInferenceThreads(coreValues) {
+  const values = (Array.isArray(coreValues) ? coreValues : [])
+    .filter(value => typeof value === 'number' && Number.isFinite(value) && value > 0);
+  if (values.length === 0) return 0;
+  const best = Math.max(...values);
+  // One cluster: every core whose rating is within a tenth of the best.
+  return values.filter(value => value >= best * 0.9).length;
+}
+
+// ── Memory fit ──────────────────────────────────────────────────────────────
+
+/** The share of RAM the native loader can use: lower on small phones, higher on iOS (entitlement). */
+function phoneLoaderShare(ramGB, platform) {
+  const gb = Number(ramGB);
+  if (!Number.isFinite(gb) || gb <= 0) return 0.5;
+  if (gb <= 4) return 0.5;
+  if (gb <= 8) return 0.6;
+  return platform === 'ios' ? 0.78 : 0.7;
+}
+
+/** The fit budget for a model on this phone: the shared base budget, never past what the loader gives. */
+function phoneFitBudget(platform, ramGB) {
+  // An iPhone maps chat weights under its own 70% chat ceiling.
+  if (platform === 'ios') return { soft: 0.55, hard: 0.7, ceil: 0.7 };
+  const gb = Number(ramGB);
+  if (!Number.isFinite(gb) || gb <= 0) return PHONE_FIT_BUDGET;
+  const share = phoneLoaderShare(gb, 'android');
+  return {
+    soft: Math.min(PHONE_FIT_BUDGET.soft, share),
+    hard: Math.min(PHONE_FIT_BUDGET.hard, share),
+    ceil: Math.min(PHONE_FIT_BUDGET.ceil, share),
+  };
+}
+
+/** The fit verdict for a model of `sizeGB` on a phone with `ramGB`: fits, tight, or will not fit. */
+function fitTier(sizeGB, ramGB, budget) {
+  const b = budget || PHONE_FIT_BUDGET;
+  const ram = Number(ramGB);
+  const size = Number(sizeGB);
+  if (!Number.isFinite(ram) || ram <= 0 || !Number.isFinite(size)) return 'wontFit';
+  const ratio = size / ram;
+  // Exactly AT the ceiling is already too big: the boundary belongs to "won't fit".
+  const ceiling = Number(b.ceil ?? b.hard ?? 0.5);
+  if (ratio >= ceiling) return 'wontFit';
+  const soft = Number(b.soft ?? 0.45);
+  if (ratio > soft) return 'tight';
+  return 'fits';
+}
+
+/** The short label a card shows for a fit tier. */
+function fitLabel(tier) {
+  return { tight: 'Tight fit', fits: 'Fits well', wontFit: 'Won\'t fit' }[String(tier)] || '';
+}
+
+/** Whether the incoming or a resident model holds dirty (unjetsam-able) memory right now. */
+function hasDirtyPressure(residents, spec) {
+  if (spec && spec.dirtyMemory) return true;
+  return (Array.isArray(residents) ? residents : []).some(resident => resident && resident.dirtyMemory);
+}
+
+/** Whether the dirty footprint left after the plan's evictions is past the physical ceiling. */
+function exceedsDirtyCeiling(residents, spec, plan, ceilingMB) {
+  const list = Array.isArray(residents) ? residents : [];
+  const evicted = new Set((plan && Array.isArray(plan.evict) ? plan.evict : []).map(resident => resident && resident.key));
+  const stayingDirtyMB = list
+    .filter(resident => resident && resident.dirtyMemory && !evicted.has(resident.key) && resident.key !== (spec && spec.key))
+    .reduce((sum, resident) => sum + (Number(resident.sizeMB) || 0), 0);
+  const incomingMB = spec && spec.dirtyMemory ? Number(spec.sizeMB) || 0 : 0;
+  const ceiling = Number(ceilingMB);
+  return Number.isFinite(ceiling) ? stayingDirtyMB + incomingMB > ceiling : false;
+}
+
+/** Map the weights from the file: pages are clean and shared, so loading never duplicates the model in RAM. */
+function mobileUseMmap(_platform, _fileType, _totalRamGb) {
+  return true;
+}
+
+/** The cross-turn KV/state cache budget, sized by free RAM (undefined: let the engine keep its default). */
+function stateCacheBudgetMb(freeRamMB) {
+  const free = Number(freeRamMB);
+  if (!Number.isFinite(free) || free <= 0) return undefined;
+  return Math.max(0, Math.min(512, Math.floor(free * 0.1)));
+}
+
+/** On a tight phone, free the idle speech model before a text generation needs its memory. */
+function freesIdleSpeechForGeneration(totalRamMB) {
+  const total = Number(totalRamMB);
+  return Number.isFinite(total) && total > 0 && total <= 6 * 1024;
+}
+
+/** How a reasoning budget reads: Auto, or the token cap. */
+function reasoningBudgetLabel(budget) {
+  if (budget == null || budget === REASONING_BUDGET_AUTO || (typeof budget === 'object' && budget.mode === 'auto')) return 'Auto';
+  const tokens = Number(budget);
+  return Number.isFinite(tokens) && tokens > 0 ? `${tokens} tokens` : 'Auto';
+}
+
+/** The reasoning cap for an OpenAI-compatible request (empty when off or Auto). */
+function reasoningBudgetPayload(enabled, budget) {
+  const tokens = Number(budget);
+  if (!enabled || !Number.isFinite(tokens) || tokens <= 0) return {};
+  return { reasoning: { max_tokens: tokens } };
+}
+
+/** The reasoning fields OpenRouter takes (empty when off). */
+function openRouterReasoningPayload(enabled, budget) {
+  if (!enabled) return {};
+  const tokens = Number(budget);
+  return Number.isFinite(tokens) && tokens > 0
+    ? { reasoning: { max_tokens: tokens } }
+    : { reasoning: { enabled: true } };
+}
+
+// ── Web search ─────────────────────────────────────────────────────────────
+
+/** What a provider needs before it can answer: its own key, or nothing. */
+function webSearchNeeds(provider) {
+  return provider === 'brave' || provider === 'tavily' ? 'key' : 'none';
+}
+
+/** The KDF label a provider's key is stored under. */
+function webSearchKeyName(provider) {
+  return provider === 'brave' ? 'Brave Search key' : provider === 'tavily' ? 'Tavily key' : '';
+}
+
+/** A SearXNG address as a base URL: a scheme, no trailing slash. */
+function normalizeSearxngUrl(url) {
+  let out = String(url || '').trim();
+  if (!out) return '';
+  if (!/^https?:\/\//i.test(out)) out = `https://${out}`;
+  return out.replace(/\/+$/, '');
+}
+
+const searchResult = (title, url, snippet) => ({
+  title: String(title || '').slice(0, 200),
+  url: String(url || ''),
+  snippet: String(snippet || '').slice(0, 500),
+});
+
+/** Run one search: { results, sources }. A provider that cannot answer gives none, never throws. */
+async function searchWeb(query, options) {
+  const o = options || {};
+  const settings = o.settings || {};
+  const provider = settings.provider || 'none';
+  const doFetch = o.fetch || (typeof fetch === 'function' ? fetch : null);
+  const refused = reason => { if (typeof o.onRefused === 'function') o.onRefused(provider, reason); };
+  if (!doFetch || provider === 'none') return { results: [], sources: [] };
+  try {
+    let url;
+    let init = { headers: { Accept: 'application/json' } };
+    if (provider === 'brave') {
+      if (!o.apiKey) { refused('no key'); return { results: [], sources: [] }; }
+      url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}`;
+      init = { headers: { Accept: 'application/json', 'X-Subscription-Token': o.apiKey } };
+    } else if (provider === 'tavily') {
+      if (!o.apiKey) { refused('no key'); return { results: [], sources: [] }; }
+      url = 'https://api.tavily.com/search';
+      init = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, api_key: o.apiKey }),
+      };
+    } else if (provider === 'searxng' && settings.searxngUrl) {
+      url = `${normalizeSearxngUrl(settings.searxngUrl)}/search?q=${encodeURIComponent(query)}&format=json`;
+    } else {
+      // The built-in search has no backend bundled with this build.
+      return { results: [], sources: [] };
+    }
+    const response = await doFetch(url, init);
+    if (!response || !response.ok) { refused(`status ${response && response.status}`); return { results: [], sources: [] }; }
+    const data = await response.json();
+    const raw = provider === 'brave' ? (data.web && data.web.results) || [] : data.results || [];
+    const results = raw.map(row => searchResult(row.title, row.url, row.description || row.content));
+    return { results, sources: results.map(row => row.url) };
+  } catch (error) {
+    refused(error && error.message ? error.message : String(error));
+    return { results: [], sources: [] };
+  }
+}
+
+/** A search's results as the tool message shows them. */
+function formatWebSearchResults(query, results) {
+  const list = Array.isArray(results) ? results : [];
+  if (list.length === 0) return `No results found for "${query}".`;
+  const rows = list.map((row, index) =>
+    `${index + 1}. ${row.title || row.url}\n${row.url}${row.snippet ? `\n${row.snippet}` : ''}`);
+  return `Search results for "${query}":\n\n${rows.join('\n\n')}`;
+}
+
+/** Ask one provider a test question, for the settings screen's Test button. */
+async function testWebSearchProvider(provider, options) {
+  const { results } = await searchWeb('test query', { ...(options || {}), settings: { ...(options && options.settings), provider } });
+  return { ok: true, count: results.length };
+}
+
+/** The credibility a model's author is shown with: this app's maker, LM Studio, or the community. */
+function determineCredibility(owner) {
+  const name = String(owner || '').toLowerCase();
+  if (isOffGridHfRepo(`${name}/x`)) return 'offgrid';
+  if (name.startsWith('lmstudio')) return 'lmstudio';
+  return 'community';
+}
+
+/** A tool result cut to fit the prompt budget. */
+function boundToolResult(result, budget) {
+  const text = typeof result === 'string' ? result : String(result == null ? '' : result);
+  const max = Number.isFinite(budget) && budget > 0 ? Math.min(budget, MAX_TOOL_RESULT_CHARS) : MAX_TOOL_RESULT_CHARS;
+  if (text.length <= max) return text;
+  const note = '\n…[shortened]';
+  return text.slice(0, Math.max(0, max - note.length)) + note;
+}
+
+// ── Image and speech ────────────────────────────────────────────────────────
+
+/** Sampler, scheduler and step count for the kind of image model a name describes. */
+function standardImageModelDefaults(displayName) {
+  const name = String(displayName || '').toLowerCase();
+  if (/flux/.test(name)) return { defaultSteps: 4, sampler: 'euler', scheduler: 'simple' };
+  if (/sdxl|sd ?3|turbo|lightning|hyper/.test(name)) return { defaultSteps: 8, sampler: 'dpm++2m', scheduler: 'karras' };
+  return { defaultSteps: 20, sampler: 'dpm++2m', scheduler: 'karras' };
+}
+
+/** Which engine runs a transcription model: Qwen3-ASR on llama.rn, else whisper.rn. */
+function transcriptionEngineOf(model) {
+  const entry = model || {};
+  const name = `${entry.id || ''} ${entry.name || ''} ${entry.fileName || ''}`.toLowerCase();
+  return /qwen.*asr|asr.*qwen/.test(name) ? 'qwen3-asr' : 'whisper';
+}
+
+/** Whether a transcription engine runs on this platform. */
+function isTranscriptionEngineAvailableOn(engine, platform) {
+  if (engine === 'qwen3-asr') return platform === 'android' || platform === 'ios';
+  return platform === 'android' || platform === 'ios';
+}
+
+/** Whether this build takes a video setting (none are bundled). */
+function acceptsVideoSetting(setting) {
+  return VIDEO_SETTING_KEYS.includes(setting);
+}
+
+/** The default steps for an image model, for the time-per-image estimate. */
+function defaultImageStepsOf(displayName) {
+  return standardImageModelDefaults(displayName).defaultSteps;
+}
+
+// ── Catalog browsing helpers ───────────────────────────────────────────────
+
+/** The name a person reads for a file: no folder, extension or quant, words spaced. */
+function cleanModelName(fileName) {
+  const base = String(fileName || '').split('/').pop().replace(/\.(gguf|safetensors|bin|ckpt|sft)$/i, '');
+  const noQuant = base.replace(/(^|[-_.])(q\d+(_[a-z0-9]+)*|iq\d+(_[a-z0-9]+)*|bf16|fp16|f16|fp32|f32)(?=$|[-_.])/gi, ' ');
+  return noQuant.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || base;
+}
+
+/** The quantization token a file name carries ("Q4_K_M"), or 'Unknown'. */
+function extractQuantization(fileName) {
+  const match = String(fileName || '').match(/(^|[-_.])((?:i?q\d+(?:_[a-z0-9]+)*)|bf16|fp16|f16|fp32|f32)(?=$|[-_.])/i);
+  return match ? match[2].toUpperCase() : 'Unknown';
+}
+
+/** A HF repo resolved to a model the app can run; null when this build cannot list its files. */
+function resolveHuggingFaceModel(_repoId, _options) {
+  return null;
+}
+
+/** Whether a file name is image-model weight (a checkpoint or a diffusion weight). */
+function isSDImageWeight(fileName) {
+  return /\.(gguf|safetensors|ckpt|sft)$/i.test(String(fileName || ''));
+}
+
+/** Whether a checkpoint header names the pieces an image model needs: the diffusion model, its text
+ *  encoder and its VAE. Conservative: a header it cannot read is refused. */
+function isCompleteSDCheckpointHeader(header) {
+  const bytes = header && (header.length !== undefined) ? header : null;
+  if (!bytes || bytes.length < 4) return false;
+  const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+  // Safetensors: a JSON header naming the tensors. GGUF: tensor names sit after the magic.
+  const text = Buffer.from(bytes).toString('latin1');
+  const looksJson = magic.trimStart().startsWith('{') || text.includes('"__metadata__"');
+  const isGguf = magic === 'GGUF';
+  if (!looksJson && !isGguf) return false;
+  const has = pattern => pattern.test(text);
+  const diffusion = has(/diffusion|unet|model\.diffusion_model|double_blocks|single_blocks/i);
+  const encoder = has(/text_encoder|cond_stage|clip|\bte\b|t5|llm/i);
+  const vae = has(/vae|first_stage/i);
+  return diffusion && encoder && vae;
+}
+
+/** Sampler/scheduler defaults for an image weight file. */
+function imageEngineSettings(weight) {
+  return standardImageModelDefaults(String(weight || ''));
+}
+
+/** Bytes as a person reads them ("1.2 GB", "940 MB", "0 B"). */
+function formatFileSize(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return '0 B';
+  if (value >= 1024 ** 4) return `${(value / 1024 ** 4).toFixed(1)} TB`;
+  if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toFixed(1)} GB`;
+  if (value >= 1024 ** 2) return `${(value / 1024 ** 2).toFixed(0)} MB`;
+  if (value >= 1024) return `${(value / 1024).toFixed(0)} KB`;
+  return `${Math.round(value)} B`;
+}
+
+// ── Next-message suggestions ───────────────────────────────────────────────
+
+/** The messages the suggestion request is made of: what was asked and answered. */
+function suggestionMessages(input) {
+  const o = input || {};
+  const asked = String(o.asked || '').trim();
+  const answer = String(o.answer || '').trim();
+  return [
+    { role: 'system', content: 'Write the short message the person would most likely send next. One line, no quotes.' },
+    ...(asked ? [{ role: 'user', content: asked }] : []),
+    ...(answer ? [{ role: 'assistant', content: answer }] : []),
+  ];
+}
+
+/** The same request, with the model's own thought as the finished start of its reply. */
+function suggestionAfterThought(messages, thought) {
+  const list = Array.isArray(messages) ? messages : [];
+  return [...list, { role: 'assistant', content: String(thought || '') }];
+}
+
+/** The suggestion text as one clean line: no quotes, label or extra lines. */
+function cleanSuggestion(text) {
+  let out = String(text == null ? '' : text).trim();
+  out = out.replace(/^["'`]+|["'`]+$/g, '').trim();
+  out = out.replace(/^(suggested (?:next )?(?:message|reply)|next message)\s*:\s*/i, '');
+  return out.split('\n').map(line => line.trim()).find(Boolean) || '';
+}
+
+// ── Guide screen ──────────────────────────────────────────────────────────
+
+// No guide flows are bundled in this build: the flows table is empty and every
+// flow lookup answers null, so questions fall through to the guide's own topics.
+
+/** The guide's "how do I…" flows, with the files that implement them (none bundled here). */
+const GUIDE_FLOWS = [];
+/** Flows whose feature this build does not have. */
+const GUIDE_NOT_SUPPORTED = [];
+
+/** The labels a flow's answer shows (none: the flow table is not bundled). */
+function guideFlowLabels(_flow) {
+  return [];
+}
+
+/** The flow id a starter or pick maps to, if any. */
+function guideFlowForId(_flowId) {
+  return null;
+}
+
+/** The id of the flow the last answer came from, so a follow-up is read against it. */
+function guideLastFlowId(_answers) {
+  return null;
+}
+
+/** The steps of a picked flow, or null when no flow fits. */
+function guideFlowAnswer(_platform, _question, _topics, _options) {
+  return null;
+}
+
+/** The steps of a flow by id, or null. */
+function guideFlowAnswerById(_platform, _flowId, _topics, _platform2) {
+  return null;
+}
+
+/** A guide answer split into text and pick parts, naming the topics it mentions. */
+function guideAnswerParts(content, topics) {
+  const text = String(content || '');
+  const list = Array.isArray(topics) ? topics : [];
+  const mentioned = list.filter(topic => topic && topic.name &&
+    text.toLowerCase().includes(String(topic.name).toLowerCase()));
+  const parts = [];
+  if (text.trim()) parts.push({ kind: 'text', text });
+  if (mentioned.length > 0) {
+    parts.push({ kind: 'picks', picks: mentioned.map(topic => ({ id: topic.id, label: topic.name })) });
+  }
+  return parts;
+}
+
+/** Parts as render blocks (the same kinds the screen draws). */
+function guideAnswerBlocks(parts) {
+  return (Array.isArray(parts) ? parts : []).filter(Boolean);
+}
+
+/** The length a typed answer reveals over: its text characters. */
+function guideAnswerLength(blocks) {
+  return (Array.isArray(blocks) ? blocks : []).reduce(
+    (sum, block) => sum + (block && block.kind === 'text' ? String(block.text || '').length : 0),
+    0,
+  );
+}
+
+/** The blocks as far as `shown` characters reaches. */
+function guideAnswerReveal(blocks, shown) {
+  const limit = Math.max(0, Number(shown) || 0);
+  let left = limit;
+  const out = [];
+  for (const block of Array.isArray(blocks) ? blocks : []) {
+    if (!block) continue;
+    if (block.kind !== 'text') {
+      if (left > 0) out.push(block);
+      continue;
+    }
+    const text = String(block.text || '');
+    if (left <= 0) break;
+    out.push(left >= text.length ? block : { ...block, text: text.slice(0, left) });
+    left -= text.length;
+  }
+  return out;
+}
+
+/** How long typing an answer of `total` characters takes: quick, under a second. */
+function guideTypingMs(total) {
+  const length = Math.max(0, Number(total) || 0);
+  return Math.min(900, Math.max(200, length * 8));
+}
+
+/** How many turns of the conversation to send the small answering model. */
+function guideTurnsToSend(history) {
+  const turns = Array.isArray(history) ? history : [];
+  return Math.min(8, Math.max(1, turns.length));
+}
+
+// ── Remaining small rules ─────────────────────────────────────────────────
+
+/** Why a web search did not answer, as the settings screen names it. */
+const WEB_SEARCH_REASONS = {
+  refused: 'refused',
+  timeout: 'timeout',
+  network: 'network',
+  error: 'error',
+};
+
+/** Whether a message asks for a video (a clip) rather than text or a picture. */
+function isVideoRequest(text) {
+  const t = String(text || '').toLowerCase();
+  if (!/\b(video|clip|animation|animate|movie|film|reel)\b/.test(t)) return false;
+  return /\b(make|create|generate|draw|render|animate|produce|shoot|record)\b/.test(t) ||
+    /\b(video|clip)\s+(of|about|showing|with)\b/.test(t);
+}
+
+/** What a video catalog entry says about one model id. */
+function videoModelInfo(id) {
+  const key = String(id || '');
+  return { id: key, object: 'model', name: key };
+}
+
+/** A storyboard prompt built from a sentence (the template table is not bundled). */
+function templateStoryboard(sentence) {
+  return { prompt: String(sentence || '') };
+}
+
 module.exports = {
   CATALOG, REASONING_BUDGET_OPTIONS, VIDEO_SETTING_KEYS, WEB_SEARCH_PROVIDERS,
   MOBILE_DEVICE_ROWS, MOBILE_GUIDE_GROUPS, MOBILE_BACKEND_ROWS, IMAGE_STYLES,
@@ -811,6 +1415,27 @@ module.exports = {
   toolArgumentsDecision, repeatedToolCallDecision, repeatedToolCallFinalAnswerInstruction,
   toolLimitFinalAnswerInstruction, toolPromptChars, toolResultCharBudget,
   callsWithinToolBudget, finalResponseFromToolResults, promptBreakdown,
+  mediaStyle,
+  isMtpHeadFile, isDraftModelFile, isImatrixFile, isCompanionFile, isMMProjName,
+  modelIdentityStem, projectorsFor, mtpHeadForModel, mtpHeadForPrimaryFile,
+  baseModelKey, modelCardUrl, modelCardDeniesReasoning, isOffGridHfRepo,
+  prefersQ4_0, parseMoeParams, androidInferenceThreads,
+  phoneLoaderShare, phoneFitBudget, fitTier, fitLabel, hasDirtyPressure,
+  exceedsDirtyCeiling, mobileUseMmap, stateCacheBudgetMb,
+  freesIdleSpeechForGeneration, reasoningBudgetLabel, reasoningBudgetPayload,
+  openRouterReasoningPayload,
+  webSearchNeeds, webSearchKeyName, normalizeSearxngUrl, searchWeb,
+  formatWebSearchResults, testWebSearchProvider, determineCredibility, boundToolResult,
+  standardImageModelDefaults, transcriptionEngineOf, isTranscriptionEngineAvailableOn,
+  acceptsVideoSetting, defaultImageStepsOf,
+  cleanModelName, extractQuantization, resolveHuggingFaceModel, isSDImageWeight,
+  isCompleteSDCheckpointHeader, imageEngineSettings, formatFileSize,
+  suggestionMessages, suggestionAfterThought, cleanSuggestion,
+  guideFlowForId, guideLastFlowId, guideFlowAnswer, guideFlowAnswerById,
+  guideAnswerParts, guideAnswerBlocks, guideAnswerLength, guideAnswerReveal,
+  guideTypingMs, guideTurnsToSend,
+  GUIDE_FLOWS, GUIDE_NOT_SUPPORTED, guideFlowLabels, WEB_SEARCH_REASONS,
+  isVideoRequest, videoModelInfo, templateStoryboard,
 };
 
 // ── Generated fallbacks for exports this app imports ──

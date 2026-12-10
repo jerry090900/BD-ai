@@ -13,7 +13,7 @@ try {
   const { Platform } = require('react-native');
   const picked = Platform.select({ ios: { sans: 'System', mono: 'Menlo' }, default: { sans: 'sans-serif', mono: 'monospace' } });
   if (picked) { sans = picked.sans; mono = picked.mono; }
-} catch (e) {
+} catch (_e) {
   // Outside React Native (tooling): keep the defaults above.
 }
 

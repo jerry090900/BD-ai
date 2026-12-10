@@ -50,8 +50,8 @@ export const BLOB_FRAME_BYTES: any;
 export const BLOB_TOKEN_TTL_MS: any;
 export const CHUNK_SIZE: any;
 export function CompositeDiscoveryService(...args: any[]): any;
-export function DiscoveryOrchestrator(...args: any[]): any;
-export function IncrementalChecksum(...args: any[]): any;
+export class DiscoveryOrchestrator { constructor(...args: any[]); [key: string]: any; }
+export class IncrementalChecksum { constructor(...args: any[]); [key: string]: any; }
 export const KNOWLEDGE_DOCUMENT_ENTITY: any;
 export function MultiTransportBridge(...args: any[]): any;
 export const NOTE_FILE_ENTITY: any;
@@ -107,3 +107,13 @@ export function startChatStreamTool(...args: any[]): any;
 export function stripChatControlTokens(...args: any[]): any;
 export function takeNextQueued(...args: any[]): any;
 export function writingLearnedEntityId(...args: any[]): any;
+export const XML_TOOL_CALL_PARAMETER_MARKER: any;
+export const PAIRING_CODE_ALPHABET: any;
+export const PAIRING_CODE_LENGTH: any;
+export function isDialableAddress(...args: any[]): any;
+export function createTxtRecord(...args: any[]): any;
+export type PendingMembershipRevocation = any;
+export type MembershipRevocationTombstone = any;
+export type PersonalMeshRegistrationInput = any;
+export type PairingEntitlementHostAdapter = any;
+export type PairingEntitlementCredential = any;

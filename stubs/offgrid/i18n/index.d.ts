@@ -8,3 +8,4 @@ export function replyLanguageLine(...args: any[]): any;
 export function resolveLocale(...args: any[]): any;
 export function setCatalog(...args: any[]): any;
 export function t(...args: any[]): any;
+export const TRANSLATED_LOCALES: any;

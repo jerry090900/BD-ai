@@ -146,11 +146,15 @@ function replyLanguageDefault() { return false; }
 function replyLanguageLine(appLanguage, replyInLanguage) {
   if (!replyInLanguage) return '';
   const name = (LOCALES.find((l) => l.code === normalize(appLanguage)) || LOCALES[0]).name;
-  return 'Reply in ' + name + '.';
+  return `Reply in ${name}.`;
 }
 
+// Languages that ship their own translated catalog. This build ships English only
+// (every other language falls back to it), so the list is empty.
+const TRANSLATED_LOCALES = [];
+
 module.exports = {
-  LOCALES, resolveLocale, setCatalog, activeLocale, t,
+  LOCALES, TRANSLATED_LOCALES, resolveLocale, setCatalog, activeLocale, t,
   replyLanguageDefault, replyLanguageLine,
 };
 

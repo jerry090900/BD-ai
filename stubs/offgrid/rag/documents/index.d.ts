@@ -25,3 +25,4 @@ export function indexedText(...args: any[]): any;
 export function parseSearchBlock(...args: any[]): any;
 export function splitCitations(...args: any[]): any;
 export function textParts(...args: any[]): any;
+export function searchBlock(...args: any[]): any;

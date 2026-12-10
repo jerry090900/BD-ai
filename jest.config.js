@@ -1,5 +1,3 @@
-const path = require('node:path');
-const fs = require('node:fs');
 
 // Suites under THIS repo's __tests__ that import the private @offgrid/pro package.
 // That package is not part of this build, so they are always ignored and the package

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, Linking } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { LoadingDots } from './LoadingDots';
 import Icon from 'react-native-vector-icons/Feather';
@@ -312,6 +312,8 @@ interface ModelInfoBadgesProps {
   isRepairingVision?: boolean;
   isCompatible: boolean;
   incompatibleReason: string | undefined;
+  /** Where the model comes from (its Hugging Face page or the official repo it downloads from). */
+  sourceUrl?: string;
 }
 
 export const ModelInfoBadges: React.FC<ModelInfoBadgesProps> = ({
@@ -324,6 +326,7 @@ export const ModelInfoBadges: React.FC<ModelInfoBadgesProps> = ({
   isRepairingVision = false,
   isCompatible,
   incompatibleReason,
+  sourceUrl,
 }) => {
   const styles = useThemedStyles(createStyles);
 
@@ -383,6 +386,17 @@ export const ModelInfoBadges: React.FC<ModelInfoBadgesProps> = ({
           <Text style={styles.warningText}>{incompatibleReason ?? 'Too large'}</Text>
         </View>
       )}
+      {sourceUrl ? (
+        <TouchableOpacity
+          style={styles.infoBadge}
+          onPress={() => { triggerHaptic('selection'); Linking.openURL(sourceUrl).catch(() => {}); }}
+          accessibilityRole="link"
+          accessibilityLabel="Open the model source"
+          testID="model-source-link"
+        >
+          <Text style={styles.infoText}>Source ↗</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
