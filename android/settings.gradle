@@ -1,7 +1,7 @@
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
-rootProject.name = 'BD'
+rootProject.name = 'BD-ai'
 include ':app'
 // The bundled chat model, as two Play AI packs (bundled-model.gradle).
 include ':chat_model', ':chat_mmproj'
