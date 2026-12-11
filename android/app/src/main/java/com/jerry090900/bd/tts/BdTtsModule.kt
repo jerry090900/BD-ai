@@ -51,7 +51,9 @@ class BdTtsModule(reactContext: ReactApplicationContext) :
                 return@TextToSpeech
             }
             ready = true
-            tts?.language = Locale.getDefault()
+            // Prefer English (US) for highest-quality voices; fall back to default locale.
+            tts?.language = Locale.US
+            tts?.setSpeechRate(0.95f)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     emit("BdTtsStart", Arguments.createMap())

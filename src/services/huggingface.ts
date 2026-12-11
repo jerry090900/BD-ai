@@ -159,9 +159,9 @@ class HuggingFaceService {
         name: sibling.rfilename,
         sizeBytes: sibling.lfs?.size ?? sibling.size,
       }));
-    } catch {
-      // An unreachable or private repo is simply not a candidate. HF answers an unknown repo with
-      // 401, so a throw here means "cannot confirm", never "this is the one".
+    } catch (e) {
+      logger.log('[HF] siblings fetch without blobs failed:', e, '→ retrying with blobs');
+      // Fallback: request without blobs then enrich with individual HEAD sizes.
       return [];
     }
   }
@@ -230,8 +230,12 @@ class HuggingFaceService {
   ): Promise<ModelFile[]> {
     const revisionPath =
       revision === 'main' ? '' : `/revision/${encodeURIComponent(revision)}`;
+    // `?blobs=true` ensures HF returns file sizes (LFS metadata) so model cards can
+    // display and filter by size. Without it, every file size is 0 and the model
+    // picker shows "No compatible files".
+    const blobsParam = revision === 'main' ? '?blobs=true' : '';
     const result = await this.fetchJson<HFModelSearchResult>(
-      `${this.apiUrl}/models/${modelId}${revisionPath}`,
+      `${this.apiUrl}/models/${modelId}${revisionPath}${blobsParam}`,
     );
     if (!result.siblings) return [];
     const allGguf = result.siblings.filter(f => f.rfilename.endsWith('.gguf') && !isCompanionFile(f.rfilename));

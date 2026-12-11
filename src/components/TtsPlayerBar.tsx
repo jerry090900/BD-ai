@@ -62,13 +62,12 @@ export const TtsPlayerBar: React.FC = () => {
 };
 
 const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
-  // Floats over the chat's top edge; the chat's own header stays under it untouched.
+  // Sits in-flow below the ChatHeader; messages scroll under it.
   bar: {
-    position: 'absolute' as const,
-    top: SPACING.sm,
+    position: 'relative' as const,
     left: SPACING.lg,
     right: SPACING.lg,
-    zIndex: 20,
+    marginTop: 8,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: SPACING.sm,

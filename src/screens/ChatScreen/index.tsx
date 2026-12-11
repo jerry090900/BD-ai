@@ -319,14 +319,14 @@ export const ChatScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* The living field behind the conversation: it answers touch and breathes, as on every tab. */}
       <LivingField active={isFocused} />
-      {/* Read aloud: floats over the chat's top edge while a message is spoken. */}
-      <TtsPlayerBar />
       <KeyboardAvoidingView
         testID="chat-screen"
         style={styles.keyboardView}
         behavior="padding"
         keyboardVerticalOffset={0}
       >
+        {/* Read aloud: sits below the header in-flow, so it doesn't cover it. */}
+        <TtsPlayerBar />
         <ChatHeader
           styles={styles}
           colors={colors}

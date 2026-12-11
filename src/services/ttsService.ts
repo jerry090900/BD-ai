@@ -8,6 +8,7 @@
  */
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import logger from '../utils/logger';
+import { normalizeTtsText } from '../utils/ttsTextNormalizer';
 
 export interface TtsHandlers {
   /** How much of the text has been spoken, 0..1. */
@@ -52,7 +53,8 @@ function systemTtsEngine(): TtsEngine | null {
         }),
       ];
       const cleanup = () => subscriptions.forEach(subscription => subscription.remove());
-      native.speak(text, 1).catch((error: Error) => {
+      const normalized = normalizeTtsText(text);
+      native.speak(normalized, 1).catch((error: Error) => {
         cleanup();
         handlers.onError(error?.message || 'Text to speech failed.');
       });
