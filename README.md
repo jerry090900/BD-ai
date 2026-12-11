@@ -1,49 +1,100 @@
 <div align="center">
 
-<img src="src/assets/logo.png" alt="BD-ai logo" width="180" />
+<img src="assets/bd-ai-logo.svg" alt="BD-ai blue and cyan AI network logo" width="190" />
 
 # BD-ai
 
-### Your personal AI command center for Android
+### YOUR PERSONAL AI OPERATING SYSTEM
 
-**One Android workspace for local AI, connected AI, tools, memory, and everyday assistance.**
+**One Android workspace. Multiple AI brains. Your control.**
+
+<p>
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/AI-Local%20%2B%20Cloud-1677FF?style=for-the-badge" alt="Local and cloud AI" />
+  <img src="https://img.shields.io/badge/Experience-Personal%20AI-7C3AED?style=for-the-badge" alt="Personal AI" />
+</p>
+
+[Explore the repository](https://github.com/jerry090900/BD-ai) · [Report a bug](https://github.com/jerry090900/BD-ai/issues)
 
 </div>
 
 ---
 
-## Meet BD-ai
+## ✦ AI that works your way
 
-BD-ai brings your AI assistants, models, tools, and personal knowledge together in one place. Choose how your assistant works: use a supported local model on your device, connect to an AI server you trust, or combine both approaches.
+BD-ai brings local models, cloud AI providers, tools, and personal knowledge into one Android workspace. Choose the models and services you trust, connect your own AI server, and shape the assistant around the way you work.
 
-BD-ai is designed around choice, privacy, and practical features—not one fixed AI provider.
+**Not just a chatbot. A flexible home for your AI workflow.**
 
-## What you can do
+## ⚡ What you can do
 
-- **Use local AI** — Run supported models on your Android device when compatible with your hardware.
-- **Connect your AI** — Add compatible AI providers and your own server endpoints.
-- **Search the web** — Use supported search tools to find current information.
-- **Work with files** — Bring documents and other supported files into your conversations.
-- **Build knowledge** — Keep useful information organized and retrieve it when needed.
-- **Use images and vision** — Work with supported image-generation and image-understanding models.
-- **Talk naturally** — Use supported voice input features.
-- **Extend with tools** — Connect compatible tools and services to give your assistant more abilities.
-- **Control your setup** — Choose models and services based on your needs, device, and preferences.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-Feature availability depends on the selected model, connected service, Android device, and configuration. Remote services may process the information you send to them; check their privacy practices before connecting.
+### 🧠 Local AI
+Run supported models directly on your Android device when your hardware and model are compatible.
 
-## Made for Android
+### ☁️ Connect your AI
+Connect compatible AI providers and your own server endpoints.
 
-BD-ai is an Android-focused AI workspace. This page describes the Android product; other platforms are not presented as supported targets.
+### 🌐 Web tools
+Use supported web-search and utility tools to help your assistant find and work with information.
 
-## Your AI, your choice
+### 📚 Personal knowledge
+Organize useful information and project documents, then retrieve relevant context in conversations.
 
-Use the providers and models you prefer. Keep control over which services you connect and what information you share.
+</td>
+<td width="50%" valign="top">
+
+### 🖼️ Image & vision
+Work with supported image-generation and image-understanding models.
+
+### 🎙️ Voice
+Use supported voice-input features to interact more naturally.
+
+### 📂 File workspace
+Bring supported documents and files into your conversations for analysis.
+
+### 🧩 Extensible tools
+Connect compatible tools and services to expand what your assistant can do.
+
+</td>
+</tr>
+</table>
+
+## 🔷 One workspace. Your choice.
+
+| Choose | What it means |
+|:--|:--|
+| **Local models** | Keep supported AI processing on your device. |
+| **Cloud models** | Connect to the AI services you prefer. |
+| **Your own server** | Use a compatible endpoint you control or trust. |
+| **Hybrid workflow** | Combine local and remote capabilities when useful. |
+
+## 📱 Built for Android
+
+BD-ai is focused on the Android experience. Feature availability and performance depend on your device, selected model, connected service, and configuration.
+
+## 🔐 Privacy & control
+
+You decide which providers and servers to connect. Local processing and remote services behave differently: a remote provider receives the information needed to answer your request. Review the privacy practices of any service before sharing sensitive information.
+
+## 🚀 The idea behind BD-ai
+
+- **Freedom:** choose the models and providers that suit you.
+- **Flexibility:** bring local AI and connected AI into one workspace.
+- **Ownership:** connect your own compatible server.
+- **Practicality:** focus on tools and features that help in everyday use.
 
 ---
 
 <div align="center">
 
-**BD-ai — Your AI. Your device. Your choice.**
+### BD-ai
+
+**Your AI. Your device. Your choice.**
+
+<sub>Built for Android · Designed around your AI workflow</sub>
 
 </div>
