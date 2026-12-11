@@ -245,10 +245,16 @@ export function useTextModels(setAlertState: (s: AlertState) => void) {
     }
     try {
       const files = await huggingFaceService.getModelFiles(model.id);
-      setModelFiles(files);
+      // A catalog model whose repo cannot be listed (offline, private, renamed) still has its
+      // files in the catalog: offer those instead of an empty Sizes sheet.
+      setModelFiles(files.length > 0 ? files : model.files ?? []);
     } catch {
-      setAlertState(showAlert('Error', 'Failed to load model files.'));
-      setModelFiles([]);
+      if (model.files && model.files.length > 0) {
+        setModelFiles(model.files);
+      } else {
+        setAlertState(showAlert('Error', 'Failed to load model files.'));
+        setModelFiles([]);
+      }
     } finally {
       setIsLoadingFiles(false);
     }

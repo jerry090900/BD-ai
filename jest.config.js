@@ -84,7 +84,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['**/__tests__/**/*.test.ts', '**/__tests__/**/*.test.tsx'],
   testPathIgnorePatterns: [
-    '/node_modules/', '/android/', '/ios/', '/e2e/',
+    '/node_modules/', '/android/', '/ios/', '/_archive_ios/', '/e2e/',
     ...proDependentTestPaths,
   ],
   // Stale agent git-worktrees under .claude/worktrees/ each carry a full repo copy (incl. their own

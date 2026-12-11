@@ -226,56 +226,6 @@ jobs:
           path: android/app/build/reports/tests/
           if-no-files-found: ignore
 
-  ios:
-    name: ios tests
-    needs: changes
-    if: ${{ needs.changes.outputs.native == 'true' }}
-    runs-on: macos-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      # Start the simulator now, so its first-boot set-up runs during the install and build instead
-      # of during the tests; scripts/test-ios.sh waits for the boot to finish on this same device.
-      - name: Boot the iOS simulator
-        run: |
-          id="$(bash scripts/ios-simulator-id.sh)"
-          echo "IOS_SIMULATOR_ID=$id" >> "$GITHUB_ENV"
-          # In the background: the boot itself took a minute of this step (2026-11-10).
-          nohup xcrun simctl boot "$id" >/dev/null 2>&1 &
-
-      - name: Set up the workspace
-        uses: ./.github/actions/setup-mobile
-        with:
-          private-token: ${{ github.event_name != 'workflow_dispatch' && secrets.PRO_SUBMODULE_PAT || '' }}
-
-      - name: Set up the iOS build
-        id: ios
-        uses: ./.github/actions/setup-ios
-        with:
-          configuration: debug
-
-      - name: Run iOS tests
-        id: ios_tests
-        env:
-          XCODE_XCCONFIG_FILE: ${{ steps.ios.outputs.xcconfig }}
-        run: npm run test:ios
-
-      - name: Save Xcode module cache
-        if: ${{ !cancelled() && steps.ios_tests.outcome != 'skipped' && steps.ios.outputs.modules-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
-          key: ${{ steps.ios.outputs.modules-key }}
-
-      - name: Upload iOS test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-test-results
-          path: ~/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
-          if-no-files-found: ignore
-
   # The Android video runtime a UAT build restores (.github/actions/setup-android). The JVM tests
   # above never build it, so main's push saves it here and the first beta after a merge restores it
   # instead of building cold. It looks up its key without downloading and builds only on a miss.
@@ -317,9 +267,9 @@ jobs:
           native=true
           if [ -n "$PR" ]; then
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
-            if grep -Eq '^(scripts/video/|scripts/prepare-video-runtime\.sh$|scripts/build-video-ios\.sh$)' "$RUNNER_TEMP/files.txt"; then video=true; fi
+            if grep -Eq '^(scripts/video/|scripts/prepare-video-runtime\.sh$)' "$RUNNER_TEMP/files.txt"; then video=true; fi
             native=false
-            if grep -Eq '^(ios/|android/|patches/|\.github/|package(-lock)?\.json$|Gemfile|react-native\.config\.js$|app\.json$|scripts/video/|scripts/(test-ios|test-android|ios-simulator-id|download-prebuilt-binaries|xcode-ccache)[^/]*$)' "$RUNNER_TEMP/files.txt"; then native=true; fi
+            if grep -Eq '^(android/|patches/|\.github/|package(-lock)?\.json$|react-native\.config\.js$|app\.json$|scripts/video/|scripts/(test-android|download-prebuilt-binaries)[^/]*$)' "$RUNNER_TEMP/files.txt"; then native=true; fi
           fi
           echo "video=$video" | tee -a "$GITHUB_OUTPUT"
           echo "native=$native" | tee -a "$GITHUB_OUTPUT"
@@ -368,30 +318,10 @@ jobs:
       - name: Build the native libraries (arm64, release)
         run: cd android && ./gradlew :app:externalNativeBuildRelease -PreactNativeArchitectures=arm64-v8a
 
-  # iOS: the patched source built into the xcframework for device and simulator, as pod install does.
-  video-ios:
-    name: video runtime (iOS)
-    needs: changes
-    if: ${{ needs.changes.outputs.video == 'true' }}
-    runs-on: macos-latest
-    timeout-minutes: 90
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Build the video runtime from source
-        run: bash scripts/build-video-ios.sh
-
-      - name: Check the framework for each platform
-        run: |
-          for platform in ios-arm64 ios-arm64-simulator; do
-            test -s "native/video/OffgridVideoRuntime.xcframework/$platform/OffgridVideoRuntime.framework/OffgridVideoRuntime"
-          done
-
   # One check to require, and the name the single job had: green only when every job above is. The
   # video runtime jobs may be skipped only when the pull request leaves their inputs alone.
   ci:
-    needs: [gates, jest, coverage, android, ios, changes, video-android, video-ios]
+    needs: [gates, jest, coverage, android, changes, video-android]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -399,9 +329,9 @@ jobs:
         env:
           RESULTS: ${{ needs.gates.result }} ${{ needs.jest.result }} ${{ needs.coverage.result }} ${{ needs.changes.result }}
           NATIVE: ${{ needs.changes.outputs.native }}
-          NATIVE_RESULTS: ${{ needs.android.result }} ${{ needs.ios.result }}
+          NATIVE_RESULTS: ${{ needs.android.result }}
           VIDEO: ${{ needs.changes.outputs.video }}
-          VIDEO_RESULTS: ${{ needs.video-android.result }} ${{ needs.video-ios.result }}
+          VIDEO_RESULTS: ${{ needs.video-android.result }}
         run: |
           echo "jobs: $RESULTS; native changed: $NATIVE, tests: $NATIVE_RESULTS; video runtime moved: $VIDEO; video builds: $VIDEO_RESULTS"
           for result in $RESULTS; do [ "$result" = success ] || exit 1; done

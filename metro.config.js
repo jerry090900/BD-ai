@@ -41,6 +41,8 @@ const stubWatchFolders = [
 const config = {
   watchFolders: stubWatchFolders,
   resolver: {
+    // The archived iOS project is not part of the Android app: keep it out of the graph.
+    blockList: [/\/_archive_ios\/.*/],
     // Metro falls back here so @babel/runtime and all other peer deps are found.
     nodeModulesPaths: [path.resolve(__dirname, 'node_modules')],
     resolveRequest: (context, moduleName, platform) => {

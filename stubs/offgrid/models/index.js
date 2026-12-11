@@ -385,16 +385,14 @@ function isRawModelName(name) {
 }
 
 /**
- * The readable name read out of a file: no folder, extension, split-part marker or quant tag, and
- * dashes/underscores as spaces ("K2-Horizon-4B-Q4_K_M.gguf" → "K2 Horizon 4B").
+ * The name a GGUF file goes by: no folder, extension or split-part marker, but the quant kept -
+ * a size list names each file by it ("Qwen3-1.7B-Q4_K_M"), so the sizes stay apart.
  */
 function splitGgufModelName(file) {
-  let name = String(file || '').trim().split('/').pop() || '';
-  name = name
+  const name = String(file || '').trim().split('/').pop() || '';
+  return name
     .replace(/\.(gguf|bin|onnx|pte)$/i, '')
-    .replace(/-\d{5}-of-\d{5}$/i, '')
-    .replace(QUANT_TOKEN, '');
-  return name.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/-\d{5}-of-\d{5}$/i, '');
 }
 
 // ── Model-file listing (import and download paths call these) ──

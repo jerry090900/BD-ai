@@ -38,7 +38,14 @@ const PROMPT_ENHANCEMENT_REASONING_LABEL = 'reasoning';
 
 function hasProAccess() { return false; }
 function chatListPreviewLine(text) { return String(text || '').split('\n')[0]; }
-function preprocessChatMarkdown(text) { return text; }
+/** Escape asterisks used as multiplication (digit*digit, chains included) so markdown keeps them
+ *  literal: 5*5*5*5 reads as maths, not as emphasis. */
+function preprocessChatMarkdown(text) {
+  return String(text == null ? '' : text).replace(
+    /(\d)((?:\*\d)+)/g,
+    (_whole, digit, chain) => digit + chain.replace(/\*/g, '\\*'),
+  );
+}
 /** Remove chat control tokens: <|im_end|>, <|channel|>, <|message|>, and a turn's role marker. */
 function stripChatControlTokens(text) {
   return String(text == null ? '' : text)
@@ -56,6 +63,7 @@ function parseChatThinkingContent(text) {
     text: parsed.text,
     answer: parsed.answer,
     reasoning: parsed.reasoning,
+    ...(parsed.reasoningLabel ? { thinkingLabel: parsed.reasoningLabel } : {}),
     isReasoningComplete: parsed.isReasoningComplete,
   };
 }
@@ -101,11 +109,19 @@ function parseChatModelOutput(text, reasoning) {
   }
 
   const cleaned = stripChatControlTokens(answer);
-  const thought = stripChatControlTokens(thoughts.filter(Boolean).join('\n'));
+  let thought = stripChatControlTokens(thoughts.filter(Boolean).join('\n'));
+  // A leading __LABEL:Name__ marker names the thinking step; it is not part of the text.
+  let reasoningLabel;
+  const label = thought.match(/^__LABEL:([\s\S]*?)__\s*/);
+  if (label) {
+    reasoningLabel = label[1].trim();
+    thought = thought.slice(label[0].length).trim();
+  }
   return {
     text: raw,
     answer: cleaned,
     reasoning: thought || null,
+    ...(reasoningLabel ? { reasoningLabel } : {}),
     // An opener with no closer is a reply cut off mid-thought.
     isReasoningComplete: !(/<think[^>]*>/i.test(raw) && !/<\/think>/i.test(raw)),
     toolCalls: [],
@@ -368,7 +384,7 @@ function createWritingLearnedFields(item, learnedAt) {
 }
 
 /** Why a transferred model manifest is blocked from registering, or null when it is fine. */
-function ogamModelTransferBlocker(manifest) {
+function bdModelTransferBlocker(manifest) {
   const m = manifest || {};
   if (!m.id || !m.name) return 'The transfer names no model.';
   if (!Array.isArray(m.files) || m.files.length === 0) return 'The transfer carries no files.';
@@ -562,7 +578,7 @@ module.exports = {
   isSupportingChatContext, chatStreamPreviewRows, startChatStreamTool, completeChatStreamTool,
   serializeSyncedMessageContext, projectSyncedMessageTurn,
   createKnowledgeDocumentStateFields, createSharedFileStateFields,
-  writingLearnedEntityId, createWritingLearnedFields, ogamModelTransferBlocker,
+  writingLearnedEntityId, createWritingLearnedFields, bdModelTransferBlocker,
   readGatewayComputerId, blobKeyBase64, createBlobMaterial, checksumFromSha512Hex,
   suggestionMessages, suggestionAfterThought, cleanSuggestion,
   XML_TOOL_CALL_PARAMETER_MARKER, PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH,
@@ -618,7 +634,7 @@ if (module.exports.isSupportingChatContext === undefined) module.exports.isSuppo
 if (module.exports.markQueuedSendNow === undefined) module.exports.markQueuedSendNow = function () { return undefined; };
 if (module.exports.maxPartialTagSuffix === undefined) module.exports.maxPartialTagSuffix = function () { return undefined; };
 if (module.exports.neighbourVersion === undefined) module.exports.neighbourVersion = function () { return undefined; };
-if (module.exports.ogamModelTransferBlocker === undefined) module.exports.ogamModelTransferBlocker = function () { return undefined; };
+if (module.exports.bdModelTransferBlocker === undefined) module.exports.bdModelTransferBlocker = function () { return undefined; };
 if (module.exports.parentOfVersion === undefined) module.exports.parentOfVersion = function () { return undefined; };
 if (module.exports.parseChatModelOutput === undefined) module.exports.parseChatModelOutput = function () { return undefined; };
 if (module.exports.parseChatThinkingContent === undefined) module.exports.parseChatThinkingContent = function () { return undefined; };

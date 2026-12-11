@@ -9,6 +9,7 @@
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
+    "_archive_ios",
     "**/node_modules", "**/Pods",
     // Tests that import the private @offgrid/pro package, which this build does not
     // include. Keep in lockstep with jest.config.js testPathIgnorePatterns.

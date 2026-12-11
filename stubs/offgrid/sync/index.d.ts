@@ -92,7 +92,7 @@ export function isSupportingChatContext(...args: any[]): any;
 export function markQueuedSendNow(...args: any[]): any;
 export function maxPartialTagSuffix(...args: any[]): any;
 export function neighbourVersion(...args: any[]): any;
-export function ogamModelTransferBlocker(...args: any[]): any;
+export function bdModelTransferBlocker(...args: any[]): any;
 export function parentOfVersion(...args: any[]): any;
 export function parseChatModelOutput(...args: any[]): any;
 export function parseChatThinkingContent(...args: any[]): any;
