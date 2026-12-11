@@ -1,0 +1,28 @@
+// Loose declaration surface for @offgrid/speech (inert behaviour).
+export type LiveTranscript = any;
+export type VoiceSession = any;
+export type VoiceSessionEvent = any;
+export type VoiceTurnMode = any;
+export const DEFAULT_SILENCE_AFTER_SPEECH_MS: any;
+export const DEFAULT_SPEAKER_DRAIN_MS: any;
+export const EMPTY_LIVE_TRANSCRIPT: any;
+export const SILENCE_AFTER_SPEECH_CHOICES_MS: any;
+export const SPEAKER_DRAIN_CHOICES_MS: any;
+export const SPEECH_ONSET_LOOKBACK_MS: any;
+export function SpeechEndpointTimer(...args: any[]): any;
+export const VOICE_DELAY_LABELS: any;
+export const VOICE_TURN_LABELS: any;
+export const WAV_HEADER_BYTES: any;
+export const WAV_HEADER_SCAN_BYTES: any;
+export function fromRealtimeSlices(...args: any[]): any;
+export function initialVoiceSession(...args: any[]): any;
+export function liveTranscriptParts(...args: any[]): any;
+export function liveTranscriptText(...args: any[]): any;
+export function micShouldBeOpen(...args: any[]): any;
+export function nextVoiceSession(...args: any[]): any;
+export function planWavTrim(...args: any[]): any;
+export function secondsLabel(...args: any[]): any;
+export function speechMayPlay(...args: any[]): any;
+export function transcriptionLanguageFor(...args: any[]): any;
+export function transcriptionLanguages(...args: any[]): any;
+export function whisperModelFor(...args: any[]): any;

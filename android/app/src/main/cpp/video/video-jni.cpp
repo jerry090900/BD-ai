@@ -28,7 +28,7 @@ static std::string string(JNIEnv *env, jstring value) {
   return result;
 }
 
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativePrepare(JNIEnv *, jobject) {
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativePrepare(JNIEnv *, jobject) {
   // Release builds too: a failed load names sd.cpp's last error, which is otherwise only in this log.
   sd_set_log_callback([](sd_log_level_t level, const char *text, void *) {
     runtime.engineErrors.note(level == SD_LOG_ERROR, level == SD_LOG_WARN, text);
@@ -40,8 +40,8 @@ extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationMod
   }, nullptr);
   runtime.cancelled.store(false);
 }
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeCancel(JNIEnv *, jobject) { runtime.cancel(); }
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeSetRuntimeDirectory(JNIEnv *env, jobject, jstring path) {
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeCancel(JNIEnv *, jobject) { runtime.cancel(); }
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeSetRuntimeDirectory(JNIEnv *env, jobject, jstring path) {
   try {
     auto directory = string(env, path);
     const char *existing = getenv("ADSP_LIBRARY_PATH");
@@ -56,7 +56,7 @@ extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationMod
     }
   }
 }
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeGenerate(
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeGenerate(
   JNIEnv *env, jobject self, jstring weight, jstring vae, jstring encoder, jstring prompt, jstring negative,
   jint width, jint height, jint frames, jint fps, jint steps, jdouble guidance, jdouble seed, jstring llm, jstring embeddings, jstring audioVae, jstring taesd, jdouble flowShift, jstring diagnosticBackend, jbyteArray initImage) {
   jobject owner = nullptr;
@@ -148,7 +148,7 @@ extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationMod
   if (owner) env->DeleteGlobalRef(owner);
 }
 
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeLoadImage(
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeLoadImage(
   JNIEnv *env, jobject, jstring path, jstring weight, jstring vae, jstring llm, jint threads, jboolean cpuOnly, jstring family, jstring sampler, jstring scheduler) {
   try {
     offgrid::VideoRequest request{};
@@ -161,10 +161,10 @@ extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationMod
     if (klass) { env->ThrowNew(klass, error.what()); env->DeleteLocalRef(klass); }
   }
 }
-extern "C" JNIEXPORT jstring JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeImagePath(JNIEnv *env, jobject) {
+extern "C" JNIEXPORT jstring JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeImagePath(JNIEnv *env, jobject) {
   return env->NewStringUTF(runtime.loadedImagePath().c_str());
 }
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeUnloadImage(JNIEnv *env, jobject) {
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeUnloadImage(JNIEnv *env, jobject) {
   try { runtime.unloadImage(); }
   catch (const std::exception &error) {
     auto klass = env->FindClass("java/lang/IllegalStateException");
@@ -172,16 +172,16 @@ extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationMod
   }
 }
 // sd.cpp's in-process ESRGAN upscaler. One context per clip; frames go through it one by one.
-extern "C" JNIEXPORT jlong JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeUpscalerOpen(
+extern "C" JNIEXPORT jlong JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeUpscalerOpen(
   JNIEnv *env, jobject, jstring modelPath, jint threads) {
   try {
     return reinterpret_cast<jlong>(new_upscaler_ctx(string(env, modelPath).c_str(), false, threads, 128, "cpu", nullptr));
   } catch (...) { return 0; }
 }
-extern "C" JNIEXPORT void JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeUpscalerClose(JNIEnv *, jobject, jlong handle) {
+extern "C" JNIEXPORT void JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeUpscalerClose(JNIEnv *, jobject, jlong handle) {
   if (handle) free_upscaler_ctx(reinterpret_cast<upscaler_ctx_t *>(handle));
 }
-extern "C" JNIEXPORT jbyteArray JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeUpscale(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeUpscale(
   JNIEnv *env, jobject, jlong handle, jbyteArray rgb, jint width, jint height, jint factor) {
   if (!handle || !rgb || env->GetArrayLength(rgb) != width * height * 3) return nullptr;
   std::vector<uint8_t> pixels(static_cast<size_t>(width) * height * 3);
@@ -201,7 +201,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_ai_offgridmobile_video_VideoGenerat
   return result;
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL Java_ai_offgridmobile_video_VideoGenerationModule_nativeGenerateImage(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_jerry090900_bd_video_VideoGenerationModule_nativeGenerateImage(
   JNIEnv *env, jobject self, jstring prompt, jstring negative, jint width, jint height, jint steps, jdouble guidance, jdouble seed, jint previewInterval) {
   jbyteArray output = nullptr;
   jobject owner = nullptr;

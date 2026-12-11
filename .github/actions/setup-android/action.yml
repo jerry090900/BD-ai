@@ -57,6 +57,8 @@ runs:
     # revision of scripts/video; the script skips each part whose ready marker matches. The Hexagon
     # SDK and the build trees are left out: the app's compile needs only the SDK headers, which
     # build-hexagon.sh copies into .video-build/hexagon-runtime/sdk.
+    # Cache key includes the repository name because CMakeCache.txt embeds the checkout path
+    # (/home/runner/work/<repo>/<repo>/), which changes when the repo is renamed.
     - name: Restore the Android video runtime
       id: video_cache
       if: ${{ inputs.video == 'true' }}
@@ -68,7 +70,7 @@ runs:
           !.video-build/hexagon-sdk.tar.xz
           !.video-build/hexagon-build
           !.video-build/shaderc-source
-        key: video-android-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/video/**', 'scripts/prepare-video-runtime.sh') }}
+        key: video-android-${{ github.repository }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/video/**', 'scripts/prepare-video-runtime.sh') }}
         lookup-only: ${{ inputs.lookup-only }}
     - name: Build the Android video runtime
       if: ${{ inputs.video == 'true' && steps.video_cache.outputs.cache-hit != 'true' }}

@@ -33,8 +33,8 @@ function decodeLittleEndianUint32(bytes: string): number | null {
 /** Why a split model cannot load from its first part (a part is not beside it), or null when it can. */
 async function missingSplitPartReason(modelPath: string): Promise<string | null> {
   const parts = splitGgufPartNames(modelPath);
-  const present = await Promise.all(parts.slice(1).map(async part => !!(await statFile(part))));
-  const missing = parts.slice(1).filter((_, i) => !present[i]).map(part => part.split('/').pop());
+  const present = await Promise.all(parts.slice(1).map(async (part: string) => !!(await statFile(part))));
+  const missing = parts.slice(1).filter((_: string, i: number) => !present[i]).map((part: string) => part.split('/').pop());
   if (missing.length === 0) return null;
   return `This model comes in ${parts.length} parts and ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing. Download it again to fetch the missing part.`;
 }
@@ -100,7 +100,7 @@ export async function validateModelFile(
     if (header !== undefined) {
       logger.log(`[LLM] GGUF magic OK`);
     }
-    // Try to read GGUF version (bytes 4-7, little-endian uint32)
+    // Try to read GGUF version (bytes 4-7, little-endian uint32). Non-critical: only log it.
     try {
       const versionBytes = await RNFS.read(modelPath, 4, 4, 'ascii');
       if (versionBytes) {
@@ -154,6 +154,10 @@ export interface MemoryCheckArgs {
   /** A vision projector loaded beside mapped weights: it is copied into memory, so it counts against
    *  what is free and within the fit rule's bound. */
   projectorFileSize?: number;
+  /** GPU/NPU offload is requested: the driver's weights buffers and compute graph sit on top of the
+   *  model estimate, and an allocation it cannot hold aborts the process natively. Counted as extra
+   *  required memory so a tight phone refuses (or lowers context) before the native abort. */
+  gpuOverheadMB?: number;
 }
 
 export async function checkMemoryForModel(
@@ -166,7 +170,7 @@ export async function checkMemoryForModel(
   requiredMB: number;
   availableMB: number;
 }> {
-  const { modelFileSize, contextLength, getAvailableMemory, quantizedCache, weightsMapped, projectorFileSize = 0, systemAvailableBytes } =
+  const { modelFileSize, contextLength, getAvailableMemory, quantizedCache, weightsMapped, projectorFileSize = 0, systemAvailableBytes, gpuOverheadMB = 0 } =
     args;
   try {
     const { available, total } = await getAvailableMemory();
@@ -179,7 +183,7 @@ export async function checkMemoryForModel(
       ? KV_FRACTION_PER_1K_QUANT
       : KV_FRACTION_PER_1K_F16;
     const kvCacheMB = (contextLength / 1024) * modelMB * kvFractionPer1k;
-    const estimatedMB = modelMB + kvCacheMB;
+    const estimatedMB = modelMB + kvCacheMB + gpuOverheadMB;
     // Require at least 200MB headroom after model load for OS and app
     const MIN_HEADROOM_MB = 200;
     // Mapped weights page in from the file and are not charged against the app's limit (a 12 GB
@@ -188,7 +192,8 @@ export async function checkMemoryForModel(
     // A vision projector is copied, not mapped: it counts against what is free.
     const projectorMB = weightsMapped ? projectorFileSize / (1024 * 1024) : 0;
     const weightsFit = !weightsMapped || isLoadableOnDevice((modelFileSize + projectorFileSize) / 1e9, total / 1024 ** 3, textModelBudget());
-    const requiredMB = weightsMapped && weightsFit ? kvCacheMB + projectorMB + MIN_HEADROOM_MB : estimatedMB + projectorMB + MIN_HEADROOM_MB;
+    // GPU buffers are copied even beside mapped weights, so they count in both branches.
+    const requiredMB = weightsMapped && weightsFit ? kvCacheMB + projectorMB + gpuOverheadMB + MIN_HEADROOM_MB : estimatedMB + projectorMB + MIN_HEADROOM_MB;
     const systemAvailableMB = systemAvailableBytes ? systemAvailableBytes / (1024 * 1024) : null;
     const systemFits = !weightsMapped || systemAvailableMB === null || systemAvailableMB > estimatedMB + projectorMB + MIN_HEADROOM_MB;
     const safe = weightsFit && systemFits && availableMB > requiredMB;

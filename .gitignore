@@ -32,7 +32,10 @@ local.properties
 *.hprof
 .cxx/
 *.keystore
+*.jks
 !debug.keystore
+# The shared update key is committed on purpose so local and CI APKs keep one signature.
+!android/app/bd-release.keystore
 .kotlin/
 
 # Environment variables

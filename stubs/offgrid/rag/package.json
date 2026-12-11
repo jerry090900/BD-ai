@@ -1,0 +1,16 @@
+{
+  "name": "@offgrid/rag",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Standalone local implementation for @offgrid/rag; BD-ai has no shared monorepo.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./documents": "./documents/index.js"
+  },
+  "license": "AGPL-3.0-only"
+}

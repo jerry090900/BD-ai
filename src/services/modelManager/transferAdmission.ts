@@ -1,6 +1,6 @@
 import { statFile } from '../../utils/fileStat';
 import {
-  ogamModelTransferBlocker,
+  bdModelTransferBlocker,
   type TransferredModelManifest,
 } from '@offgrid/sync';
 import type { DownloadedModel, ModelFile } from '../../types';
@@ -14,7 +14,7 @@ export async function registerTransferredModelFile(
   manifest: TransferredModelManifest,
   modelsDir: string,
 ): Promise<DownloadedModel> {
-  const blocker = ogamModelTransferBlocker(manifest);
+  const blocker = bdModelTransferBlocker(manifest);
   if (blocker || (manifest.kind !== 'text' && manifest.kind !== 'vision')) {
     throw new Error('Transferred model manifest is invalid');
   }

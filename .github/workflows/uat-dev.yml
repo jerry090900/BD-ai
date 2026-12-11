@@ -3,8 +3,7 @@
 # OPTIONAL cloud path. The FAST path is local: `scripts/uat.sh` on your Mac (minutes).
 # This runs the SAME script, split into its stages so Android and iOS build at the same time:
 #
-#   plan ─┬─ build-android ─┬─ upload-android ─┬─ finalize
-#         └─ build-ios ─────┴─ upload-ios ─────┘
+#   plan ── build-android ── upload-android ── finalize
 #
 #   plan      computes the next beta version, its number and the store build number, and writes the
 #             release notes once (uat.sh --plan). Every later job ships exactly these.
@@ -21,10 +20,6 @@
 # Uses the credentials ALREADY stored as repo secrets (nothing new to add):
 #   Android: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 #            ANDROID_KEY_PASSWORD, PLAY_STORE_JSON_KEY
-#   iOS:     ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (TestFlight upload)
-#            IOS_CERTIFICATE_P12, IOS_CERTIFICATE_PASSWORD, IOS_PROVISION_PROFILE,
-#            IOS_SHARE_PROVISION_PROFILE (the Share -> Improve extension),
-#            KEYCHAIN_PASSWORD (signing)
 name: UAT build (dev → internal testers)
 
 on:
@@ -35,8 +30,8 @@ on:
       platform:
         description: Which platform(s) to build
         type: choice
-        default: both
-        options: [both, ios, android]
+        default: android
+        options: [android]
 
 concurrency:
   group: uat-${{ github.ref }}
@@ -101,7 +96,6 @@ jobs:
 
   build-android:
     needs: plan
-    if: ${{ inputs.platform != 'ios' }}
     runs-on: ubuntu-latest
     env:
       UAT_VERSION: ${{ needs.plan.outputs.version }}
@@ -170,73 +164,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  build-ios:
-    needs: plan
-    if: ${{ inputs.platform != 'android' }}
-    # Intel Macs: a separate runner pool from arm64, which had no free runners for hours (2026-11-24).
-    # A device build cross-compiles for arm64, so the IPA is the same.
-    runs-on: macos-15-intel
-    env:
-      UAT_VERSION: ${{ needs.plan.outputs.version }}
-      UAT_BETA_N: ${{ needs.plan.outputs.beta_n }}
-      UAT_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
-      UAT_SHARED_SHA: ${{ needs.plan.outputs.shared_sha }}
-      # Beside the checkout, so it never dirties the tree uat.sh requires clean.
-      UAT_NOTES: ${{ github.workspace }}/../uat-notes/uat-notes.md
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          submodules: false
-          fetch-depth: 0
-      # Node, node_modules and the shared packages: the CI setup (.github/actions/setup-mobile),
-      # so the build restores what main's CI saved.
-      - name: Set up the workspace
-        uses: ./.github/actions/setup-mobile
-        with:
-          private-token: ${{ secrets.PRO_SUBMODULE_PAT }}
-          shared-ref: ${{ needs.plan.outputs.shared_sha }}
-      - name: Set up the iOS build
-        id: ios
-        uses: ./.github/actions/setup-ios
-        with:
-          configuration: release
-      - uses: actions/download-artifact@v4
-        with: { name: uat-notes, path: '${{ github.workspace }}/../uat-notes' }
-      - name: Restore files the setup rewrote
-        run: |
-          git checkout -- .bundle/config Gemfile.lock 2>/dev/null || true
-          git status --porcelain
-      - name: Build iOS (scripts/uat.sh --build-only --ios)
-        env:
-          XCODE_XCCONFIG_FILE: ${{ steps.ios.outputs.xcconfig }}
-          # iOS signing (imported into a temp keychain by the Fastfile's setup_signing)
-          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
-          IOS_SHARE_PROVISION_PROFILE: ${{ secrets.IOS_SHARE_PROVISION_PROFILE }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-        run: bash scripts/uat.sh --build-only --ios
-      - name: Save Xcode module cache
-        if: ${{ !cancelled() && steps.ios.outputs.modules-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
-          key: ${{ steps.ios.outputs.modules-key }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: uat-ios
-          path: build/OffgridMobile.ipa
-          if-no-files-found: error
-          retention-days: 30
-
   upload-android:
     # Every build that runs must have succeeded before anything is published.
-    needs: [plan, build-android, build-ios]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.build-android.result == 'success' }}
+    needs: [plan, build-android]
+    if: ${{ !cancelled() && needs.build-android.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       UAT_VERSION: ${{ needs.plan.outputs.version }}
@@ -270,53 +201,11 @@ jobs:
           PLAY_STORE_JSON_KEY_PATH: ${{ runner.temp }}/play-key.json
         run: bash scripts/uat.sh --upload-only --android
 
-  upload-ios:
-    needs: [plan, build-android, build-ios]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.build-ios.result == 'success' }}
-    # Intel Macs: a separate runner pool from arm64, which had no free runners for hours (2026-11-24).
-    # A device build cross-compiles for arm64, so the IPA is the same.
-    runs-on: macos-15-intel
-    env:
-      UAT_VERSION: ${{ needs.plan.outputs.version }}
-      UAT_BETA_N: ${{ needs.plan.outputs.beta_n }}
-      UAT_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
-      UAT_SHARED_SHA: ${{ needs.plan.outputs.shared_sha }}
-      # Beside the checkout, so it never dirties the tree uat.sh requires clean.
-      UAT_NOTES: ${{ github.workspace }}/../uat-notes/uat-notes.md
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: '${{ github.sha }}', submodules: false, fetch-depth: 0 }
-      - name: Set up Node
-        uses: ./.github/actions/setup-mobile
-        with:
-          workspace: 'false'
-      - uses: ruby/setup-ruby@v1
-        with: { ruby-version: '3.3', bundler-cache: true }
-      - uses: actions/download-artifact@v4
-        with: { name: uat-notes, path: '${{ github.workspace }}/../uat-notes' }
-      - uses: actions/download-artifact@v4
-        with: { name: uat-ios, path: build }
-      - name: Restore files the setup rewrote
-        run: |
-          git checkout -- .bundle/config Gemfile.lock 2>/dev/null || true
-          git status --porcelain
-      - name: Upload to TestFlight (scripts/uat.sh --upload-only --ios)
-        env:
-          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
-          IOS_SHARE_PROVISION_PROFILE: ${{ secrets.IOS_SHARE_PROVISION_PROFILE }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-        run: bash scripts/uat.sh --upload-only --ios
-
   finalize:
     # A release carries the APK, the AAB and the IPA, so it waits for both uploads: a run for
     # one platform reaches its store but cuts no release.
-    needs: [plan, upload-android, upload-ios]
-    if: ${{ !cancelled() && needs.upload-android.result == 'success' && needs.upload-ios.result == 'success' }}
+    needs: [plan, upload-android]
+    if: ${{ !cancelled() && needs.upload-android.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       UAT_VERSION: ${{ needs.plan.outputs.version }}
@@ -337,9 +226,6 @@ jobs:
       - name: Fetch the Android build
         uses: actions/download-artifact@v4
         with: { name: uat-android, path: android/app/build/outputs }
-      - name: Fetch the iOS build
-        uses: actions/download-artifact@v4
-        with: { name: uat-ios, path: build }
       - name: Configure git for the beta bump commit + push
         # actions/checkout leaves HEAD detached; uat.sh commits the bump and `git push`es it,
         # which needs a real branch with an upstream. Re-attach to the triggering branch.

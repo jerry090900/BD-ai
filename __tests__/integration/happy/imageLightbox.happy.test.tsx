@@ -92,7 +92,7 @@ describe('happy — image lightbox (tap a generated image → viewer + controls)
     await h.rtl.waitFor(() => { expect(sheet).toHaveBeenCalledTimes(1); });
     expect(sheet.mock.calls[0][0]).toEqual({
       url: expect.stringMatching(/\/share-cards\/jerry090900-\d+\.png$/),
-      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download',
+      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD-ai/download',
     });
     expect(h.view!.queryByLabelText('Close')).toBeNull();
   });

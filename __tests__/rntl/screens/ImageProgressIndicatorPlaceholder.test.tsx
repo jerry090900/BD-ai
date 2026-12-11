@@ -39,14 +39,12 @@ describe('ImageProgressIndicator placeholder glyph', () => {
   });
 });
 
-describe('ImageProgressIndicator preview before the safety check', () => {
-  it('shows the in-progress preview blurred: it has not been checked yet', () => {
-    const { UNCHECKED_PREVIEW_BLUR_RADIUS } = require('../../../src/services/contentSafety');
+describe('ImageProgressIndicator live preview', () => {
+  it('shows the in-progress preview as it is drawn, with no blur', () => {
     const { UNSAFE_getByType } = renderIndicator('file:///tmp/preview.png');
     const { Image } = require('react-native');
     const preview = UNSAFE_getByType(Image);
     expect(preview.props.source).toEqual({ uri: 'file:///tmp/preview.png' });
-    expect(preview.props.blurRadius).toBe(UNCHECKED_PREVIEW_BLUR_RADIUS);
-    expect(UNCHECKED_PREVIEW_BLUR_RADIUS).toBeGreaterThanOrEqual(20);
+    expect(preview.props.blurRadius).toBeUndefined();
   });
 });

@@ -1977,11 +1977,11 @@ if (step === 'snapshot') {
   state.guidedToolToken ??= run;
   state.guidedToolPrompt ??=
     flag('guided-prompt', '') ||
-    'Give me all the details that you can about https://github.com/jerry090900/BD and BD as a brand. ' +
+    'Give me all the details that you can about https://github.com/jerry090900/BD-ai and BD as a brand. ' +
       'Use Thinking. Before the final answer, call each enabled source tool: search_knowledge_base for BD ' +
       'private intelligence layer; web_search for BD BD brand; read_url for ' +
-      'https://github.com/jerry090900/BD; DeepWiki read_wiki_structure for jerry090900/BD; DeepWiki ' +
-      'read_wiki_contents for jerry090900/BD; and DeepWiki ask_question for jerry090900/BD with the question ' +
+      'https://github.com/jerry090900/BD-ai; DeepWiki read_wiki_structure for jerry090900/BD-ai; DeepWiki ' +
+      'read_wiki_contents for jerry090900/BD-ai; and DeepWiki ask_question for jerry090900/BD-ai with the question ' +
       'What does BD do and how does it support the BD brand? You must call all six named tools at least once. ' +
       'You may call any individual tool no more than twice. ' +
       `Reference: ${state.guidedToolToken}.`;

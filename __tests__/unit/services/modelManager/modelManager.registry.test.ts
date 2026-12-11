@@ -203,15 +203,17 @@ describe('modelManager registry', () => {
       expect(await device.readRegistry()).toEqual([]);
     });
 
-    it('keeps the registry when the disk refuses to delete the model bytes', async () => {
+    it('removes model from registry even when file deletion fails, to allow re-import after failed/cancelled imports', async () => {
       const { modelManager, modelsDir, fs } = device;
       await install('test/stays', createModelFile({ name: 'stays.gguf', size: 100_000_000 }));
       fs.module.unlink.mockRejectedValueOnce(new Error('disk refused deletion'));
 
-      await expect(modelManager.deleteModel('test/stays/stays.gguf')).rejects.toThrow('disk refused deletion');
+      await expect(modelManager.deleteModel('test/stays/stays.gguf')).rejects.toThrow('Couldn\'t remove the model file');
 
+      // File remains on disk
       expect(await fs.exists(`${modelsDir}/stays.gguf`)).toBe(true);
-      expect((await device.readRegistry()).map(m => m.id)).toEqual(['test/stays/stays.gguf']);
+      // But model is removed from registry to allow re-import
+      expect((await device.readRegistry()).map(m => m.id)).toEqual([]);
     });
 
     it('keeps the visible model when the download provider cannot delete it', async () => {

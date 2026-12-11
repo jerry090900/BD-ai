@@ -13,7 +13,7 @@ import { Linking } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 // Import the SAME shared URL constants the screen uses, so the tap assertions ride on the
 // single source of truth (test-side DRY) rather than re-hardcoding the URL strings.
-import { FOLLOW_X_URL } from '../../../src/utils/sharePrompt';
+import { GITHUB_URL } from '../../../src/utils/sharePrompt';
 import { SUPPORT_EMAIL } from '../../../src/utils/supportEmail';
 
 import { SettingsScreen } from '../../../src/screens/SettingsScreen';
@@ -105,6 +105,17 @@ describe('SettingsScreen', () => {
     expect(queryByText('On-device speech to text')).toBeNull();
   });
 
+  it('names each Features switch, with its subtitle, never rendering undefined', () => {
+    const { getByTestId, queryAllByText } = renderSettings();
+    const section = getByTestId('settings-feature-switches');
+    expect(section).toBeTruthy();
+    // The row titles are marked hidden for screen readers (the switch carries the name), so
+    // they are only in the tree as hidden text.
+    expect(queryAllByText('undefined', { includeHiddenElements: true })).toEqual([]);
+    expect(queryAllByText('Vault', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    expect(queryAllByText('Scribe', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  });
+
   it('renders navigation item descriptions', () => {
     const { getByText } = renderSettings();
     expect(getByText('Instructions, replies, and speed')).toBeTruthy();
@@ -153,21 +164,23 @@ describe('SettingsScreen', () => {
     expect(getByText(/Version/)).toBeTruthy();
   });
 
-  it('renders the Community group with the Follow-on-X and GitHub items', () => {
-    const { getByText, getByTestId, getByRole } = renderSettings();
+  it('renders the Community group with the GitHub and feedback rows, without X or a rate row', () => {
+    const { getByText, getByTestId, queryByTestId, queryByText, getByRole } = renderSettings();
     expect(getByRole('header', { name: 'Community' })).toBeTruthy();
-    expect(getByText('Follow @jerry090900 on X')).toBeTruthy();
-    // The two affordances are present and tappable.
-    expect(getByTestId('follow-on-x')).toBeTruthy();
+    expect(getByText('Star on GitHub')).toBeTruthy();
     expect(getByTestId('star-on-github')).toBeTruthy();
+    expect(getByText('Send feedback')).toBeTruthy();
+    // Removed on request: no social profile link and no store-rating ask in Settings.
+    expect(queryByTestId('follow-on-x')).toBeNull();
+    expect(queryByText('Rate BD')).toBeNull();
   });
 
-  it('opens the X profile URL when Follow-on-X is tapped', () => {
+  it('opens the GitHub page when Star on GitHub is tapped', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
     const { getByTestId } = renderSettings();
-    fireEvent.press(getByTestId('follow-on-x'));
-    // Terminal artifact of a link tap: the OS is handed the exact X profile URL (the shared constant).
-    expect(openURL).toHaveBeenCalledWith(FOLLOW_X_URL);
+    fireEvent.press(getByTestId('star-on-github'));
+    // Terminal artifact of a link tap: the OS is handed the project's GitHub URL.
+    expect(openURL).toHaveBeenCalledWith(GITHUB_URL);
     openURL.mockRestore();
   });
 

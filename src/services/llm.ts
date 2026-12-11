@@ -193,9 +193,15 @@ class LLMService {
     // Copied weights are charged in full against what is free right now: no reclaim credit, since
     // the OS kills the app before it reclaims enough (7 GB Android, 0.0.122). Mapped weights are
     // bounded by the fit rule, and only the KV cache must fit in what is free.
+    // A GPU backend adds the driver's buffers and compute graph on top: counted so a tight phone
+    // is refused in JS instead of aborting natively inside the driver.
+    const gpuOverheadMB = (p: typeof params) => p.nGpuLayers > 0
+      ? Math.min(512, (fileSize / (1024 * 1024)) * 0.2)
+      : 0;
     const check = (p: typeof params) => checkMemoryForModel({
       modelFileSize: fileSize, contextLength: p.ctxLen, getAvailableMemory: p.copiesWeights ? getFreeMem : getMappedMem,
       quantizedCache: !p.usesF16Cache, weightsMapped: !p.copiesWeights, projectorFileSize, systemAvailableBytes,
+      gpuOverheadMB: gpuOverheadMB(p),
     });
     let memCheck = await check(params);
     if (!memCheck.safe && params.copiesWeights) {
@@ -274,8 +280,20 @@ class LLMService {
       try {
         // A copy that kills the app leaves this marker; that model then starts mapped (lowMemoryLoads).
         if (params.copiesWeights) await copiedLoadStarted(modelPath);
-        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers } = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize })
-          .finally(() => params.copiesWeights ? copiedLoadEnded() : undefined);
+        let initResult: Awaited<ReturnType<LLMService['initConfiguredContext']>>;
+        try {
+          initResult = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize })
+            .finally(() => params.copiesWeights ? copiedLoadEnded() : undefined);
+        } catch (initError: any) {
+          // A failed/corrupted model load surfaces here. Log and rethrow with a clear message so the
+          // user sees which model failed and why, instead of an opaque native error.
+          const initMsg = initError?.message || String(initError);
+          logger.error(`[LLM] Model context initialization failed: ${initMsg}`);
+          throw new Error(
+            `This model could not be loaded. It may be corrupted or incompatible with this device. (${initMsg})`
+          );
+        }
+        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers } = initResult;
         this.loadedInLowMemory = params.lowMemory;
         // attemptedGpuLayers (post device-cap/backend resolution) is what the init actually offered the
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.

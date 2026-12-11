@@ -17,10 +17,10 @@ const SEARXNG = 'https://search.home.lan';
 const TAVILY = 'https://api.tavily.com';
 // The JSON shapes from each API's docs.
 const SEARXNG_ANSWER = JSON.stringify({
-  results: [{ title: 'BD release notes', url: 'https://github.com/jerry090900/BD/releases', content: 'What shipped this week.' }],
+  results: [{ title: 'BD release notes', url: 'https://github.com/jerry090900/BD-ai/releases', content: 'What shipped this week.' }],
 });
 const TAVILY_ANSWER = JSON.stringify({
-  results: [{ title: 'BD on Tavily', url: 'https://github.com/jerry090900/BD/', content: 'Private AI on your phone.' }],
+  results: [{ title: 'BD on Tavily', url: 'https://github.com/jerry090900/BD-ai/', content: 'Private AI on your phone.' }],
 });
 const QUERY = 'BD release notes';
 const REPLY = 'Here is what shipped.';

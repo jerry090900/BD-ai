@@ -84,7 +84,6 @@ On-device Stable Diffusion with platform-native acceleration:
 **iOS:**
 - **Core ML backend** - Apple's ml-stable-diffusion pipeline with Neural Engine (ANE) acceleration
 - **DPM-Solver scheduler** - Faster convergence, better quality at fewer steps
-- **Safety checker disabled** - Reduced latency (no NSFW classification overhead)
 - **Palettized models** - 6-bit quantized (~1GB) for memory-constrained devices
 - **Full precision models** - fp16 (~4GB) for maximum speed on ANE
 - Models from Apple's official HuggingFace repos (compiled Core ML format)
@@ -1089,7 +1088,6 @@ GGUF quantization methods and their trade-offs:
 - Swift bridge to Apple's `ml-stable-diffusion` StableDiffusionPipeline
 - Neural Engine (ANE) acceleration via `.cpuAndNeuralEngine` compute units
 - DPM-Solver multistep scheduler for faster convergence
-- Safety checker disabled for reduced latency
 - Supports palettized (6-bit) and full-precision (fp16) Core ML models
 
 **PdfExtractorModule (Android + iOS):**
@@ -1299,7 +1297,7 @@ OffgridMobile/
 
 ```bash
 # Clone repository
-git clone https://github.com/jerry090900/BD.git
+git clone https://github.com/jerry090900/BD-ai.git
 cd BD
 
 # Install JavaScript dependencies

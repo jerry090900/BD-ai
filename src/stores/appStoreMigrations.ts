@@ -66,6 +66,22 @@ function migrateBoostedContext(
 function migrateAutoBatch(merged: any): void {
   if (merged.settings?.nBatch === 512) merged.settings = { ...merged.settings, nBatch: 0 };
 }
+/** Android text default moved from Adreno OpenCL back to CPU: on phones whose Adreno driver
+ *  advertises OpenCL but cannot hold the model's buffers, llama.rn aborts natively
+ *  (SIGSEGV/SIGABRT inside JNI) and no JS guard can catch that. An install still on the old
+ *  GPU default moves once; the marker stops this from re-flipping a user who later picks GPU
+ *  on purpose. */
+function migrateAndroidGpuDefaultToCpu(merged: any): void {
+  if (merged.settings?.androidCpuDefaultMigrated) return;
+  if (Platform.OS === 'android' && merged.settings?.inferenceBackend === INFERENCE_BACKENDS.OPENCL) {
+    merged.settings = {
+      ...merged.settings,
+      inferenceBackend: INFERENCE_BACKENDS.CPU,
+      enableGpu: false,
+    };
+  }
+  merged.settings = { ...merged.settings, androidCpuDefaultMigrated: true };
+}
 export function migratePersistedState<TState>(
   persistedState: any,
   currentState: TState,
@@ -110,8 +126,10 @@ export function migratePersistedState<TState>(
         Platform.OS === 'ios'
           ? INFERENCE_BACKENDS.METAL
           : INFERENCE_BACKENDS.CPU,
+      enableGpu: Platform.OS === 'ios',
     };
   }
+  migrateAndroidGpuDefaultToCpu(merged);
 
   if (
     merged.checklistDismissed &&

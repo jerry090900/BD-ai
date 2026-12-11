@@ -1,19 +1,15 @@
 /**
- * The Settings rate row names the store that installed the app and opens that store's page.
- * Boundary faked: the installer the system reports (react-native-device-info) and Linking.
+ * Settings asks for a star and feedback, and no longer for a store rating.
+ *
+ * The rate row (and its store-name lookup) was removed on request, so this keeps the removal from
+ * quietly coming back: whatever installer the system reports and whatever the platform, Settings
+ * shows the GitHub star and the feedback row only.
  */
 import React from 'react';
-import { Linking, Platform } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { getInstallerPackageName } from 'react-native-device-info';
+import { render, screen } from '@testing-library/react-native';
 import { SettingsCommunitySections } from '../../../src/screens/SettingsCommunitySections';
 import { createStyles } from '../../../src/screens/SettingsScreen.styles';
 import { useTheme } from '../../../src/theme';
-
-const installer = getInstallerPackageName as jest.Mock;
-const openURL = Linking.openURL as jest.Mock;
-const originalPlatform = Platform.OS;
-const setOS = (os: string) => Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
 
 function Host() {
   const theme = useTheme();
@@ -27,40 +23,11 @@ function Host() {
   );
 }
 
-beforeEach(() => {
-  setOS('android');
-  openURL.mockReset().mockResolvedValue(undefined);
-});
-afterAll(() => setOS(originalPlatform));
-
-it('a Galaxy Store install asks for a rating on the Galaxy Store', async () => {
-  installer.mockResolvedValue('com.sec.android.app.samsungapps');
+it('shows the GitHub star and feedback rows and no rate row', () => {
   render(<Host />);
-  await waitFor(() => expect(screen.getByText('Rate BD')).toBeTruthy());
+  expect(screen.getByText('Star on GitHub')).toBeTruthy();
+  expect(screen.getByText('Send feedback')).toBeTruthy();
+  expect(screen.queryByText('Rate BD')).toBeNull();
   expect(screen.queryByText('Rate on Google Play')).toBeNull();
-  fireEvent.press(screen.getByText('Rate BD'));
-  await waitFor(() => expect(openURL).toHaveBeenCalledWith('samsungapps://ProductDetail/com.jerry090900.bd'));
-});
-
-it('a Play install keeps "Rate on Google Play"', async () => {
-  installer.mockResolvedValue('com.android.vending');
-  render(<Host />);
-  await waitFor(() => expect(installer).toHaveBeenCalled());
-  expect(screen.getByText('Rate on Google Play')).toBeTruthy();
-});
-
-it('iOS says "Rate on the App Store"', async () => {
-  setOS('ios');
-  render(<Host />);
-  await waitFor(() => expect(screen.getByText('Rate on the App Store')).toBeTruthy());
-});
-
-it('leaving Settings before the installer answers changes nothing', async () => {
-  let answer: (value: string) => void = () => {};
-  installer.mockReturnValue(new Promise<string>(resolve => { answer = resolve; }));
-  const { unmount } = render(<Host />);
-  unmount();
-  answer('com.sec.android.app.samsungapps');
-  await Promise.resolve();
-  expect(openURL).not.toHaveBeenCalled();
+  expect(screen.queryByText('Rate on the App Store')).toBeNull();
 });

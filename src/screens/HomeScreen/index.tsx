@@ -276,7 +276,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               {/* The brand mark beside its name, as on desktop's sidebar: the logo was lost in 5bed503e0. */}
               <View style={styles.brand}>
                 <Image
-                  source={isDark ? require('../../assets/home-logo-dark.png') : require('../../assets/home-logo-light.png')}
+                  source={require('../../assets/logo.png')}
                   style={styles.appLogo}
                   resizeMode="contain"
                   accessible={false}

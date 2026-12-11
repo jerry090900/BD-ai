@@ -110,21 +110,57 @@ class ModelManager {
     if (llamaModel?.mmProjPath && !mmProjPath) {
       throw new Error('Invalid mmproj path: outside app directory');
     }
-    await RNFS.unlink(modelPath);
-    // A split model's other parts go with it.
-    await Promise.all(splitGgufPartNames(modelPath).slice(1).map(part => RNFS.unlink(part).catch(() => {})));
 
-    // Only delete mmproj if no other models reference it
+    // Track whether main model file deletion failed (separate from mmproj/split parts)
+    let mainModelDeletionFailed: Error | null = null;
+
+    // Delete main model file
+    try {
+      if (await RNFS.exists(modelPath)) {
+        await RNFS.unlink(modelPath);
+      }
+    } catch (e) {
+      mainModelDeletionFailed = e instanceof Error ? e : new Error(String(e));
+    }
+
+    // Delete split model parts
+    for (const part of splitGgufPartNames(modelPath).slice(1)) {
+      try {
+        if (await RNFS.exists(part)) {
+          await RNFS.unlink(part);
+        }
+      } catch (e) {
+        // Log but don't throw - continue cleaning up other parts
+        logger.warn(`[ModelManager] Failed to delete split part ${part}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
+    // Delete mmproj if no other models reference it
     if (llamaModel?.mmProjPath && mmProjPath) {
       const otherModelsUsingMmproj = models.some(
         m => m.engine === 'llama' && m.id !== modelId && m.mmProjPath === llamaModel.mmProjPath,
       );
       if (!otherModelsUsingMmproj) {
-        await RNFS.unlink(mmProjPath).catch(() => {});
+        try {
+          if (await RNFS.exists(mmProjPath)) {
+            await RNFS.unlink(mmProjPath);
+          }
+        } catch (e) {
+          // mmproj deletion failure is logged but doesn't block model removal
+          logger.warn(`[ModelManager] Failed to delete mmproj ${mmProjPath}: ${e instanceof Error ? e.message : String(e)}`);
+        }
       }
     }
 
+    // ALWAYS remove from the saved models list, even if file deletion failed
+    // This prevents broken/partial local imports from getting stuck in "ON THIS PHONE"
     await saveModelsList(models.filter(m => m.id !== modelId));
+
+    // Only throw if the MAIN model file failed to delete (not mmproj or split parts)
+    // This allows successful removal even if projector cleanup fails
+    if (mainModelDeletionFailed) {
+      throw new Error(`Couldn't remove the model file: ${mainModelDeletionFailed.message}. The model has been removed from the list, but the file may remain on disk.`);
+    }
   }
 
   async getModelPath(modelId: string): Promise<string | null> {

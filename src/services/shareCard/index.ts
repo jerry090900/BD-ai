@@ -12,7 +12,7 @@ import { resolveDocumentPath } from '../../utils/resolveDocumentPath';
 
 /** Mac's words (2026-11-19). */
 export const SHARE_MARK = 'Made offline on my phone · BD';
-const SHARE_LINK = 'https://github.com/jerry090900/BD/download';
+const SHARE_LINK = 'https://github.com/jerry090900/BD-ai/download';
 
 /** The text beside the shared picture: the mark, then the plain link. */
 export function shareText(): string {

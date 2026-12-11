@@ -1,6 +1,6 @@
 import { Alert, Linking } from 'react-native';
 
-export const SUPPORT_EMAIL = 'support@bd.app';
+export const SUPPORT_EMAIL = 'jerry452453@gmail.com';
 
 interface SupportEmailDraft {
   subject: string;

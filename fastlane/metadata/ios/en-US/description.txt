@@ -34,5 +34,5 @@ Your prompts, chats, documents, photos, voice notes and videos. The model runs i
 
 Works on iPhone 12 or newer with iOS 17 or later. Video needs more memory, and the app shows which video models fit your iPhone.
 
-Privacy policy: https://github.com/jerry090900/BD/privacy/
-Terms of use: https://github.com/jerry090900/BD/terms/
+Privacy policy: https://github.com/jerry090900/BD-ai/privacy/
+Terms of use: https://github.com/jerry090900/BD-ai/terms/

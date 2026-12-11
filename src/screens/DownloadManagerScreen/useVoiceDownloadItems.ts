@@ -11,6 +11,7 @@ import { whisperService } from '../../services';
 import { useWhisperStore } from '../../stores';
 import { callHook, HOOKS } from '../../bootstrap/hookRegistry';
 import { modelDownloadService } from '../../services/modelDownloadService';
+import { uniformDownloadId } from '../../services/modelDownloadService/uniformId';
 import { isModelDownloadInProgress } from '../../services/modelDownloadService/storeStatus';
 import { DownloadItem, formatBytes } from './items';
 import { transcriptionModelName } from '../../services/whisperModels';
@@ -96,6 +97,9 @@ async function deleteItem(item: DownloadItem): Promise<void> {
   } else {
     const pending = callHook<Promise<void>>(HOOKS.downloadsDeleteVoiceModel, item.modelId);
     if (pending) await pending.catch(() => {});
+    // Without Pro there is no delete hook; the voice was downloaded through core's own provider,
+    // so core owns removing it (and its files).
+    else await modelDownloadService.remove(uniformDownloadId('tts', item.modelId)).catch(() => {});
   }
 }
 

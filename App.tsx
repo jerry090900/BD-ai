@@ -38,6 +38,7 @@ import { startLoadPolicySync } from './src/services/loadPolicySync';
 import { startModelThinkingSync } from './src/services/modelThinkingSync';
 import { startNetworkReconnectWatcher, stopNetworkReconnectWatcher } from './src/services/networkReconnect';
 import { registerCoreDownloadProviders } from './src/services/modelDownloadService/registerProviders';
+import { registerCorePanels } from './src/bootstrap/corePanels';
 import { useDownloadListeners } from './src/hooks/useDownloads';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSlot, SLOTS } from './src/bootstrap/slotRegistry';
@@ -277,6 +278,9 @@ function App() {
       // becomes the SINGLE owner only once the Download Manager consumes the service
       // and the old recovery paths are folded into the providers.
       registerCoreDownloadProviders();
+      // The Voice and Video model panels are core's own (browse + download); Pro replaces them
+      // through the same slots when it loads.
+      registerCorePanels();
 
       // Re-surface QUEUED downloads that never started before an app kill. A queued item (waiting for
       // one of the 3 concurrency slots) has no native row, so hydrateDownloadStore can't recover it —

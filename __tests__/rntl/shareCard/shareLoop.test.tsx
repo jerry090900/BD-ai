@@ -49,7 +49,7 @@ async function drawn(view: ReturnType<typeof render>): Promise<void> {
 
 describe('share text', () => {
   it('is the mark, then the plain download link: no tags, no tracking', () => {
-    expect(shareCard.shareText()).toBe('Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download');
+    expect(shareCard.shareText()).toBe('Made offline on my phone · BD\nhttps://github.com/jerry090900/BD-ai/download');
     expect(shareCard.shareText()).not.toMatch(/utm_|\?/);
   });
 
@@ -80,7 +80,7 @@ describe('ShareCardHost', () => {
     await shared;
     expect(Share.share).toHaveBeenCalledWith({
       url: expect.stringMatching(/^file:\/\/.*\/share-cards\/jerry090900-\d+\.png$/),
-      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD/download',
+      message: 'Made offline on my phone · BD\nhttps://github.com/jerry090900/BD-ai/download',
     });
     expect(RNFS.moveFile).toHaveBeenCalledWith('/tmp/ReactNative/capture.png', expect.stringContaining('/share-cards/'));
     expect(view.queryByTestId('share-card', { includeHiddenElements: true })).toBeNull();

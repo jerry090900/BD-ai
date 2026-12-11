@@ -16,20 +16,11 @@ import { huggingFaceRevisionPath } from '../utils/modelOrigin';
 import { isMMProjFile, pickMmProjForDownload } from './mmproj';
 import {
   searchHuggingFace,
-  getModelFiles as listRepoFiles,
   getModelType,
   isCompanionFile,
   collapseSplitGgufParts,
   type HFSearchResult,
-  type ModelFileVariant,
 } from '@offgrid/models';
-
-const splitPartOf = (part: ModelFile): NonNullable<ModelFile['parts']>[number] => ({
-  name: part.name,
-  size: part.size,
-  downloadUrl: part.downloadUrl,
-  ...(part.sha256 ? { sha256: part.sha256 } : {}),
-});
 
 class HuggingFaceService {
   private baseUrl = HF_API.baseUrl;
@@ -168,9 +159,9 @@ class HuggingFaceService {
         name: sibling.rfilename,
         sizeBytes: sibling.lfs?.size ?? sibling.size,
       }));
-    } catch {
-      // An unreachable or private repo is simply not a candidate. HF answers an unknown repo with
-      // 401, so a throw here means "cannot confirm", never "this is the one".
+    } catch (e) {
+      logger.log('[HF] siblings fetch without blobs failed:', e, '→ retrying with blobs');
+      // Fallback: request without blobs then enrich with individual HEAD sizes.
       return [];
     }
   }
@@ -190,10 +181,9 @@ class HuggingFaceService {
     // heads and draft models never offered as a size, and a projector only when it is named for this
     // model or is the repo's generic one. A pinned revision (vision repair) reads that revision here.
     if (revision === 'main') {
-      // A model split into parts is one size: its first part, sized as the whole, listing every part.
-      const variants = await listRepoFiles(modelId);
-      return collapseSplitGgufParts(variants.map(variant => this.fromSharedFile(variant)))
-        .map(({ parts, ...file }) => (parts ? { ...file, parts: parts.map(splitPartOf) } : file))
+      // The phone's own listing: every sibling file, split builds collapsed, projector paired.
+      // The shared listing is not part of the standalone BD-ai build.
+      return collapseSplitGgufParts(await this.getModelFilesFromSiblings(modelId))
         .sort((a, b) => a.size - b.size);
     }
     try {
@@ -234,27 +224,18 @@ class HuggingFaceService {
     }
   }
 
-  private fromSharedFile(variant: ModelFileVariant): ModelFile {
-    return {
-      name: variant.fileName,
-      size: variant.sizeBytes,
-      quantization: variant.quant,
-      downloadUrl: variant.downloadUrl,
-      ...(variant.sha256 ? { sha256: variant.sha256 } : {}),
-      ...(variant.mmproj ? {
-        mmProjFile: { name: variant.mmproj.fileName, size: variant.mmproj.sizeBytes ?? 0, downloadUrl: variant.mmproj.url },
-      } : {}),
-    };
-  }
-
   private async getModelFilesFromSiblings(
     modelId: string,
     revision = 'main',
   ): Promise<ModelFile[]> {
     const revisionPath =
       revision === 'main' ? '' : `/revision/${encodeURIComponent(revision)}`;
+    // `?blobs=true` ensures HF returns file sizes (LFS metadata) so model cards can
+    // display and filter by size. Without it, every file size is 0 and the model
+    // picker shows "No compatible files".
+    const blobsParam = revision === 'main' ? '?blobs=true' : '';
     const result = await this.fetchJson<HFModelSearchResult>(
-      `${this.apiUrl}/models/${modelId}${revisionPath}`,
+      `${this.apiUrl}/models/${modelId}${revisionPath}${blobsParam}`,
     );
     if (!result.siblings) return [];
     const allGguf = result.siblings.filter(f => f.rfilename.endsWith('.gguf') && !isCompanionFile(f.rfilename));

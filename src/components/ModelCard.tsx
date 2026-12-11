@@ -106,6 +106,16 @@ function resolveFileSize(file?: ModelFile, downloadedModel?: DownloadedModel) {
 
 const OFF_GRID_CREDIBILITY: ModelCredibility = { source: 'offgrid', isOfficial: false, isVerifiedQuantizer: false };
 
+/** Where a model's card links to verify it: the official repo for non-HF downloads, else its Hugging
+ *  Face page. The file's own resolve URL is too long to read, so the repo page wins for HF. */
+function resolveSourceUrl(modelId: string, downloadUrl?: string): string | undefined {
+  if (downloadUrl && /^https?:\/\//i.test(downloadUrl) && !/huggingface\.co/i.test(downloadUrl)) {
+    return downloadUrl.split('?')[0];
+  }
+  const [owner, repo] = String(modelId || '').split('/');
+  return owner && repo ? `https://huggingface.co/${owner}/${repo}` : undefined;
+}
+
 /** A model from BD's own org is BD's, whatever else is said about it. */
 function resolveCredibility(
   model: { id: string; credibility?: ModelCredibility },
@@ -445,6 +455,7 @@ export const ModelCard: React.FC<ModelCardProps> = ({
               isRepairingVision={isRepairingVision}
               isCompatible={isCompatible}
               incompatibleReason={incompatibleReason}
+              sourceUrl={resolveSourceUrl(model.id, file?.downloadUrl)}
             />
           )}
 

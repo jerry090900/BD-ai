@@ -165,6 +165,9 @@ export type AppSettings = {
    *  Optional: absent means each loader keeps its own default. */
   modalityBackends?: Partial<Record<ModalityName, ProcessorPlace>>;
   inferenceBackend: InferenceBackend;
+  /** One-time marker for the Android default moving from OpenCL back to CPU. Without it the
+   *  migration would re-flip a user who later chooses GPU on every launch. */
+  androidCpuDefaultMigrated?: boolean;
   /** True once the user has explicitly picked an inference backend in Settings.
    *  While false, the boot-time backendSync may upgrade the default to the GPU
    *  path when the device supports it; once true, that auto-selection never
@@ -360,6 +363,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   imageUseOpenCL: true,
   enhanceImagePrompts: false,
   engineUpdates: true,
+  // GPU by default on iOS: Metal is unified-memory and cappable per device (getGpuLayersForDevice).
+  // Android starts on CPU: the Adreno OpenCL driver can abort natively (SIGSEGV/SIGABRT inside JNI)
+  // on phones where it advertises support but cannot hold the model's buffers, and a native abort
+  // cannot be caught in JS. CPU keeps the fast-inference settings intact (q8_0 KV cache, Flash
+  // Attention); GPU stays one tap away in Settings. enableGpu is the legacy flag and stays in step
+  // with the backend choice.
   enableGpu: Platform.OS === 'ios',
   inferenceBackend:
     Platform.OS === 'ios' ? INFERENCE_BACKENDS.METAL : INFERENCE_BACKENDS.CPU,

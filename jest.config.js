@@ -1,5 +1,3 @@
-const path = require('node:path');
-const fs = require('node:fs');
 
 // Suites under THIS repo's __tests__ that import the private @offgrid/pro package.
 // That package is not part of this build, so they are always ignored and the package
@@ -86,7 +84,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['**/__tests__/**/*.test.ts', '**/__tests__/**/*.test.tsx'],
   testPathIgnorePatterns: [
-    '/node_modules/', '/android/', '/ios/', '/e2e/',
+    '/node_modules/', '/android/', '/ios/', '/_archive_ios/', '/e2e/',
     ...proDependentTestPaths,
   ],
   // Stale agent git-worktrees under .claude/worktrees/ each carry a full repo copy (incl. their own
@@ -100,7 +98,7 @@ module.exports = {
     '^react/jsx-runtime$': '<rootDir>/node_modules/react/jsx-runtime.js',
     '^react/jsx-dev-runtime$': '<rootDir>/node_modules/react/jsx-dev-runtime.js',
     // Mirrors metro.config.js: the translated catalogs beside the i18n package.
-    '^@offgrid/i18n/catalogs/(.*)$': '<rootDir>/../shared/packages/i18n/catalogs/$1',
+    '^@offgrid/i18n/catalogs/(.*)$': '<rootDir>/stubs/offgrid/i18n/catalogs/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
     // Mirrors the metro alias so tests can import pro modules that reference core.
     '^@offgrid/core/(.*)$': '<rootDir>/src/$1',
@@ -111,22 +109,24 @@ module.exports = {
     // Mirrors the metro alias: 'react-native-fs' resolves to the maintained fork
     // (the only RNFS native module we ship — see metro.config.js).
     '^react-native-fs$': '<rootDir>/src/shims/react-native-fs.ts',
-    // @offgrid/sync: test against SOURCE (jest transforms the TS) rather than the tsup dist,
-    // which references @babel/runtime helpers not resolvable from the out-of-root package. Keep
-    // these subpaths in step with metro.config.js's aliases and the package's exports map.
-    // @offgrid/design: the one token source, tested from source like sync.
-    '^@offgrid/design$': '<rootDir>/../shared/packages/design/src/index.ts',
-    '^@offgrid/sync$': '<rootDir>/../shared/packages/sync/src/index.ts',
-    '^@offgrid/sync/rn$': '<rootDir>/../shared/packages/sync/src/adapters/rn-tcp.ts',
-    '^@offgrid/sync/rn-discovery$': '<rootDir>/../shared/packages/sync/src/adapters/rn-discovery.ts',
-    '^@offgrid/sync/portable$': '<rootDir>/../shared/packages/sync/src/portable/index.ts',
-    // Scribe and Notes logic, also tested against SOURCE for the same reason as @offgrid/sync.
-    '^@offgrid/writing$': '<rootDir>/../shared/packages/writing/src/index.ts',
-    '^@offgrid/notes$': '<rootDir>/../shared/packages/notes/src/index.ts',
-    // The sync source lives out-of-root; when jest transforms it, babel injects @babel/runtime
-    // helper imports that would otherwise resolve from ../shared (where they aren't installed).
-    // Pin them to mobile's own copy.
-    '^@babel/runtime/(.*)$': '<rootDir>/node_modules/@babel/runtime/$1',
+    // This checkout is standalone: @offgrid/* resolve to the local implementations in
+    // stubs/offgrid/, exactly as metro.config.js maps them.
+    '^@offgrid/design$': '<rootDir>/stubs/offgrid/design/index.js',
+    '^@offgrid/failures$': '<rootDir>/stubs/offgrid/failures/index.js',
+    '^@offgrid/features$': '<rootDir>/stubs/offgrid/features/index.js',
+    '^@offgrid/i18n$': '<rootDir>/stubs/offgrid/i18n/index.js',
+    '^@offgrid/models$': '<rootDir>/stubs/offgrid/models/index.js',
+    '^@offgrid/notes$': '<rootDir>/stubs/offgrid/notes/index.js',
+    '^@offgrid/notes-editor/webview-html$': '<rootDir>/stubs/offgrid/notes-editor/webview-html.js',
+    '^@offgrid/rag$': '<rootDir>/stubs/offgrid/rag/index.js',
+    '^@offgrid/rag/documents$': '<rootDir>/stubs/offgrid/rag/documents/index.js',
+    '^@offgrid/speech$': '<rootDir>/stubs/offgrid/speech/index.js',
+    '^@offgrid/sync$': '<rootDir>/stubs/offgrid/sync/index.js',
+    '^@offgrid/sync/rn$': '<rootDir>/stubs/offgrid/sync/rn/index.js',
+    '^@offgrid/sync/rn-discovery$': '<rootDir>/stubs/offgrid/sync/rn-discovery/index.js',
+    '^@offgrid/sync/portable$': '<rootDir>/stubs/offgrid/sync/portable/index.js',
+    '^@offgrid/ui$': '<rootDir>/stubs/offgrid/ui/index.js',
+    '^@offgrid/writing$': '<rootDir>/stubs/offgrid/writing/index.js',
   },
   transformIgnorePatterns: ['node_modules/(?!(react-native|@react-native|@react-navigation|react-native-.*|@react-native-.*|moti|@motify|@gorhom|@shopify|@ronradtke|@op-engineering|@offgrid)/)',],
   testEnvironment: 'node',

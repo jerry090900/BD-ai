@@ -1,104 +1,51 @@
 const path = require('node:path');
-const fs = require('node:fs');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
-// @offgrid/sync lives OUTSIDE the project root (shared monorepo). Metro must watch its dist and
-// resolve the package + its subpath adapters. We map the subpaths to concrete built files rather
-// than enabling `unstable_enablePackageExports` globally (that flag changes resolution for every
-// dep and breaks libraries with malformed exports maps). The package ships prebuilt CJS in dist/.
-// Metro indexes files by their real path, so a ../shared that is a symlink (a git worktree beside
-// the checkout links to the one shared clone) is resolved first, or no alias below would be found.
-const sharedRoot = (() => {
-  const linked = path.resolve(__dirname, '../shared');
-  return fs.existsSync(linked) ? fs.realpathSync(linked) : linked;
-})();
-const syncPackagePath = path.resolve(sharedRoot, 'packages/sync');
-const automationPackagePath = path.resolve(sharedRoot, 'packages/automation');
-const ragPackagePath = path.resolve(sharedRoot, 'packages/rag');
-// @offgrid/models: cross-platform model contracts (catalog, reasoning-budget rule) shared
-// with desktop. Out-of-root like rag, prebuilt CJS in dist/.
-const modelsPackagePath = path.resolve(sharedRoot, 'packages/models');
-const uiPackagePath = path.resolve(sharedRoot, 'packages/ui');
-// @offgrid/design: the one token source for desktop and mobile (colours, type, spacing, motion).
-const designPackagePath = path.resolve(sharedRoot, 'packages/design');
-// @offgrid/speech: voice-turn decisions (when a spoken turn begins and ends) shared with desktop.
-// Out-of-root like sync, so Metro must watch it and be pointed at its built entry.
-const speechPackagePath = path.resolve(sharedRoot, 'packages/speech');
-// @offgrid/writing (Scribe engine) and @offgrid/notes (links, history rules): pure TS, prebuilt
-// CJS. Writing loads its dictionary lazily from a sibling chunk in dist/, so map the entry file and
-// let Metro resolve the chunk beside it.
-const writingPackagePath = path.resolve(sharedRoot, 'packages/writing');
-const notesPackagePath = path.resolve(sharedRoot, 'packages/notes');
-// @offgrid/notes-editor: the Notes Page editor, prebuilt as one HTML page for the WebView.
-const notesEditorPackagePath = path.resolve(sharedRoot, 'packages/notes-editor');
-// @offgrid/i18n: app languages. Its JSX runtime stands in for React's for this app's own code (see
-// resolveRequest), so text children and readable props show in the app language. In English it hands React
-// the same props. Library code in node_modules keeps React's runtime.
-const i18nPackagePath = path.resolve(sharedRoot, 'packages/i18n');
-// @offgrid/features: the one feature list (onboarding groups and parts, tiers, model kinds).
-const featuresPackagePath = path.resolve(sharedRoot, 'packages/features');
-// @offgrid/failures: why something failed, as one plain line and one next step (every product).
-const failuresPackagePath = path.resolve(sharedRoot, 'packages/failures');
+// This checkout is STANDALONE: it has no sibling `../shared` monorepo. Every @offgrid/*
+// package is implemented inside `stubs/offgrid/` and resolved here by absolute path, so
+// the JS graph never depends on a checkout outside the repository. Subpaths (documents,
+// adapters, the Notes webview, the JSX runtimes and the translated catalogs) are mapped
+// explicitly rather than enabling `unstable_enablePackageExports` globally, which would
+// change resolution for every dependency.
+const stubsRoot = path.resolve(__dirname, 'stubs/offgrid');
+const stub = (...parts) => path.resolve(stubsRoot, ...parts);
+
+// The JSX runtime stands in for React's for this app's own code, so text children and
+// readable props can be swapped per language. In English it hands React the same props.
+// Library code under node_modules keeps React's runtime.
 const i18nJsxRuntimes = {
-  'react/jsx-runtime': path.resolve(i18nPackagePath, 'dist/jsx-runtime.cjs'),
-  'react/jsx-dev-runtime': path.resolve(i18nPackagePath, 'dist/jsx-dev-runtime.cjs'),
+  'react/jsx-runtime': stub('i18n/jsx-runtime.js'),
+  'react/jsx-dev-runtime': stub('i18n/jsx-dev-runtime.js'),
 };
-// In front of it, the app's own runtime (src/i18n/jsxRuntime.js): "this device" instead of "this phone"
-// on a wide window. Its own `react/jsx-runtime` is the i18n one above.
+// In front of it, the app's own runtime (src/i18n/jsxRuntime.js): "this device" instead
+// of "this phone" on a wide window. Its own `react/jsx-runtime` is the i18n one above.
 const appJsxRuntimes = {
   'react/jsx-runtime': path.resolve(__dirname, 'src/i18n/jsxRuntime.js'),
   'react/jsx-dev-runtime': path.resolve(__dirname, 'src/i18n/jsxDevRuntime.js'),
 };
 const appRuntimeFiles = new Set(Object.values(appJsxRuntimes));
+// The stubs i18n directory must NOT go through the i18n runtime (its own jsx-runtime.js
+// does `require('react/jsx-runtime')`). Exclude it exactly like main excludes the shared
+// i18n package path, so the stub resolves to React's actual JSX runtime.
+const stubsI18nPath = stub('i18n');
 const usesI18nRuntime = (origin) =>
-  !origin.startsWith(i18nPackagePath + path.sep) && !origin.includes(`${path.sep}node_modules${path.sep}`);
-const sharedNodeModulesPath = path.resolve(sharedRoot, 'node_modules');
-// A git worktree links each package to the main checkout (scripts/link-worktree-deps.sh). Metro
-// indexes files by their real path, so it must also watch the folder those links point into.
-const linkedNodeModulesPaths = (() => {
-  const own = path.resolve(__dirname, 'node_modules');
-  // No react-native yet (a fresh checkout before npm ci): nothing linked to watch.
-  if (!fs.existsSync(path.resolve(own, 'react-native'))) return [];
-  const real = path.dirname(fs.realpathSync(path.resolve(own, 'react-native')));
-  return real === own ? [] : [real];
-})();
-const syncRuntimeModules = {
-  '@noble/hashes/hkdf': path.resolve(sharedNodeModulesPath, '@noble/hashes/hkdf.js'),
-  '@noble/hashes/hmac': path.resolve(sharedNodeModulesPath, '@noble/hashes/hmac.js'),
-  '@noble/hashes/sha256': path.resolve(sharedNodeModulesPath, '@noble/hashes/sha256.js'),
-  // Writing's ESM build (what package exports pick through node_modules/@offgrid/writing) loads its
-  // dictionary with import(), a lazy bundle in dev that the phone requests at a `../shared/…` URL
-  // Metro cannot serve: spelling went silent. The CJS build requires the chunk, so it is bundled.
-  '@offgrid/writing': path.resolve(writingPackagePath, 'dist/index.cjs'),
-};
+  !origin.startsWith(stubsI18nPath + path.sep) && !origin.includes(`${path.sep}node_modules${path.sep}`);
+
+// Packages whose build used to live outside the root are now watched here. Metro indexes
+// files by real path, so the stubs directory must be in watchFolders for Fast Refresh.
+const stubWatchFolders = [
+  'design', 'failures', 'features', 'i18n', 'models', 'notes', 'notes-editor',
+  'rag', 'speech', 'sync', 'ui', 'writing',
+].map((name) => stub(name));
 
 const config = {
-  // package is out-of-root, so Metro must be told to watch it (for its dist) — nothing else needed.
-  watchFolders: [
-    syncPackagePath,
-    automationPackagePath,
-    ragPackagePath,
-    modelsPackagePath,
-    speechPackagePath,
-    writingPackagePath,
-    notesPackagePath,
-    notesEditorPackagePath,
-    uiPackagePath,
-    designPackagePath,
-    i18nPackagePath,
-    featuresPackagePath,
-    failuresPackagePath,
-    sharedNodeModulesPath,
-    ...linkedNodeModulesPaths,
-  ],
+  watchFolders: stubWatchFolders,
   resolver: {
+    // The archived iOS project is not part of the Android app: keep it out of the graph.
+    blockList: [/\/_archive_ios\/.*/],
     // Metro falls back here so @babel/runtime and all other peer deps are found.
-    nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), sharedNodeModulesPath],
+    nodeModulesPaths: [path.resolve(__dirname, 'node_modules')],
     resolveRequest: (context, moduleName, platform) => {
-      const syncRuntimeModule = syncRuntimeModules[moduleName];
-      if (syncRuntimeModule) {
-        return { type: 'sourceFile', filePath: syncRuntimeModule };
-      }
       const i18nRuntime = i18nJsxRuntimes[moduleName];
       if (i18nRuntime && usesI18nRuntime(context.originModulePath)) {
         const origin = context.originModulePath;
@@ -106,46 +53,40 @@ const config = {
         const filePath = appRuntimeFiles.has(origin) ? i18nRuntime : appJsxRuntimes[moduleName];
         return { type: 'sourceFile', filePath };
       }
-      // The translated catalogs (src/i18n/appLanguage.ts): '@offgrid/i18n' itself maps to one file below.
+      // The translated catalogs (src/i18n/appLanguage.ts). They ship empty with the stubs;
+      // setCatalog accepts the empty table and t() falls back to the source string.
       if (moduleName.startsWith('@offgrid/i18n/catalogs/')) {
-        return { type: 'sourceFile', filePath: path.resolve(i18nPackagePath, moduleName.slice('@offgrid/i18n/'.length)) };
+        return { type: 'sourceFile', filePath: stub('i18n', moduleName.slice('@offgrid/i18n/'.length)) };
       }
       return context.resolveRequest(context, moduleName, platform);
     },
     extraNodeModules: {
       // stores, and registries without a circular package dependency.
       '@offgrid/core': path.resolve(__dirname, 'src'),
-      // Shared, pure-TS RAG decisions. Point Metro at the built CommonJS entry directly:
-      // resolving the external package directory can fail in an already-running dev server
-      // after the file dependency is added, even though Node can resolve the package.
-      '@offgrid/rag': path.resolve(ragPackagePath, 'dist/index.js'),
-      // Documents attached to chat (ingest, retrieval, prompt shape); its splitter is bundled in.
-      '@offgrid/rag/documents': path.resolve(ragPackagePath, 'dist/documents/index.js'),
-      '@offgrid/models': path.resolve(modelsPackagePath, 'dist/index.js'),
-      '@offgrid/speech': path.resolve(speechPackagePath, 'dist/index.cjs'),
-      '@offgrid/ui': path.resolve(uiPackagePath, 'dist/index.js'),
-      '@offgrid/writing': path.resolve(writingPackagePath, 'dist/index.cjs'),
-      '@offgrid/notes': path.resolve(notesPackagePath, 'dist/index.cjs'),
-      '@offgrid/notes-editor/webview-html': path.resolve(notesEditorPackagePath, 'dist/webview-html.js'),
-      '@offgrid/design': path.resolve(designPackagePath, 'dist/index.js'),
-      '@offgrid/i18n': path.resolve(i18nPackagePath, 'dist/index.cjs'),
-      '@offgrid/features': path.resolve(featuresPackagePath, 'dist/index.js'),
-      '@offgrid/failures': path.resolve(failuresPackagePath, 'dist/index.js'),
-      // @offgrid/sync owns this dependency in its package manifest. Metro still needs the
-      // out-of-root file dependency mapped to a watched, built CommonJS entry.
-      '@offgrid/automation': path.resolve(automationPackagePath, 'dist/index.js'),
-      // Single source of truth for react-native-fs. The app imports
-      // 'react-native-fs', but executorch's bare-resource-fetcher pulls the
-      // maintained fork '@dr.pogodin/react-native-fs'. Shipping both produces
-      // duplicate RNFS Objective-C symbols at link time on iOS, so we alias the
-      // old name onto the fork and keep a single native module.
+      '@offgrid/design': stub('design/index.js'),
+      '@offgrid/failures': stub('failures/index.js'),
+      '@offgrid/features': stub('features/index.js'),
+      '@offgrid/i18n': stub('i18n/index.js'),
+      '@offgrid/models': stub('models/index.js'),
+      '@offgrid/notes': stub('notes/index.js'),
+      // The private Pro bundle is not part of a standalone checkout. The existing stub
+      // exports null, and both call sites (loadProFeatures, demoSeed) already guard on it.
+      '@offgrid/pro': path.resolve(__dirname, 'src/bootstrap/proStub.js'),
+      '@offgrid/notes-editor/webview-html': stub('notes-editor/webview-html.js'),
+      '@offgrid/rag': stub('rag/index.js'),
+      '@offgrid/rag/documents': stub('rag/documents/index.js'),
+      '@offgrid/speech': stub('speech/index.js'),
+      '@offgrid/sync': stub('sync/index.js'),
+      '@offgrid/sync/rn': stub('sync/rn/index.js'),
+      '@offgrid/sync/rn-discovery': stub('sync/rn-discovery/index.js'),
+      '@offgrid/sync/portable': stub('sync/portable/index.js'),
+      '@offgrid/ui': stub('ui/index.js'),
+      '@offgrid/writing': stub('writing/index.js'),
+      // Single source of truth for react-native-fs. The app imports 'react-native-fs',
+      // but executorch's bare-resource-fetcher pulls the maintained fork
+      // '@dr.pogodin/react-native-fs'. Shipping both produces duplicate RNFS Objective-C
+      // symbols at link time on iOS, so alias the old name onto the fork.
       'react-native-fs': path.resolve(__dirname, 'src/shims/react-native-fs.ts'),
-      // @offgrid/sync (out-of-root, prebuilt CJS). Main + subpath adapters mapped explicitly so we
-      // don't have to enable global package-exports. Keep in step with the package's exports map.
-      '@offgrid/sync': syncPackagePath,
-      '@offgrid/sync/rn': path.resolve(syncPackagePath, 'dist/adapters/rn-tcp.js'),
-      '@offgrid/sync/rn-discovery': path.resolve(syncPackagePath, 'dist/adapters/rn-discovery.js'),
-      '@offgrid/sync/portable': path.resolve(syncPackagePath, 'dist/portable/index.js'),
     },
   },
 };

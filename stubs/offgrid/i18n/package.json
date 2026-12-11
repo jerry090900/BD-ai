@@ -1,0 +1,18 @@
+{
+  "name": "@offgrid/i18n",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Standalone local implementation for @offgrid/i18n; BD-ai has no shared monorepo.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./jsx-runtime": "./jsx-runtime.js",
+    "./jsx-dev-runtime": "./jsx-dev-runtime.js",
+    "./catalogs/*": "./catalogs/*"
+  },
+  "license": "AGPL-3.0-only"
+}

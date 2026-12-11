@@ -1,6 +1,6 @@
 import { videoModelDisplayName } from '../../utils/modelHelpers';
 import { useAppStore } from '../../stores/appStore';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, Platform } from 'react-native';
 // Edge-to-edge-aware KeyboardAvoidingView. RN's own version leaves a residual
 // padding band on Android under edge-to-edge (adjustResize is a no-op there);
@@ -16,13 +16,8 @@ import {
   CustomAlert,
   hideAlert,
   showAlert,
-  SharePromptSheet,
 } from '../../components';
 import { useEjectAllModels } from '../../hooks/useEjectAllModels';
-import {
-  subscribeSharePrompt,
-  type ShareVariant,
-} from '../../utils/sharePrompt';
 import type { Message } from '../../types';
 import { useTheme, useThemedStyles } from '../../theme';
 import { createStyles } from './styles';
@@ -53,6 +48,7 @@ import { useChatStore } from '../../stores';
 import { useNextMessageStore } from '../../stores/nextMessageStore';
 import { useIsFocused } from '@react-navigation/native';
 import { LivingField } from '../../components/LivingField';
+import { TtsPlayerBar } from '../../components/TtsPlayerBar';
 
 function countConversationImages(messages: Message[] | undefined): number {
   return (messages || []).reduce(
@@ -189,18 +185,6 @@ export const ChatScreen: React.FC = () => {
   // Keyboard avoidance is handled by KeyboardAvoidingView behavior="padding"
   // (same as main, on both platforms). The custom androidKbPad mechanism that
   // previously lived here floated the input mid-screen, so it was removed.
-
-  const [sharePromptVisible, setSharePromptVisible] = useState(false);
-  const [sharePromptTrigger, setSharePromptTrigger] =
-    useState<ShareVariant>('text');
-  useEffect(
-    () =>
-      subscribeSharePrompt(t => {
-        setSharePromptTrigger(t);
-        setSharePromptVisible(true);
-      }),
-    [],
-  );
 
   // Only ONE AttachStep mounted at a time to avoid waypoint dots/lines.
 
@@ -341,6 +325,8 @@ export const ChatScreen: React.FC = () => {
         behavior="padding"
         keyboardVerticalOffset={0}
       >
+        {/* Read aloud: sits below the header in-flow, so it doesn't cover it. */}
+        <TtsPlayerBar />
         <ChatHeader
           styles={styles}
           colors={colors}
@@ -451,11 +437,6 @@ export const ChatScreen: React.FC = () => {
         />
       </KeyboardAvoidingView>
       {alertEl}
-      <SharePromptSheet
-        visible={sharePromptVisible}
-        trigger={sharePromptTrigger}
-        onClose={() => setSharePromptVisible(false)}
-      />
     </SafeAreaView>
   );
 };

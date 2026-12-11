@@ -50,7 +50,6 @@ import type { ThemeColors, ThemeShadows } from '../../theme';
 import { cardSurface } from '../../theme/surface';
 import { SPACING, TYPOGRAPHY } from '../../constants';
 import { SCROLL_DEPTH_PROPS } from '../../constants/scrollDepth';
-import { useAppStore } from '../../stores';
 import type { RootStackParamList } from '../../navigation/types';
 import { askGuide, type GuideTurn } from '../../services/guideAsk';
 import { guideQuestionVector } from '../../services/guideVector';

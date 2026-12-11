@@ -29,6 +29,7 @@ import { formatTime, formatDuration, buildMessageData } from './utils';
 import { RestyleButton } from '../MediaStyles/RestyleButton';
 import { mediaStyle } from '@offgrid/models';
 import { useChatStore } from '../../stores/chatStore';
+import { useTtsPlayerStore } from '../../stores/ttsPlayerStore';
 import { ThinkingBlock } from './components/ThinkingBlock';
 import {
   ToolResultMessage,
@@ -48,6 +49,8 @@ type MetaRowProps = {
   isStreaming?: boolean;
   showActions: boolean;
   onMenuOpen: () => void;
+  /** Read this assistant message aloud (absent for user turns and while streaming). */
+  onSpeak?: () => void;
   metaExtra?: React.ReactNode;
 };
 
@@ -78,8 +81,11 @@ const MessageMetaRow: React.FC<MetaRowProps> = ({
   isStreaming,
   showActions,
   onMenuOpen,
+  onSpeak,
   metaExtra,
-}) => (
+}) => {
+  const { colors } = useTheme();
+  return (
   <View testID="message-meta-row" style={styles.metaRow}>
     <Text style={styles.timestamp}>{formatTime(message.timestamp)}</Text>
     {turnStyleName(message) ? (
@@ -91,6 +97,18 @@ const MessageMetaRow: React.FC<MetaRowProps> = ({
       </Text>
     )}
     {metaExtra}
+    {onSpeak && !isStreaming ? (
+      // Read aloud, beside the message's other actions: one tap starts the player at the top.
+      <TouchableOpacity
+        style={styles.actionHint}
+        onPress={onSpeak}
+        accessibilityRole="button"
+        accessibilityLabel="Read aloud"
+        testID="message-speak"
+      >
+        <Icon name="volume-2" size={15} color={colors.textMuted} />
+      </TouchableOpacity>
+    ) : null}
     {showActions && !isStreaming && (
       <TouchableOpacity
         style={styles.actionHint}
@@ -102,7 +120,8 @@ const MessageMetaRow: React.FC<MetaRowProps> = ({
       </TouchableOpacity>
     )}
   </View>
-);
+  );
+};
 
 const ToolCallWithThinking: React.FC<{
   message: Message;
@@ -224,6 +243,8 @@ interface MessageBubbleProps {
   onToggleSupportingContext: () => void;
   onLongPress: () => void;
   onMenuOpen: () => void;
+  /** Read this assistant message aloud (absent for user turns and while streaming). */
+  onSpeak?: () => void;
 }
 
 /** The note under a reply that did not finish: cut at the token cap, or ended early (a backend fault). */
@@ -255,6 +276,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onToggleSupportingContext,
   onLongPress,
   onMenuOpen,
+  onSpeak,
 }) => {
   const savedVideo = useAppStore(state =>
     message.role === 'assistant'
@@ -442,6 +464,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           isStreaming={isStreaming}
           showActions={showActions}
           onMenuOpen={onMenuOpen}
+          onSpeak={onSpeak}
           metaExtra={hasTurnDetails ? (
             <>
               {metaExtra}
@@ -590,14 +613,17 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   const canSpeak = !isUser && !isStreaming && (canSpeakProp || ttsCanSpeak);
 
-  const handleSpeak = () => {
+  function handleSpeak() {
     setShowActionMenu(false);
     if (onSpeakProp) {
       onSpeakProp();
       return;
     }
-    callHook(HOOKS.audioSpeak, displayContent, message.id);
-  };
+    // The offline voice pack, when the audio layer has one...
+    const handled = callHook(HOOKS.audioSpeak, displayContent, message.id);
+    // ...else Android's own TextToSpeech, through the player at the top of the chat.
+    if (!handled) useTtsPlayerStore.getState().start(message.id, displayContent);
+  }
 
   if (message.isSystemInfo) {
     return (
@@ -675,6 +701,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       showActions={showActions}
       showGenerationDetails={showGenerationDetails}
       hideProse={hideProse}
+      onSpeak={isUser ? undefined : handleSpeak}
       metaExtra={metaExtra}
       onImagePress={onImagePress}
       onCitationPress={onCitationPress}

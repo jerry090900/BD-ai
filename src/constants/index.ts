@@ -10,7 +10,7 @@ export {
 
 // BD Desktop: the free, open-source desktop app.
 // Linked from the model-download and remote-server screens.
-export const OFF_GRID_DESKTOP_URL = 'https://github.com/jerry090900/BD';
+export const OFF_GRID_DESKTOP_URL = 'https://github.com/jerry090900/BD-ai';
 export const OFF_GRID_DESKTOP_BENEFIT =
   'More power, same privacy. Run bigger models on your Windows, macOS or Linux computer and keep every device in sync.';
 
