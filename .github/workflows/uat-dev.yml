@@ -63,13 +63,13 @@ jobs:
       build_number: ${{ steps.plan.outputs.UAT_BUILD_NUMBER }}
       shared_sha: ${{ steps.plan.outputs.UAT_SHARED_SHA }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
           fetch-depth: 0            # uat.sh needs full tag history to compute the next beta N
       - name: Check out shared packages
         # uat.sh records the shared commit in the beta tag; the builds check out this same commit.
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: jerry090900/shared
           token: ${{ secrets.PRO_SUBMODULE_PAT }}
@@ -88,7 +88,7 @@ jobs:
         env:
           UAT_NOTES_OUT: ${{ runner.temp }}/uat-notes.md
         run: bash scripts/uat.sh --plan $UAT_PLATFORM_ARG
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: uat-notes
           path: ${{ runner.temp }}/uat-notes.md
@@ -110,7 +110,7 @@ jobs:
       # fixed for the whole run and is the commit the plan read. It is also a ref CodeQL can trust:
       # a job output in its place reads as untrusted code checked out where the caches below write
       # to main's cache scope (actions/cache-poisoning).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           submodules: false
@@ -128,7 +128,7 @@ jobs:
           ccache: release
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: '3.3', bundler-cache: true }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: uat-notes, path: '${{ github.workspace }}/../uat-notes' }
       - name: Decode signing keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.keystore"
@@ -155,7 +155,7 @@ jobs:
           # min). Read by android/app/src/main/cpp/CMakeLists.txt.
           OFFGRID_NATIVE_JOBS: '3'
         run: bash scripts/uat.sh --build-only --android
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: uat-android
           path: |
@@ -177,7 +177,7 @@ jobs:
       # Beside the checkout, so it never dirties the tree uat.sh requires clean.
       UAT_NOTES: ${{ github.workspace }}/../uat-notes/uat-notes.md
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ github.sha }}', submodules: false, fetch-depth: 0 }
       - name: Set up Node
         uses: ./.github/actions/setup-mobile
@@ -185,9 +185,9 @@ jobs:
           workspace: 'false'
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: '3.3', bundler-cache: true }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: uat-notes, path: '${{ github.workspace }}/../uat-notes' }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: uat-android, path: android/app/build/outputs }
       - name: Decode the Play key
         run: |
@@ -215,16 +215,16 @@ jobs:
       # Beside the checkout, so it never dirties the tree uat.sh requires clean.
       UAT_NOTES: ${{ github.workspace }}/../uat-notes/uat-notes.md
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ github.sha }}', submodules: false, fetch-depth: 0 }
       - name: Set up Node
         uses: ./.github/actions/setup-mobile
         with:
           workspace: 'false'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: uat-notes, path: '${{ github.workspace }}/../uat-notes' }
       - name: Fetch the Android build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with: { name: uat-android, path: android/app/build/outputs }
       - name: Configure git for the beta bump commit + push
         # actions/checkout leaves HEAD detached; uat.sh commits the bump and `git push`es it,

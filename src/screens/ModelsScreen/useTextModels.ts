@@ -59,6 +59,16 @@ function matchesOrgFilter(model: ModelInfo, orgs: string[]): boolean {
   });
 }
 
+/** "Abliterated" variants are an acquired taste: hidden from the default Text list, but a search
+ *  can still name them. */
+export function hideAbliteratedUnlessSearched<T extends { name: string; id: string; description?: string }>(
+  models: T[],
+  query: string,
+): T[] {
+  if (query.trim() !== '') return models;
+  return models.filter(model => !/abliterated/i.test(`${model.name} ${model.id} ${model.description ?? ''}`));
+}
+
 /** Whether a curated model passes the maker, type and size filters. */
 function matchesCuratedFilters(model: MobileTextCatalogModel, filterState: FilterState): boolean {
   if (filterState.type !== 'all' && model.type !== filterState.type) return false;
@@ -383,9 +393,12 @@ export function useTextModels(setAlertState: (s: AlertState) => void) {
     filterState.sort !== 'recommended';
 
   const recommendedAsModelInfo = useMemo((): ModelInfo[] => {
-    const models = recommended
-      .filter(m => fitsThisPhone(m))
-      .filter(m => matchesCuratedFilters(m, filterState))
+    const models = hideAbliteratedUnlessSearched(
+      recommended
+        .filter(m => fitsThisPhone(m))
+        .filter(m => matchesCuratedFilters(m, filterState)),
+      searchQuery,
+    )
       .map(m => mapCuratedModel(m, recommendedModelDetails));
     const sorted = applySort(models, filterState.sort, ramGB);
     // Prioritize NPU/GPU-accelerable models (LiteRT or Q4_0/Q8_0) to the top of the
@@ -393,7 +406,7 @@ export function useTextModels(setAlertState: (s: AlertState) => void) {
     // the editorial 'recommended' sort — explicit sorts (size/downloads/…) are honored.
     if (filterState.sort !== 'recommended') return sorted;
     return [...sorted].sort((a, b) => Number(modelSupportsNpuGpu(b)) - Number(modelSupportsNpuGpu(a)));
-  }, [recommended, fitsThisPhone, filterState, recommendedModelDetails, ramGB]);
+  }, [recommended, fitsThisPhone, filterState, recommendedModelDetails, ramGB, searchQuery]);
 
   // A search lists the curated models it matches first, under the same filters and fit as the
   // curated list, then Hugging Face results, without repeating a curated model.

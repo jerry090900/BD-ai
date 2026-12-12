@@ -94,8 +94,14 @@ export function loadsOnPhone(id: string, ramGB: number, catalog: readonly ModelE
   return isLoadableOnDevice(bytes / 1e9, ramGB, textModelBudget(ramGB));
 }
 
-/** Fast, Balanced and Best among any kind of model (chat, image, speech) by the shared rule with the
- *  phone budget, in that order; empty slots are left out. */
+/**
+ * Fast, Balanced and Best among any kind of model (chat, image, speech) by the shared rule with the
+ * phone budget, in that order; empty slots are left out.
+ *
+ * The rule can name the same model for more than one slot (with a small catalog, or when one model
+ * is both the fastest and the best). Each slot is resolved with the already-chosen models removed,
+ * so the three tiles are always three distinct models.
+ */
 export function picksAmong<T>(
   items: readonly T[],
   describe: (item: T) => PickCandidate,
@@ -103,11 +109,18 @@ export function picksAmong<T>(
   budget: FitBudget = PHONE_FIT_BUDGET,
 ): { slot: PickSlot; item: T }[] {
   const byId = new Map(items.map(item => [describe(item).id, item]));
-  const picks = pickModelsForDevice(items.map(describe), ramGB, budget, 'runsWell', engineLlamaBuild() ?? 0);
-  return (['fast', 'balanced', 'best'] as const).flatMap(slot => {
+  const chosen: { slot: PickSlot; item: T }[] = [];
+  const taken = new Set<string>();
+  for (const slot of ['fast', 'balanced', 'best'] as const) {
+    const remaining = items.filter(item => !taken.has(describe(item).id));
+    if (remaining.length === 0) break;
+    const picks = pickModelsForDevice(remaining.map(describe), ramGB, budget, 'runsWell', engineLlamaBuild() ?? 0);
     const item = picks[slot] ? byId.get(picks[slot]!) : undefined;
-    return item ? [{ slot, item }] : [];
-  });
+    if (!item) continue;
+    taken.add(describe(item).id);
+    chosen.push({ slot, item });
+  }
+  return chosen;
 }
 
 /** Every chat model the phone can download, as the phone's download request with its full size. */

@@ -13,11 +13,14 @@ import {
   getCurrentKokoroVoice,
   isKokoroAvailable,
   mouthOpenForViseme,
+  readAloudVoiceOptions,
   setKokoroVoice,
   visemeForRms,
   visemeFramesPerSecond,
   visemeSamplesFor,
+  voiceDisplayName,
 } from '../../../src/services/kokoroTts';
+import { wordBoundaryAt } from '../../../src/services/ttsService';
 
 const shaFor = (voiceId: string): string => EXTRA_VOICES[voiceId].sha256;
 
@@ -27,6 +30,26 @@ describe('Kokoro voices', () => {
     for (const option of KOKORO_VOICE_OPTIONS) {
       expect(EXTRA_VOICES[option.id].sha256).toMatch(/^[0-9a-f]{64}$/);
     }
+  });
+
+  it('keeps the two companion voices distinct (different speaker files)', () => {
+    expect(EXTRA_VOICES.af_bella.url).not.toBe(EXTRA_VOICES.af_nicole.url);
+    expect(EXTRA_VOICES.af_bella.sha256).not.toBe(EXTRA_VOICES.af_nicole.sha256);
+  });
+
+  it('names each voice for its own download notice', () => {
+    expect(voiceDisplayName('af_bella')).toBe('Bella');
+    expect(voiceDisplayName('af_nicole')).toBe('Nicole');
+    expect(voiceDisplayName('kokoro-en-us')).toBe('kokoro-en-us');
+  });
+
+  it('lists Bella and Nicole as distinct picker rows, then downloaded voices', () => {
+    const options = readAloudVoiceOptions(['kokoro-en-us', 'af_bella']);
+    expect(options.map(option => option.id)).toEqual(['af_bella', 'af_nicole', 'kokoro-en-us']);
+    expect(new Set(options.map(option => option.id)).size).toBe(options.length);
+    expect(options[0].name).toBe('Bella');
+    expect(options[1].name).toBe('Nicole');
+    expect(options[2].name).toBe('Kokoro English (US)');
   });
 
   it('defaults to Bella and switches voices', () => {
@@ -67,6 +90,21 @@ describe('Visemes at 30 Hz', () => {
     expect(mouthOpenForViseme('open')).toBe(1);
     expect(mouthOpenForViseme('unknown')).toBe(0);
     expect(mouthOpenForViseme('mid')).toBeGreaterThan(mouthOpenForViseme('narrow'));
+  });
+
+  it('expands a platform character range to the whole word', () => {
+    expect(wordBoundaryAt('hello world', 6, 8)).toEqual({
+      wordIndex: 1,
+      charStart: 6,
+      charEnd: 11,
+      word: 'world',
+    });
+    expect(wordBoundaryAt('one two three', 4, 5)).toEqual({
+      wordIndex: 1,
+      charStart: 4,
+      charEnd: 7,
+      word: 'two',
+    });
   });
 });
 

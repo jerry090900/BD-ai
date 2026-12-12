@@ -91,6 +91,12 @@ export const TextTab: React.FC<TextTabProps> = ({
   const activeLocalCapabilities = activeLocalModel?.engine === 'llama'
     ? predictGgufCapabilities(activeLocalModel) : null;
 
+  // The loaded model already has its own card above: listing it again under Local Models
+  // showed it twice (and two checkmarks).
+  const otherLocalModels = hasLoaded && currentModelPath
+    ? downloadedModels.filter(model => model.filePath !== currentModelPath)
+    : downloadedModels;
+
   // Find active remote model info
   const activeRemoteModelInfo = useMemo(() => {
     if (!currentRemoteModelId) return null;
@@ -199,15 +205,15 @@ export const TextTab: React.FC<TextTabProps> = ({
         </View>
       )}
 
-      {/* Local Models Section */}
-      {downloadedModels.length > 0 && (
+      {/* Local Models Section: the loaded model is already the card above, never twice. */}
+      {otherLocalModels.length > 0 && (
         <>
           <View style={styles.sectionHeaderRow}>
             <Icon name="hard-drive" size={14} color={colors.textMuted} />
             <Text style={styles.sectionSubTitle}>Local Models</Text>
           </View>
           <ListGroup>
-          {downloadedModels.map(model => {
+          {otherLocalModels.map(model => {
             const fileSize = (model.fileSize || 0) + ('mmProjFileSize' in model ? (model.mmProjFileSize || 0) : 0);
             const ramGB = hardwareService.getTotalMemoryGB();
             const memoryFits = !fileExceedsBudget(fileSize, ramGB, textModelBudget(ramGB));

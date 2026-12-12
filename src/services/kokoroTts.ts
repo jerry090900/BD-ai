@@ -20,7 +20,7 @@
 import RNFS from 'react-native-fs';
 import logger from '../utils/logger';
 import { normalizeTtsText } from '../utils/ttsTextNormalizer';
-import { downloadedVoiceModels, voiceModelConfig } from './voiceModels';
+import { downloadedVoiceModels, findVoiceModel, voiceModelConfig } from './voiceModels';
 
 /** Kokoro's output sample rate. */
 export const KOKORO_SAMPLE_RATE = 24000;
@@ -31,11 +31,34 @@ export const VISEME_INTERVAL_MS = 1000 / 30;
 /** The voice used until the person picks another one. */
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
 
-/** The voices the read-aloud bar offers, with the label a person reads. */
+/** The voices the read-aloud picker offers, with the label a person reads. */
 export const KOKORO_VOICE_OPTIONS = [
   { id: 'af_bella', label: 'Bella' },
   { id: 'af_nicole', label: 'Nicole' },
 ] as const;
+
+/** A voice's human name ("Bella"), or its id when it is not one of the companion voices. */
+export function voiceDisplayName(voiceId: string): string {
+  return KOKORO_VOICE_OPTIONS.find(option => option.id === voiceId)?.label ?? voiceId;
+}
+
+/**
+ * The read-aloud voice picker's rows: the two companion voices first, then every other voice
+ * already downloaded (each registry model is one language's set of voices).
+ */
+export function readAloudVoiceOptions(
+  downloadedIds: readonly string[],
+): Array<{ id: string; name: string; hint: string }> {
+  const companion = KOKORO_VOICE_OPTIONS.map(option => ({
+    id: option.id,
+    name: option.label,
+    hint: 'Companion voice',
+  }));
+  const registry = downloadedIds
+    .filter(id => !KOKORO_VOICE_OPTIONS.some(option => option.id === id))
+    .map(id => ({ id, name: findVoiceModel(id)?.name ?? id, hint: 'Downloaded voice' }));
+  return [...companion, ...registry];
+}
 
 /**
  * Companion voices outside the ExecuTorch registry. Each entry is a 522240-byte `.bin`
@@ -62,15 +85,34 @@ export interface VisemeFrame {
   speaking: boolean;
 }
 
+/** A word the voice is speaking now: its index in the spoken text and its character range. */
+export interface WordBoundary {
+  wordIndex: number;
+  charStart: number;
+  charEnd: number;
+  /** The word itself, ready to display. */
+  word: string;
+}
+
 /** What the engine reports back; structurally the same as ttsService's TtsHandlers. */
 export interface KokoroHandlers {
   onProgress: (fraction: number) => void;
   onDone: () => void;
   onError: (message: string) => void;
+  /** The word being spoken now, when the model aligned the text to its audio. */
+  onWord?: (word: WordBoundary) => void;
 }
 
 export interface KokoroPlayback {
   stop: () => void;
+}
+
+/** One word of the input, with the time it is spoken at (seconds from the first chunk). */
+interface KokoroWord {
+  text: string;
+  offset: number;
+  start: number;
+  end: number;
 }
 
 /** One synthesized slice, as the ExecuTorch generator yields it. */
@@ -80,6 +122,7 @@ interface KokoroChunk {
   duration: number;
   chunkIndex: number;
   totalChunks: number;
+  words?: readonly KokoroWord[];
 }
 
 interface KokoroPipeline {
@@ -311,7 +354,15 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
   if (runtime.pipeline && runtime.loadedVoice === voiceId) return true;
   if (!(await ensureKokoroVoice(voiceId))) return false;
   const files = await modelFiles();
-  if (!files || !files.voices[voiceId]) return false;
+  if (!files) return false;
+  // The pack is installed: speak with any downloaded voice rather than abandoning Kokoro for
+  // Android's own TTS. The selected voice is preferred; otherwise the first one on the phone.
+  const usableVoice = files.voices[voiceId] ? voiceId : Object.keys(files.voices)[0];
+  if (!usableVoice) return false;
+  if (usableVoice !== voiceId) {
+    logger.warn(`[Kokoro] ${voiceId} is not on the phone; speaking with ${usableVoice}`);
+    runtime.currentVoice = usableVoice;
+  }
 
   runtime.pipeline?.dispose();
   runtime.pipeline = null;
@@ -322,7 +373,7 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
   runtime.pipeline = (await createKokoroTextToSpeech(
     config as unknown as Parameters<typeof createKokoroTextToSpeech>[0],
   )) as unknown as KokoroPipeline;
-  runtime.loadedVoice = voiceId;
+  runtime.loadedVoice = usableVoice;
   logger.log('[Kokoro] engine ready with voices:', Object.keys(files.voices).join(', '));
   return true;
 }
@@ -394,13 +445,44 @@ async function audioContext(): Promise<AudioContextLike | null> {
   }
 }
 
-/** Play one chunk and resolve when it ends (or after its duration, if `onended` never fires). */
-async function playChunk(audio: Float32Array, sampleRate: number): Promise<void> {
+/**
+ * Play one chunk and resolve when it ends (or after its duration, if `onended` never fires).
+ * While it plays, the words the model aligned to this chunk are reported at their own times.
+ */
+async function playChunk(options: {
+  audio: Float32Array;
+  sampleRate: number;
+  words: readonly KokoroWord[];
+  secondsBeforeChunk: number;
+  firstWordIndex: number;
+  onWord?: (word: WordBoundary) => void;
+}): Promise<void> {
+  const { audio, sampleRate, words, secondsBeforeChunk, firstWordIndex, onWord } = options;
   const context = await audioContext();
   if (!context || audio.length === 0) return;
   const buffer = context.createBuffer(1, audio.length, sampleRate);
   buffer.copyToChannel(audio, 0);
   startVisemeTimer(audio, sampleRate);
+
+  const startedAt = Date.now();
+  let nextWord = 0;
+  const wordTimer =
+    words.length > 0 && onWord
+      ? setInterval(() => {
+          const elapsed = secondsBeforeChunk + (Date.now() - startedAt) / 1000;
+          while (nextWord < words.length && words[nextWord].end <= elapsed) {
+            const word = words[nextWord];
+            onWord({
+              wordIndex: firstWordIndex + nextWord,
+              charStart: word.offset,
+              charEnd: word.offset + word.text.length,
+              word: word.text,
+            });
+            nextWord += 1;
+          }
+        }, 100)
+      : null;
+
   await new Promise<void>(resolve => {
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -414,6 +496,7 @@ async function playChunk(audio: Float32Array, sampleRate: number): Promise<void>
     runtime.source = source;
     source.start();
   });
+  if (wordTimer) clearInterval(wordTimer);
   runtime.source = null;
   stopVisemeTimer();
 }
@@ -436,11 +519,23 @@ export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayb
       }
       const pipeline = runtime.pipeline;
       let progress = 0;
-      for await (const chunk of pipeline.synthesize(normalized, { voice })) {
+      let secondsBeforeChunk = 0;
+      let wordIndex = 0;
+      for await (const chunk of pipeline.synthesize(normalized, { voice: runtime.currentVoice })) {
         if (stopped) break;
         progress = chunk.totalChunks > 0 ? (chunk.chunkIndex + 1) / chunk.totalChunks : 1;
         handlers.onProgress(Math.min(1, progress));
-        await playChunk(chunk.audio, chunk.sampleRate || KOKORO_SAMPLE_RATE);
+        const words = chunk.words ?? [];
+        await playChunk({
+          audio: chunk.audio,
+          sampleRate: chunk.sampleRate || KOKORO_SAMPLE_RATE,
+          words,
+          secondsBeforeChunk,
+          firstWordIndex: wordIndex,
+          onWord: handlers.onWord,
+        });
+        secondsBeforeChunk += chunk.duration || chunk.audio.length / (chunk.sampleRate || KOKORO_SAMPLE_RATE);
+        wordIndex += words.length;
       }
       if (!stopped) handlers.onDone();
     } catch (error) {

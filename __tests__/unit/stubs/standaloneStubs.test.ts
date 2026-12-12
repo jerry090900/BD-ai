@@ -20,6 +20,8 @@ import {
   isCompanionFile,
   isVideoRequest,
   parseMoeParams,
+  thinkingEffortsFor,
+  thinkingEffortOf,
 } from '@offgrid/models';
 import {
   IncrementalChecksum,
@@ -210,5 +212,35 @@ describe('sync pieces that must not crash', () => {
     checksum.update(new Uint8Array([4]));
     expect(first).not.toBe(checksum.digest());
     expect(first).toMatch(/^[0-9a-f]+$/);
+  });
+});
+
+describe('thinking effort', () => {
+  it('offers Off/Fast plus budgeted levels for a model that takes a token budget', () => {
+    const levels = thinkingEffortsFor({ kind: 'enable-thinking', tokenBudget: true }, [256, 1024, 4096]);
+    expect(levels[0]).toEqual(expect.objectContaining({ effort: 'off', thinking: false }));
+    expect(levels.map(level => level.effort)).toEqual(['off', 'low', 'medium', 'high']);
+    expect(levels.every(level => level.budget === null || typeof level.budget === 'number')).toBe(true);
+  });
+
+  it('offers Off and On for a switch-only model', () => {
+    expect(thinkingEffortsFor({ kind: 'enable-thinking', tokenBudget: false }, []).map(level => level.effort))
+      .toEqual(['off', 'on']);
+  });
+
+  it('offers nothing when the model does not think', () => {
+    expect(thinkingEffortsFor({ kind: 'none' }, [256])).toEqual([]);
+  });
+
+  it('never offers Off when thinking is mandatory', () => {
+    const levels = thinkingEffortsFor({ kind: 'enable-thinking', tokenBudget: true, mandatory: true }, [256]);
+    expect(levels.some(level => level.effort === 'off')).toBe(false);
+  });
+
+  it('reads the chosen level back from the switch and budget', () => {
+    const levels = thinkingEffortsFor({ kind: 'enable-thinking', tokenBudget: true }, [256, 1024]);
+    expect(thinkingEffortOf(levels, false, 0)).toBeUndefined();
+    expect(thinkingEffortOf(levels, true, 256)).toBe('low');
+    expect(thinkingEffortOf(levels, true, 1024)).toBe('medium');
   });
 });

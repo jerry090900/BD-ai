@@ -460,6 +460,11 @@ async function runLiteRTResponseImpl(
   }
 }
 
+/** A turn that produces nothing for this long is treated as stalled (long prompts included). */
+const STALL_TIMEOUT_MS = 180_000;
+/** How often the stall watchdog looks at the clock. */
+const STALL_CHECK_MS = 5_000;
+
 export async function generateResponseImpl(
   svc: any,
   req: GenerationRequest,
@@ -475,10 +480,26 @@ export async function generateResponseImpl(
   const chatStore = useChatStore.getState();
   let firstTokenReceived = false;
 
+  // Watchdog: a backend that dies mid-turn (no token, no completion) would leave the chat
+  // "generating" forever. After a long silence the turn is stopped and the person can retry.
+  let lastActivity = Date.now();
+  const stallTimer = setInterval(() => {
+    if (svc.abortRequested || Date.now() - lastActivity < STALL_TIMEOUT_MS) return;
+    clearInterval(stallTimer);
+    logger.warn('[GenerationService] no output for 3 minutes; stopping the stalled turn');
+    Promise.resolve(svc.stopGeneration()).catch(() => undefined);
+    useChatStore.getState().addMessage(conversationId, {
+      role: 'system',
+      content: 'The reply stopped responding. Retry to continue.',
+      isSystemInfo: true,
+    });
+  }, STALL_CHECK_MS);
+
   // llama.cpp path — unchanged
   try {
     await llmService.generateResponse(messages, {
       onStream: data => {
+        lastActivity = Date.now();
         if (svc.abortRequested) return;
         const chunk =
           typeof data === 'string'
@@ -524,5 +545,7 @@ export async function generateResponseImpl(
     logger.error('[GenerationService] Generation error:', error);
     if (req.preservePartialOnError !== false) keepShownPartialOnError(svc, conversationId);
     throw error;
+  } finally {
+    clearInterval(stallTimer);
   }
 }

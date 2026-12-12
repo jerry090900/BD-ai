@@ -578,8 +578,10 @@ class GenerationService {
     this.generationAttempt += 1;
     // A fallback to a Desktop model may still be loading there: close that request too.
     remoteServerManager.stopModelSwitch();
-    // A Stop holds what is queued (except a send-now message), whichever kind of run it stopped.
-    this.state = { ...this.state, queueHold: chatQueueHoldAfter('stop') };
+    // A Stop drops the "Paused after Stop" hold: what is queued goes on its own after the stop.
+    // The messages stay (a send-now flow relies on them); the queue is per chat, so they never
+    // leak into another conversation.
+    this.state = { ...this.state, queueHold: undefined };
     if (!this.state.isGenerating) {
       // Settle the visible reply before native stop callbacks can finalize it as a normal completion.
       this.keepShownPartialOrClear();
@@ -769,12 +771,13 @@ class GenerationService {
     };
   }
 
-  /** `signal`: how the reply ended. A Stop or a failure holds the queue for the user. */
+  /** `signal`: how the reply ended. A failure holds the queue for the user; a Stop no longer
+   *  pauses it (the "Paused after Stop" banner is gone), so what is queued just goes on. */
   private resetState(signal: ChatQueueSignal = 'done'): void {
     this.recordAnalyticsEnd(signal);
     // A failed turn: the rating ask never follows it.
     if (signal === 'error') noteTurnNotGood();
-    this.state = { ...this.state, queueHold: chatQueueHoldAfter(signal) };
+    this.state = { ...this.state, queueHold: signal === 'stop' ? undefined : chatQueueHoldAfter(signal) };
     const hasQueuedItems = this.state.queuedMessages.length > 0;
     if (this.flushTimer) {
       clearTimeout(this.flushTimer);

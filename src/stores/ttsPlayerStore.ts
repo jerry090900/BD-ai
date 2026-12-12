@@ -8,17 +8,24 @@
  * The neural engine loads in the background on the first play (`prepareKokoroEngine`), so the
  * native voice can start immediately and Kokoro takes over once ready. When another engine was
  * registered (an offline voice pack, or a test fake), it is used as is and Kokoro is not loaded.
+ *
+ * The person's choices (voice, word highlighting) live in services/ttsPreferences and are
+ * mirrored here so every component reacts to them.
  */
 import { create } from 'zustand';
-import { hasExternallyRegisteredEngine, prepareKokoroEngine, ttsEngine, type TtsPlayback } from '../services/ttsService';
+import { hasExternallyRegisteredEngine, prepareKokoroEngine, ttsEngine, type TtsPlayback, type WordBoundary } from '../services/ttsService';
 import {
   addVisemeListener,
-  getCurrentKokoroVoice,
-  KOKORO_VOICE_OPTIONS,
   setKokoroDownloadPrompt,
   setKokoroVoice,
+  voiceDisplayName,
   type VisemeFrame,
 } from '../services/kokoroTts';
+import {
+  getTtsPreferences,
+  loadTtsPreferences,
+  saveTtsPreferences,
+} from '../services/ttsPreferences';
 
 interface TtsPlayerState {
   visible: boolean;
@@ -34,20 +41,25 @@ interface TtsPlayerState {
   voice: string;
   /** The latest lip-sync frame, for the companion avatar. */
   visemeFrame: VisemeFrame | null;
+  /** The word being spoken now, for live highlighting. */
+  spokenWord: WordBoundary | null;
+  /** Highlight the spoken word in the message. */
+  wordHighlight: boolean;
+  /** Pill color; null = match the UI (the theme accent). */
+  highlightColor: string | null;
   /** A short line while a missing voice downloads, else null. */
   downloadNotice: string | null;
   start: (messageId: string, text: string) => void;
   /** Play when paused or stopped, pause while speaking. */
   toggle: () => void;
   close: () => void;
-  /** Pick the voice for the next utterance. */
+  /** Pick the voice for the next utterance (persisted). */
   setVoice: (voiceId: string) => void;
+  /** Turn spoken-word highlighting on or off (persisted). */
+  setWordHighlight: (enabled: boolean, color?: string | null) => void;
 }
 
 let playback: TtsPlayback | null = null;
-
-const voiceLabel = (voiceId: string): string =>
-  KOKORO_VOICE_OPTIONS.find(option => option.id === voiceId)?.label ?? voiceId;
 
 export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   const stopPlayback = () => {
@@ -60,8 +72,18 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
 
   // A missing voice downloads in the background; this is the non-intrusive notice for it.
   setKokoroDownloadPrompt(voiceId =>
-    set({ downloadNotice: `Downloading ${voiceLabel(voiceId)} voice…` }),
+    set({ downloadNotice: `Downloading ${voiceDisplayName(voiceId)} voice…` }),
   );
+
+  // Read the stored choices once; the defaults hold until they arrive.
+  loadTtsPreferences().then(preferences => {
+    if (!get().visible) setKokoroVoice(preferences.voice);
+    set({
+      ...(get().visible ? {} : { voice: preferences.voice }),
+      wordHighlight: preferences.wordHighlight,
+      highlightColor: preferences.highlightColor,
+    });
+  });
 
   const speakFrom = (offset: number) => {
     const { text } = get();
@@ -73,7 +95,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       return;
     }
     setKokoroVoice(get().voice);
-    set({ loading: true, speaking: true, paused: false });
+    set({ loading: true, speaking: true, paused: false, spokenWord: null });
     const total = Math.max(1, text.length);
     playback = engine.speak(rest, {
       onProgress: fraction =>
@@ -82,6 +104,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
           downloadNotice: null,
           progress: Math.min(1, (offset + fraction * rest.length) / total),
         }),
+      onWord: word => set({ spokenWord: word }),
       onDone: () => {
         playback = null;
         set({
@@ -90,12 +113,20 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
           paused: false,
           progress: 1,
           downloadNotice: null,
+          spokenWord: null,
           visemeFrame: { rms: 0, viseme: 'sil', voice: get().voice, speaking: false },
         });
       },
       onError: () => {
         playback = null;
-        set({ loading: false, speaking: false, paused: false, downloadNotice: null, visemeFrame: null });
+        set({
+          loading: false,
+          speaking: false,
+          paused: false,
+          downloadNotice: null,
+          spokenWord: null,
+          visemeFrame: null,
+        });
       },
     });
   };
@@ -108,12 +139,15 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     speaking: false,
     paused: false,
     progress: 0,
-    voice: getCurrentKokoroVoice(),
+    voice: getTtsPreferences().voice,
     visemeFrame: null,
+    spokenWord: null,
+    wordHighlight: getTtsPreferences().wordHighlight,
+    highlightColor: getTtsPreferences().highlightColor,
     downloadNotice: null,
     start: (messageId, text) => {
       stopPlayback();
-      set({ visible: true, messageId, text, progress: 0, loading: true });
+      set({ visible: true, messageId, text, progress: 0, loading: true, spokenWord: null, downloadNotice: null });
       if (hasExternallyRegisteredEngine()) {
         speakFrom(0);
         return;
@@ -128,7 +162,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       if (!state.visible) return;
       if (state.speaking) {
         stopPlayback();
-        set({ speaking: false, paused: true, loading: false });
+        set({ speaking: false, paused: true, loading: false, spokenWord: null });
         return;
       }
       // Resume where it stopped: the engine speaks the rest of the text.
@@ -145,12 +179,19 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         paused: false,
         progress: 0,
         downloadNotice: null,
+        spokenWord: null,
         visemeFrame: null,
       });
     },
     setVoice: (voiceId: string) => {
       setKokoroVoice(voiceId);
-      set({ voice: voiceId });
+      set({ voice: voiceId, downloadNotice: null });
+      saveTtsPreferences({ voice: voiceId }).catch(() => undefined);
+    },
+    setWordHighlight: (enabled: boolean, color?: string | null) => {
+      const highlightColor = color === undefined ? get().highlightColor : color;
+      set({ wordHighlight: enabled, highlightColor });
+      saveTtsPreferences({ wordHighlight: enabled, highlightColor }).catch(() => undefined);
     },
   };
 });

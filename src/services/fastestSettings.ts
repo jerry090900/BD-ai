@@ -165,6 +165,9 @@ export async function applyFastestSettings(opts: { modelPath?: string; signal?: 
     // Threads and batch stay automatic: the load path resolves them from the same table.
     nThreads: 0,
     nBatch: 0,
+    // A GPU backend with 0 layers is no GPU at all: the hardware selector below would show GPU
+    // while nothing was offloaded. Full offload is what the benchmark measured.
+    gpuLayers: plan.backend === 'cpu' ? 0 : 99,
     // A guarded backend (HTP, OpenCL) forces flash attention off and f16 at load; keep the stored
     // preference as it is so a later switch to the CPU still gets the fast defaults.
     ...(MOBILE_BACKEND_ROWS[plan.backend].quantizedKv ? { flashAttn: plan.flashAttn, cacheType: plan.kvCacheType } : {}),

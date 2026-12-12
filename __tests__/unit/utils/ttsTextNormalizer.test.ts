@@ -44,6 +44,26 @@ describe('normalizeTtsText', () => {
     expect(normalizeTtsText('The API uses JSON')).toBe('The A P I uses J S O N');
   });
 
+  it('strips raw HTML tags so they are never read aloud', () => {
+    expect(normalizeTtsText('Read <a href="https://example.test">this page</a> now')).toBe(
+      'Read this page now',
+    );
+    expect(normalizeTtsText('<div class="x">Hello</div>')).toBe('Hello');
+    expect(normalizeTtsText('A <iframe src="x"></iframe> B')).toBe('A B');
+    expect(normalizeTtsText('done</context>')).toBe('done');
+    expect(normalizeTtsText('<br/>line')).toBe('line');
+  });
+
+  it('drops script, style and context blocks with their content', () => {
+    expect(normalizeTtsText('A<script>alert(1)</script>B')).toBe('AB');
+    expect(normalizeTtsText('<context>private notes</context>Hello')).toBe('Hello');
+    expect(normalizeTtsText('A<!-- hidden -->B')).toBe('AB');
+  });
+
+  it('keeps an autolink as its URL', () => {
+    expect(normalizeTtsText('see <https://example.test/x>')).toBe('see link');
+  });
+
   it('collapses extra spaces and newlines', () => {
     expect(normalizeTtsText('a    b\n\n\n\nc')).toBe('a b\n\nc');
   });

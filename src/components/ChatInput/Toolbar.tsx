@@ -47,7 +47,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({ queue, actions }) => {
   const items = queue?.items ?? [];
   if (items.length === 0) return null;
   const waiting = queue?.waiting;
-  const held = !waiting && queue?.hold && !items.some(item => item.now) ? queue.hold : undefined;
+  const held = !waiting && items.length > 0 && queue?.hold && !items.some(item => item.now) ? queue.hold : undefined;
   return (
     <Animated.View
       testID="queue-indicator"

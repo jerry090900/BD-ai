@@ -1,14 +1,35 @@
 /**
- * Text normalizer for TTS: strips Markdown, normalizes common emoji/acronym patterns,
+ * Text normalizer for TTS: strips HTML and Markdown, normalizes common emoji/acronym patterns,
  * and prepares text for natural neural voice synthesis.
  *
  * Keeps placeholders {…} intact. Uses simple regex-based normalization so there's no
  * external dependency and the result is deterministic.
  */
+
+/**
+ * Remove raw HTML/XML so a tag can never be read aloud ("less than a H R E F equals...").
+ * Text inside a tag stays; script/style/iframe/context blocks are dropped with their content,
+ * because none of it is meant to be spoken.
+ */
+export function stripHtmlTags(text: string): string {
+  let result = text;
+  // Autolinks are URLs, not tags: keep the address before tags are removed.
+  result = result.replace(/<(https?:\/\/[^>\s]+)>/gi, '$1');
+  // Blocks whose content is markup or machine context, never speech.
+  result = result.replace(/<(script|style|iframe|context)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  // Comments, including one cut off by the end of a stream.
+  result = result.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  // Every remaining tag, opening or closing, with any attributes: <a href="...">, </div>, <br/>.
+  result = result.replace(/<\/?[a-z][^>\n]*>/gi, '');
+  // A tag still being streamed at the end of the text.
+  result = result.replace(/<\/?[a-z][^>\n]*$/i, '');
+  return result;
+}
+
 export function normalizeTtsText(text: string): string {
   if (typeof text !== 'string') return String(text ?? '');
 
-  let result = text;
+  let result = stripHtmlTags(text);
 
   // Strip fenced code blocks (```...``` or ~~~...~~~) - remove entirely including content
   result = result.replace(/^```[\s\S]*?```/gm, '');

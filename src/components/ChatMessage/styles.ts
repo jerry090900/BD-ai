@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { ThemeColors, ThemeShadows } from '../../theme';
-import { TYPOGRAPHY, SPACING, FONTS } from '../../constants';
+import { TYPOGRAPHY, SPACING, FONTS, RADIUS } from '../../constants';
 import { cardSurface } from '../../theme/surface';
 
 /**
@@ -432,6 +432,20 @@ const createThinkingStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     ...TYPOGRAPHY.meta,
     color: colors.textMuted,
     opacity: 0.5,
+  },
+  // The word being spoken, as a pill inside the message (color comes from the setting).
+  spokenWordRow: {
+    flexDirection: 'row' as const,
+    marginTop: SPACING.xs,
+  },
+  spokenWordPill: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  spokenWordText: {
+    ...TYPOGRAPHY.meta,
+    fontFamily: FONTS.mono,
   },
 });
 

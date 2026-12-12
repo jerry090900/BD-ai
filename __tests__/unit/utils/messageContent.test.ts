@@ -6,7 +6,7 @@
  * Priority: P0 (Critical) - Prevents raw control tokens from appearing in chat.
  */
 
-import { stripControlTokens, templateEmitsReasoning } from '../../../src/utils/messageContent';
+import { stripControlTokens, stripStreamingControlTokens, templateEmitsReasoning } from '../../../src/utils/messageContent';
 
 describe('templateEmitsReasoning', () => {
   it('returns false for null/undefined/empty template', () => {
@@ -255,6 +255,20 @@ describe('stripControlTokens', () => {
       let accumulated = 'Response text';
       accumulated = stripControlTokens(`${accumulated  }<|im_end|>`);
       expect(accumulated).toBe('Response text');
+    });
+  });
+
+  describe('internal context delimiters while streaming', () => {
+    it('strips </context> so it never shows in a bubble', () => {
+      expect(stripStreamingControlTokens('The answer.</context>')).toBe('The answer.');
+    });
+
+    it('strips an opening context tag and keeps the text', () => {
+      expect(stripStreamingControlTokens('<context>some notes</context>Answer')).toBe('some notesAnswer');
+    });
+
+    it('strips other context tags with attributes', () => {
+      expect(stripStreamingControlTokens('A<context source="x">B</context>C')).toBe('ABC');
     });
   });
 });

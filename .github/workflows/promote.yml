@@ -29,7 +29,7 @@ jobs:
     # The App Store step runs deliver, which wants macOS; Play and GitHub run on Linux.
     runs-on: ${{ (inputs.platform == 'ios' || inputs.platform == 'all') && 'macos-latest' || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: main, submodules: false, fetch-depth: 0 }
       - name: Set up Node
         uses: ./.github/actions/setup-mobile
