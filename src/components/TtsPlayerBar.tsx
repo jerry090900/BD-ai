@@ -1,6 +1,7 @@
 /**
  * The read-aloud player: a floating pill at the top of the chat while a message is
- * spoken, with play/pause, a spinner while the voice starts, a progress bar and close.
+ * spoken, with play/pause, a spinner while the voice starts, a progress bar, voice
+ * selection (Bella/Nicole), and close.
  */
 import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -10,6 +11,9 @@ import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
 import { FONTS, RADIUS, SPACING, TYPOGRAPHY } from '../constants';
 import { useTtsPlayerStore } from '../stores/ttsPlayerStore';
+import { KOKORO_VOICE_OPTIONS } from '../services/kokoroTts';
+
+const AVAILABLE_VOICES = KOKORO_VOICE_OPTIONS;
 
 export const TtsPlayerBar: React.FC = () => {
   const { colors } = useTheme();
@@ -18,8 +22,11 @@ export const TtsPlayerBar: React.FC = () => {
   const loading = useTtsPlayerStore(state => state.loading);
   const speaking = useTtsPlayerStore(state => state.speaking);
   const progress = useTtsPlayerStore(state => state.progress);
+  const voice = useTtsPlayerStore(state => state.voice);
+  const downloadNotice = useTtsPlayerStore(state => state.downloadNotice);
   const toggle = useTtsPlayerStore(state => state.toggle);
   const close = useTtsPlayerStore(state => state.close);
+  const setVoice = useTtsPlayerStore(state => state.setVoice);
   if (!visible) return null;
   return (
     <View style={styles.bar} testID="tts-player">
@@ -46,7 +53,33 @@ export const TtsPlayerBar: React.FC = () => {
       >
         <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
       </View>
-      <Text style={styles.label} numberOfLines={1}>Read aloud</Text>
+      <Text style={styles.label} numberOfLines={1}>{downloadNotice ?? 'Read aloud'}</Text>
+      <View style={styles.voicePicker} testID="tts-player-voice-picker">
+        {AVAILABLE_VOICES.map(({ id, label }) => (
+          <TouchableOpacity
+            key={id}
+            testID={`tts-player-voice-${id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Switch to ${label} voice`}
+            accessibilityState={{ selected: voice === id }}
+            hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+            onPress={() => setVoice(id)}
+            style={[
+              styles.voicePill,
+              voice === id ? styles.voicePillActive : styles.voicePillInactive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.voicePillText,
+                voice === id ? styles.voicePillTextActive : styles.voicePillTextInactive,
+              ]}
+            >
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
       <TouchableOpacity
         testID="tts-player-close"
         accessibilityRole="button"
@@ -97,5 +130,35 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     ...TYPOGRAPHY.meta,
     fontFamily: FONTS.mono,
     color: colors.textMuted,
+  },
+  voicePicker: {
+    flexDirection: 'row' as const,
+    gap: SPACING.xs,
+    marginHorizontal: SPACING.xs,
+  },
+  voicePill: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  voicePillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  voicePillInactive: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+  },
+  voicePillText: {
+    ...TYPOGRAPHY.meta,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+  },
+  voicePillTextActive: {
+    color: colors.onPrimary,
+  },
+  voicePillTextInactive: {
+    color: colors.textSecondary,
   },
 });

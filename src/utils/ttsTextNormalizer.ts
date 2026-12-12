@@ -10,15 +10,31 @@ export function normalizeTtsText(text: string): string {
 
   let result = text;
 
+  // Strip fenced code blocks (```...``` or ~~~...~~~) - remove entirely including content
+  result = result.replace(/^```[\s\S]*?```/gm, '');
+  result = result.replace(/^~~~[\s\S]*?~~~/gm, '');
+
+  // Strip inline code blocks (`code`)
+  result = result.replace(/`([^`]+)`/g, '$1');
+
   // Strip Markdown headings (#, ##, ###...) but keep the text content
   result = result.replace(/^#{1,6}\s+/m, '');
 
-  // Strip inline Markdown: **bold**, *italic*, `code`, [link](url), ![alt](url)
+  // Strip blockquotes (> text) - remove the > prefix but keep content
+  result = result.replace(/^>\s?/gm, '');
+
+  // Strip inline Markdown: **bold**, *italic*, _italic_, [link](url), ![alt](url)
   result = result.replace(/\*\*([^*]+)\*\*/g, '$1');
   result = result.replace(/\*([^*]+)\*/g, '$1');
-  result = result.replace(/`([^`]+)`/g, '$1');
+  result = result.replace(/_([^_]+)_/g, '$1');
   result = result.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   result = result.replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1');
+
+  // Strip strikethrough (~~text~~)
+  result = result.replace(/~~([^~]+)~~/g, '$1');
+
+  // Strip bare URLs (http://... or https://...) - replace with "link"
+  result = result.replace(/\bhttps?:\/\/[^\s]+/g, 'link');
 
   // Normalize common acronyms/abbreviations for better TTS pronunciation
   const acronymMap: Record<string, string> = {
@@ -56,6 +72,9 @@ export function normalizeTtsText(text: string): string {
 
   // Collapse multiple spaces into one
   result = result.replace(/  +/g, ' ');
+
+  // Collapse multiple newlines into one
+  result = result.replace(/\n{3,}/g, '\n\n');
 
   // Trim leading/trailing whitespace
   result = result.trim();

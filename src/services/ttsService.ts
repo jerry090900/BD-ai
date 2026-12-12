@@ -1,14 +1,20 @@
 /**
  * Speaking a message aloud.
  *
- * ONE engine speaks read-aloud: a registered voice pack when the offline audio layer
- * has one, else Android's own TextToSpeech through the small native module. The
- * player (stores/ttsPlayerStore) owns the bar's state; this file only turns text
- * into speech and reports progress back as a fraction of the text.
+ * ONE engine speaks read-aloud: Kokoro when its weights are on the phone, else a registered voice
+ * pack, else Android's own TextToSpeech through the small native module. The player
+ * (stores/ttsPlayerStore) owns the bar's state; this file only turns text into speech and reports
+ * progress back as a fraction of the text.
+ *
+ * `ttsEngine()` stays synchronous on purpose: the player can hand it an already registered engine
+ * (an offline voice pack, or a test fake) without waiting a microtask. Preparing the neural engine
+ * is the separate async step `prepareKokoroEngine()`, which registers Kokoro only when it loaded;
+ * until then the native engine keeps working, so speech is never blocked by a missing model.
  */
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import logger from '../utils/logger';
 import { normalizeTtsText } from '../utils/ttsTextNormalizer';
+import { getCurrentKokoroVoice, initializeKokoroEngine, isKokoroAvailable, kokoroSpeak } from './kokoroTts';
 
 export interface TtsHandlers {
   /** How much of the text has been spoken, 0..1. */
@@ -34,7 +40,7 @@ type BdTtsNative = {
 const native: BdTtsNative | undefined = NativeModules.BdTts;
 
 /** Android's own TextToSpeech, through the native module. Null where it is not installed. */
-function systemTtsEngine(): TtsEngine | null {
+export function systemTtsEngine(): TtsEngine | null {
   if (!native) return null;
   const emitter = new NativeEventEmitter(NativeModules.BdTts as never);
   return {
@@ -68,7 +74,14 @@ function systemTtsEngine(): TtsEngine | null {
   };
 }
 
+/** Kokoro, wearing the same shape as any other engine. */
+const kokoroEngine: TtsEngine = {
+  speak: (text, handlers) => kokoroSpeak(text, handlers),
+};
+
 let activeEngine: TtsEngine | null | undefined;
+/** Someone other than Kokoro registered an engine (an offline voice pack, or a test fake). */
+let externallyRegistered = false;
 
 /** The engine that speaks a message: a registered voice pack, else Android's own. */
 export function ttsEngine(): TtsEngine | null {
@@ -79,4 +92,29 @@ export function ttsEngine(): TtsEngine | null {
 /** Use `engine` for read aloud (null: none). The offline voice-pack layer registers its own. */
 export function registerTtsEngine(engine: TtsEngine | null): void {
   activeEngine = engine;
+  externallyRegistered = engine !== null;
+}
+
+/** True when an engine was registered from outside, so Kokoro must not replace it. */
+export function hasExternallyRegisteredEngine(): boolean {
+  return externallyRegistered;
+}
+
+/**
+ * Load the Kokoro engine for the current voice and, when it is ready, make it the read-aloud
+ * engine. Returns false (leaving the native fallback in place) when the weights or voice are
+ * missing. Safe to call repeatedly: a successful load is remembered.
+ */
+export async function prepareKokoroEngine(): Promise<boolean> {
+  if (activeEngine === kokoroEngine) return true;
+  const ready = await initializeKokoroEngine(getCurrentKokoroVoice());
+  if (!ready) return false;
+  activeEngine = kokoroEngine;
+  logger.log('[TTS] using the Kokoro neural voice');
+  return true;
+}
+
+/** True when the Kokoro weights are on the phone (whether or not the engine was loaded yet). */
+export async function isKokoroEngineAvailable(): Promise<boolean> {
+  return isKokoroAvailable();
 }

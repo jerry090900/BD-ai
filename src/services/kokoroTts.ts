@@ -1,0 +1,478 @@
+/**
+ * Kokoro TTS engine — core's own neural voice engine.
+ *
+ * The model and voice files come from the ExecuTorch registry (`voiceModels.ts`), which is also
+ * what the Voice tab downloads, so this file never copies a URL. The two companion voices
+ * (`af_bella`, `af_nicole`) are not in the registry; they are fetched from the published Kokoro
+ * ONNX release on first use, checked against a fixed SHA-256, and kept beside the other voices.
+ *
+ * Synthesis streams chunks from `createKokoroTextToSpeech`; each chunk plays through
+ * react-native-audio-api's AudioContext at 24 kHz while viseme frames are emitted at 30 Hz
+ * (mouth openness per 33 ms of audio) for the companion avatar's lip-sync.
+ *
+ * When the weights are not on the phone, `initialize` returns false and `ttsService` keeps the
+ * native BdTts engine as the offline fallback. A non-intrusive prompt callback lets the UI offer
+ * the download instead of blocking speech behind a modal.
+ *
+ * Heavy native modules (`react-native-executorch`, `react-native-audio-api`) are imported lazily
+ * so this module stays cheap to import at app start and in tests.
+ */
+import RNFS from 'react-native-fs';
+import logger from '../utils/logger';
+import { normalizeTtsText } from '../utils/ttsTextNormalizer';
+import { downloadedVoiceModels, voiceModelConfig } from './voiceModels';
+
+/** Kokoro's output sample rate. */
+export const KOKORO_SAMPLE_RATE = 24000;
+
+/** Viseme frames are emitted at 30 Hz: one per 1/30 s of audio. */
+export const VISEME_INTERVAL_MS = 1000 / 30;
+
+/** The voice used until the person picks another one. */
+export const DEFAULT_KOKORO_VOICE = 'af_bella';
+
+/** The voices the read-aloud bar offers, with the label a person reads. */
+export const KOKORO_VOICE_OPTIONS = [
+  { id: 'af_bella', label: 'Bella' },
+  { id: 'af_nicole', label: 'Nicole' },
+] as const;
+
+/**
+ * Companion voices outside the ExecuTorch registry. Each entry is a 522240-byte `.bin`
+ * (256 × 2040 floats) from the ONNX release, pinned by SHA-256 so a changed file is refused.
+ */
+export const EXTRA_VOICES: Record<string, { url: string; sha256: string }> = {
+  af_bella: {
+    url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_bella.bin',
+    sha256: 'f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b',
+  },
+  af_nicole: {
+    url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_nicole.bin',
+    sha256: 'cd2191ab31b914ed7b318416b0e4440fdf392ddad9106a060819aa600a64f59a',
+  },
+};
+
+/** A frame of lip-sync data: how open the mouth is while a voice speaks. */
+export interface VisemeFrame {
+  /** Root-mean-square amplitude of this slice of audio, 0..1. */
+  rms: number;
+  /** Mouth shape name: 'sil', 'narrow', 'mid', 'open'. */
+  viseme: string;
+  voice: string;
+  speaking: boolean;
+}
+
+/** What the engine reports back; structurally the same as ttsService's TtsHandlers. */
+export interface KokoroHandlers {
+  onProgress: (fraction: number) => void;
+  onDone: () => void;
+  onError: (message: string) => void;
+}
+
+export interface KokoroPlayback {
+  stop: () => void;
+}
+
+/** One synthesized slice, as the ExecuTorch generator yields it. */
+interface KokoroChunk {
+  audio: Float32Array;
+  sampleRate: number;
+  duration: number;
+  chunkIndex: number;
+  totalChunks: number;
+}
+
+interface KokoroPipeline {
+  synthesize: (text: string, options: { voice: string; speed?: number }) => AsyncGenerator<KokoroChunk>;
+  synthesizeStop: () => void;
+  dispose: () => void;
+}
+
+/** The minimal AudioContext surface this engine uses (react-native-audio-api's real one fits). */
+interface AudioBufferLike {
+  copyToChannel: (source: Float32Array, channel: number) => void;
+}
+
+interface AudioBufferSourceLike {
+  buffer: AudioBufferLike | null;
+  connect: (destination: unknown) => void;
+  start: (when?: number) => void;
+  stop: (when?: number) => void;
+  onended: (() => void) | null;
+}
+
+interface AudioContextLike {
+  destination: unknown;
+  resume: () => Promise<boolean>;
+  close: () => Promise<void>;
+  createBuffer: (channels: number, length: number, sampleRate: number) => AudioBufferLike;
+  createBufferSource: () => AudioBufferSourceLike;
+}
+
+/** The registry config shape this file reads, once downloaded. */
+interface KokoroModelFiles {
+  modelPaths: { durationPredictor: string; synthesizer: string };
+  phonemizer: Record<string, unknown>;
+  voices: Record<string, string>;
+}
+
+interface KokoroRuntime {
+  pipeline: KokoroPipeline | null;
+  /** The voice the current pipeline was built for. */
+  loadedVoice: string | null;
+  audioContext: AudioContextLike | null;
+  source: AudioBufferSourceLike | null;
+  currentVoice: string;
+  visemeTimer: ReturnType<typeof setInterval> | null;
+}
+
+const runtime: KokoroRuntime = {
+  pipeline: null,
+  loadedVoice: null,
+  audioContext: null,
+  source: null,
+  currentVoice: DEFAULT_KOKORO_VOICE,
+  visemeTimer: null,
+};
+
+/** Where companion voices live, beside the ExecuTorch cache but owned by this app. */
+const companionVoicesDir = (): string => `${RNFS.DocumentDirectoryPath}/kokoro-voices`;
+
+let downloadPrompt: ((voiceId: string) => void) | null = null;
+let initPromise: Promise<boolean> | null = null;
+const visemeListeners = new Set<(frame: VisemeFrame) => void>();
+
+/**
+ * Set a callback that offers the Kokoro download when weights are missing. The prompt must be
+ * non-intrusive (a banner or a label), never a blocking modal: speech still works through the
+ * native engine while it is shown.
+ */
+export function setKokoroDownloadPrompt(callback: ((voiceId: string) => void) | null): void {
+  downloadPrompt = callback;
+}
+
+/** The voice synthesis would use now. */
+export function getCurrentKokoroVoice(): string {
+  return runtime.currentVoice;
+}
+
+/** Pick the voice for the next utterance; the pipeline rebuilds lazily if it lacks it. */
+export function setKokoroVoice(voiceId: string): void {
+  runtime.currentVoice = voiceId;
+}
+
+/** Subscribe to viseme frames; returns the unsubscribe function. */
+export function addVisemeListener(listener: (frame: VisemeFrame) => void): () => void {
+  visemeListeners.add(listener);
+  return () => visemeListeners.delete(listener);
+}
+
+function emitViseme(frame: VisemeFrame): void {
+  for (const listener of visemeListeners) listener(frame);
+}
+
+/** Mouth shape for an RMS amplitude: quiet → closed, loud → wide open. */
+export function visemeForRms(rms: number): string {
+  if (rms > 0.1) return 'open';
+  if (rms > 0.05) return 'mid';
+  if (rms > 0.01) return 'narrow';
+  return 'sil';
+}
+
+/** Mouth openness 0..1 for a viseme name (the companion avatar's mapping). */
+export function mouthOpenForViseme(viseme: string): number {
+  switch (viseme) {
+    case 'open':
+      return 1;
+    case 'mid':
+      return 0.6;
+    case 'narrow':
+      return 0.25;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Split audio into ~30 Hz viseme samples: one RMS amplitude and mouth shape per
+ * {@link VISEME_INTERVAL_MS} of sound. Pure, so the frame rate is testable without audio hardware.
+ */
+export function visemeSamplesFor(
+  audio: Float32Array,
+  sampleRate: number = KOKORO_SAMPLE_RATE,
+  intervalMs: number = VISEME_INTERVAL_MS,
+): Array<{ rms: number; viseme: string }> {
+  const step = Math.max(1, Math.round((sampleRate * intervalMs) / 1000));
+  const samples: Array<{ rms: number; viseme: string }> = [];
+  for (let start = 0; start < audio.length; start += step) {
+    const end = Math.min(start + step, audio.length);
+    let sum = 0;
+    for (let i = start; i < end; i++) sum += audio[i] * audio[i];
+    const rms = Math.sqrt(sum / (end - start));
+    samples.push({ rms, viseme: visemeForRms(rms) });
+  }
+  return samples;
+}
+
+/** How many viseme frames one second of audio produces (30 at the default interval). */
+export function visemeFramesPerSecond(intervalMs: number = VISEME_INTERVAL_MS): number {
+  return Math.round(1000 / intervalMs);
+}
+
+const basenameOf = (url: string): string => url.split('?')[0].split('/').pop() ?? '';
+
+/**
+ * The downloaded model files, mapped from the registry's URLs to the local paths the download
+ * recorded. Null when the core models or the phonemizer assets are not on the phone.
+ */
+async function modelFiles(): Promise<KokoroModelFiles | null> {
+  const registry = voiceModelConfig('kokoro-en-us');
+  if (!registry) return null;
+  const downloaded = await downloadedVoiceModels();
+  const record = downloaded['kokoro-en-us'];
+  if (!record || record.paths.length === 0) return null;
+
+  const byName = new Map<string, string>();
+  for (const path of record.paths) byName.set(path.split('/').pop() ?? '', path);
+
+  const modelPaths = registry.modelPaths as { durationPredictor?: string; synthesizer?: string } | undefined;
+  const durationPredictor = byName.get(basenameOf(modelPaths?.durationPredictor ?? ''));
+  const synthesizer = byName.get(basenameOf(modelPaths?.synthesizer ?? ''));
+  if (!durationPredictor || !synthesizer) return null;
+
+  const phonemizer: Record<string, unknown> = {};
+  const registryPhonemizer = registry.phonemizer as Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(registryPhonemizer ?? {})) {
+    if (typeof value === 'string' && /^https?:/i.test(value)) {
+      const local = byName.get(basenameOf(value));
+      if (!local) return null; // every phonemizer asset is required
+      phonemizer[key] = local;
+    } else {
+      phonemizer[key] = value;
+    }
+  }
+
+  const voices: Record<string, string> = {};
+  const registryVoices = registry.voices as Record<string, string> | undefined;
+  for (const [id, url] of Object.entries(registryVoices ?? {})) {
+    const local = byName.get(basenameOf(url));
+    if (local) voices[id] = local;
+  }
+  for (const id of Object.keys(EXTRA_VOICES)) {
+    const local = `${companionVoicesDir()}/${id}.bin`;
+    if (await RNFS.exists(local)) voices[id] = local;
+  }
+
+  return { modelPaths: { durationPredictor, synthesizer }, phonemizer, voices };
+}
+
+/**
+ * Make sure a companion voice is on disk and matches its pinned hash. Registry voices are
+ * handled by the normal Voice download, so this only fetches `af_bella` / `af_nicole`.
+ */
+export async function ensureKokoroVoice(voiceId: string): Promise<boolean> {
+  const extra = EXTRA_VOICES[voiceId];
+  if (!extra) return true;
+  const dir = companionVoicesDir();
+  const localPath = `${dir}/${voiceId}.bin`;
+
+  if (await RNFS.exists(localPath)) {
+    const hash = (await RNFS.hash(localPath, 'sha256')).toLowerCase();
+    if (hash === extra.sha256) return true;
+    logger.warn(`[Kokoro] ${voiceId} does not match its hash; downloading it again`);
+    await RNFS.unlink(localPath).catch(() => undefined);
+  }
+
+  downloadPrompt?.(voiceId);
+  await RNFS.mkdir(dir).catch(() => undefined);
+  const temp = `${RNFS.CachesDirectoryPath}/${voiceId}-${Date.now()}.bin`;
+  try {
+    const { statusCode } = await RNFS.downloadFile({ fromUrl: extra.url, toFile: temp }).promise;
+    if (statusCode !== 200) throw new Error(`download answered ${statusCode}`);
+    const hash = (await RNFS.hash(temp, 'sha256')).toLowerCase();
+    if (hash !== extra.sha256) throw new Error('SHA-256 mismatch');
+    await RNFS.moveFile(temp, localPath);
+    logger.log(`[Kokoro] ${voiceId} is ready`);
+    return true;
+  } catch (error) {
+    await RNFS.unlink(temp).catch(() => undefined);
+    logger.warn(`[Kokoro] could not get ${voiceId}:`, error);
+    return false;
+  }
+}
+
+/** True when the Kokoro weights are on the phone (the engine can run offline). */
+export async function isKokoroAvailable(): Promise<boolean> {
+  return (await modelFiles()) !== null;
+}
+
+/** Build (or rebuild) the pipeline for a voice; false when the files are not ready. */
+async function loadPipeline(voiceId: string): Promise<boolean> {
+  if (runtime.pipeline && runtime.loadedVoice === voiceId) return true;
+  if (!(await ensureKokoroVoice(voiceId))) return false;
+  const files = await modelFiles();
+  if (!files || !files.voices[voiceId]) return false;
+
+  runtime.pipeline?.dispose();
+  runtime.pipeline = null;
+  runtime.loadedVoice = null;
+
+  const { createKokoroTextToSpeech } = await import('react-native-executorch');
+  const config = { name: 'kokoro' as const, ...files };
+  runtime.pipeline = (await createKokoroTextToSpeech(
+    config as unknown as Parameters<typeof createKokoroTextToSpeech>[0],
+  )) as unknown as KokoroPipeline;
+  runtime.loadedVoice = voiceId;
+  logger.log('[Kokoro] engine ready with voices:', Object.keys(files.voices).join(', '));
+  return true;
+}
+
+/**
+ * Initialize the engine for a voice (default: the current one). Returns false when the weights
+ * or that voice are not available, in which case the caller keeps the native TTS fallback.
+ */
+export function initializeKokoroEngine(voiceId: string = runtime.currentVoice): Promise<boolean> {
+  if (initPromise) return initPromise;
+  initPromise = loadPipeline(voiceId)
+    .catch(error => {
+      logger.warn('[Kokoro] initialization failed:', error);
+      return false;
+    })
+    .finally(() => {
+      initPromise = null;
+    });
+  return initPromise;
+}
+
+function stopVisemeTimer(): void {
+  if (runtime.visemeTimer) {
+    clearInterval(runtime.visemeTimer);
+    runtime.visemeTimer = null;
+  }
+}
+
+/** Emit one viseme frame per 33 ms of the chunk being played. */
+function startVisemeTimer(audio: Float32Array, sampleRate: number): void {
+  stopVisemeTimer();
+  const samples = visemeSamplesFor(audio, sampleRate);
+  let index = 0;
+  runtime.visemeTimer = setInterval(() => {
+    if (index >= samples.length) {
+      stopVisemeTimer();
+      emitViseme({ rms: 0, viseme: 'sil', voice: runtime.currentVoice, speaking: false });
+      return;
+    }
+    const sample = samples[index++];
+    emitViseme({ ...sample, voice: runtime.currentVoice, speaking: true });
+  }, VISEME_INTERVAL_MS);
+}
+
+function stopPlayback(): void {
+  stopVisemeTimer();
+  if (runtime.source) {
+    try {
+      runtime.source.stop();
+    } catch {
+      // already stopped
+    }
+    runtime.source = null;
+  }
+}
+
+async function audioContext(): Promise<AudioContextLike | null> {
+  if (runtime.audioContext) return runtime.audioContext;
+  try {
+    const { AudioContext } = await import('react-native-audio-api');
+    const Constructor = AudioContext as unknown as new (options?: { sampleRate?: number }) => AudioContextLike;
+    const context = new Constructor({ sampleRate: KOKORO_SAMPLE_RATE });
+    await context.resume();
+    runtime.audioContext = context;
+    return context;
+  } catch (error) {
+    logger.warn('[Kokoro] no audio output:', error);
+    return null;
+  }
+}
+
+/** Play one chunk and resolve when it ends (or after its duration, if `onended` never fires). */
+async function playChunk(audio: Float32Array, sampleRate: number): Promise<void> {
+  const context = await audioContext();
+  if (!context || audio.length === 0) return;
+  const buffer = context.createBuffer(1, audio.length, sampleRate);
+  buffer.copyToChannel(audio, 0);
+  startVisemeTimer(audio, sampleRate);
+  await new Promise<void>(resolve => {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    const durationMs = (audio.length / sampleRate) * 1000;
+    const fallback = setTimeout(() => resolve(), durationMs + 250);
+    source.onended = () => {
+      clearTimeout(fallback);
+      resolve();
+    };
+    runtime.source = source;
+    source.start();
+  });
+  runtime.source = null;
+  stopVisemeTimer();
+}
+
+/**
+ * Speak text through Kokoro. The returned handle stops synthesis and playback; errors come back
+ * through `handlers.onError` so the caller can decide whether to retry with another engine.
+ */
+export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayback {
+  const normalized = normalizeTtsText(text);
+  const voice = runtime.currentVoice;
+  let stopped = false;
+
+  const run = async (): Promise<void> => {
+    try {
+      const ready = await initializeKokoroEngine(voice);
+      if (!ready || !runtime.pipeline) {
+        handlers.onError('Kokoro is not available');
+        return;
+      }
+      const pipeline = runtime.pipeline;
+      let progress = 0;
+      for await (const chunk of pipeline.synthesize(normalized, { voice })) {
+        if (stopped) break;
+        progress = chunk.totalChunks > 0 ? (chunk.chunkIndex + 1) / chunk.totalChunks : 1;
+        handlers.onProgress(Math.min(1, progress));
+        await playChunk(chunk.audio, chunk.sampleRate || KOKORO_SAMPLE_RATE);
+      }
+      if (!stopped) handlers.onDone();
+    } catch (error) {
+      if (!stopped) {
+        logger.warn('[Kokoro] synthesis failed:', error);
+        handlers.onError(error instanceof Error ? error.message : 'Kokoro synthesis failed');
+      }
+    }
+  };
+  run().catch(error => logger.warn('[Kokoro] unexpected failure:', error));
+
+  return {
+    stop: () => {
+      stopped = true;
+      try {
+        runtime.pipeline?.synthesizeStop();
+      } catch {
+        // nothing in flight
+      }
+      stopPlayback();
+    },
+  };
+}
+
+/** Release the pipeline and audio output (tests, or when the app frees memory). */
+export async function disposeKokoroEngine(): Promise<void> {
+  stopPlayback();
+  runtime.pipeline?.dispose();
+  runtime.pipeline = null;
+  runtime.loadedVoice = null;
+  if (runtime.audioContext) {
+    await runtime.audioContext.close().catch(() => undefined);
+    runtime.audioContext = null;
+  }
+}
