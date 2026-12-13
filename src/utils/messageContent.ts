@@ -1,3 +1,5 @@
+import { stripHtmlTags } from './ttsTextNormalizer';
+
 /**
  * The parsed shape of a model message: reasoning split from the visible response.
  * Owned HERE (the util that produces it via parseThinkingContent) so store/service/pro layers
@@ -82,6 +84,8 @@ const CONTROL_TOKEN_PATTERNS: RegExp[] = [
   XML_TOOL_CALL_BLOCK_PATTERN,
   // Gemma 4 string-delimiter token that may appear outside a tool block
   /<\|">/g,
+  // Internal context delimiters a template wraps retrieved context in: the tag must never show.
+  /<\/?context[^>]*>\s*/gi,
 ];
 
 /**
@@ -161,7 +165,8 @@ export function stripStreamingControlTokens(content: string): string {
  * but removes syntax that Kokoro would read aloud as literal characters.
  */
 function stripMarkdownForSpeech(content: string): string {
-  let result = content;
+  // Raw HTML/XML first: a tag must never reach the voice ("less than a H R E F equals...").
+  let result = stripHtmlTags(content);
   // Headers: ### Title → Title
   result = result.replace(/^#{1,6}\s+/gm, '');
   // Bold/italic: **text** or *text* or __text__ or _text_ → text

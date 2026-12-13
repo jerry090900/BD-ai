@@ -140,6 +140,36 @@ describe('MarkdownText', () => {
     fireEvent.press(rendered.getByRole('link'));
     expect(openURL).toHaveBeenCalledWith('https://github.com/jerry090900');
   });
+
+  it('renders <br> inside a table cell as a real line break, not literal text', () => {
+    const rendered = render(
+      <MarkdownText>{'| Step | Detail |\n| --- | --- |\n| 1 | Heat<br>then stir |'}</MarkdownText>,
+    );
+    expect(rendered.queryByText(/<br>/i)).toBeNull();
+    expect(rendered.getByText(/Heat/)).toBeTruthy();
+    expect(rendered.getByText(/then stir/)).toBeTruthy();
+    // The break itself: a newline child somewhere in the rendered tree.
+    const hasNewline = (node: any): boolean => {
+      if (typeof node === 'string') return node.includes('\n');
+      if (Array.isArray(node)) return node.some(hasNewline);
+      if (node && typeof node === 'object') return hasNewline(node.children);
+      return false;
+    };
+    expect(hasNewline(rendered.toJSON())).toBe(true);
+  });
+
+  it('highlights the spoken word inline where it sits in the text', () => {
+    const rendered = render(
+      <MarkdownText highlight={{ start: 6, end: 11, color: '#E0567B' }}>{'Hello world.'}</MarkdownText>,
+    );
+    const highlighted = rendered.getByTestId('spoken-word-inline');
+    expect(highlighted.props.children).toBe('world');
+  });
+
+  it('leaves the text untouched without a highlight', () => {
+    const rendered = render(<MarkdownText>{'Hello world.'}</MarkdownText>);
+    expect(rendered.queryByTestId('spoken-word-inline')).toBeNull();
+  });
 });
 
 describe('preprocessMarkdown', () => {

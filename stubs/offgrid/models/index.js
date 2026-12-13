@@ -251,7 +251,13 @@ const IPHONE_INFERENCE_THREADS = 4;
 const PHONE_FIT_BUDGET = { soft: 0.45, hard: 0.5, ceil: 0.5 };
 const MOBILE_CATALOG_URL = '';
 const DEFAULT_WEB_SEARCH_SETTINGS = { provider: 'none' };
-const THINKING_EFFORT_HINTS = {};
+const THINKING_EFFORT_HINTS = {
+  off: 'answers straight away, without thinking first.',
+  low: 'thinks briefly before answering.',
+  medium: 'thinks before answering.',
+  high: 'thinks carefully before answering.',
+  on: 'thinks before answering.',
+};
 const REASONING_BUDGET_AUTO = { mode: 'auto' };
 
 function mobileCatalogKey(section) { return `mobile:${String(section)}`; }
@@ -604,9 +610,32 @@ function thinkingSupportOf(kind, options) {
   };
 }
 
-/** The effort levels a support offers. Empty: the shared table is not bundled. */
-function thinkingEffortsFor(_support, _steps) {
-  return [];
+/**
+ * The effort levels a reasoning model offers: Off/Fast first (no thinking tokens at all, the
+ * quickest reply on a CPU), then Low, Medium and High mapped to the thinking budgets this reply
+ * can actually use. Models that take only a switch get Off and On.
+ */
+function thinkingEffortsFor(support, steps) {
+  if (!support || !support.kind || support.kind === 'none') return [];
+  const levels = [];
+  if (!support.mandatory) levels.push({ effort: 'off', label: 'Off / Fast', thinking: false, budget: 0 });
+  if (!support.tokenBudget) {
+    levels.push({ effort: 'on', label: 'On', thinking: true, budget: null });
+    return levels;
+  }
+  const offered = (Array.isArray(steps) ? steps : []).filter(n => typeof n === 'number' && n > 0);
+  const nearest = wanted => offered.filter(n => n <= wanted).sort((a, b) => b - a)[0];
+  for (const level of [
+    { effort: 'low', label: 'Low', budget: 256 },
+    { effort: 'medium', label: 'Medium', budget: 1024 },
+    { effort: 'high', label: 'High', budget: 4096 },
+  ]) {
+    const budget = nearest(level.budget);
+    if (budget && !levels.some(existing => existing.budget === budget)) {
+      levels.push({ ...level, thinking: true, budget });
+    }
+  }
+  return levels;
 }
 
 /** Which effort level the current switch and budget are on, or undefined when none fits. */

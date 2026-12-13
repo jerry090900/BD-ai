@@ -59,8 +59,10 @@ export const NoModelScreen: React.FC<{
       <View style={styles.noModelIconContainer}>
         <Icon name="cpu" size={32} color={colors.textMuted} />
       </View>
-      <Text style={styles.noModelTitle}>No Model Selected</Text>
-      <NoModelReadiness hasAvailableModels={hasAvailableModels} onChooseModel={() => setShowModelSelector(true)} />
+      <Text style={styles.noModelTitle}>{isModelLoading ? 'Loading model…' : 'No Model Selected'}</Text>
+      {!isModelLoading && (
+        <NoModelReadiness hasAvailableModels={hasAvailableModels} onChooseModel={() => setShowModelSelector(true)} />
+      )}
     </View>
     <ModelSelectorModal
       visible={showModelSelector}

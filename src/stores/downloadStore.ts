@@ -45,7 +45,9 @@ function rateFields(
   });
   return {
     rateSample: measured.sample,
-    bytesPerSecond: measured.bytesPerSecond,
+    // A burst of updates in the same millisecond cannot measure a rate; keep the last one
+    // instead of blanking the speed to nothing (which read as a stuck "0 B/s").
+    bytesPerSecond: measured.bytesPerSecond ?? entry.bytesPerSecond,
   };
 }
 

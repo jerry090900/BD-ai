@@ -1,12 +1,16 @@
 package com.jerry090900.bd.download
 
 import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import android.os.Environment
 import android.os.PowerManager
@@ -381,6 +385,43 @@ class DownloadManagerModule(reactContext: ReactApplicationContext) :
         try {
             ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 8123)
         } catch (_: Exception) { /* activity gone or already prompting */ }
+    }
+
+    /** Post a tappable "update available" notification that opens the release page.
+     *  Best effort: on Android 13+ it needs POST_NOTIFICATIONS (requestNotificationPermission),
+     *  and the About screen still shows the update when nothing is shown here. */
+    @ReactMethod
+    fun showUpdateNotification(title: String, body: String, url: String) {
+        try {
+            val ctx = reactApplicationContext
+            val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelId = "bd_updates"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                manager.getNotificationChannel(channelId) == null
+            ) {
+                manager.createNotificationChannel(
+                    NotificationChannel(channelId, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "Tells you when a newer BD build is available"
+                    }
+                )
+            }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pending = PendingIntent.getActivity(
+                ctx, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val notification = NotificationCompat.Builder(ctx, channelId)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            manager.notify(4821, notification)
+        } catch (_: Exception) {
+            // Notifications are best effort; the About screen still shows the update.
+        }
     }
 
     @ReactMethod

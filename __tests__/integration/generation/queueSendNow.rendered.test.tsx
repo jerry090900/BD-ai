@@ -99,7 +99,7 @@ describe('queue and send now while a reply runs', () => {
     expect(h.boundary.llama!.calls.completion.length).toBe(3);
   });
 
-  it('Stop holds the queue until the user sends it', async () => {
+  it('Stop lets the queue go instead of holding it', async () => {
     const h = await setupChatScreen({ navigation: 'real', engine: 'llama' });
     h.render();
     await startHeldReply(h);
@@ -112,13 +112,9 @@ describe('queue and send now while a reply runs', () => {
     // The composer is empty again, so its action button is Stop.
     h.rtl.fireEvent.press(await h.rtl.waitFor(() => h.view!.getByTestId('stop-button')));
 
-    await h.rtl.waitFor(() => expect(h.view!.getByText('Paused after Stop')).toBeTruthy());
-    await h.settle(400);
-    expect(h.view!.getByTestId('queued-message-0')).toBeTruthy();
-    expect(h.view!.queryByText(/Sent when asked\./)).toBeNull();
-    expect(h.boundary.llama!.calls.completion.length).toBe(1);
-
-    h.rtl.fireEvent.press(h.view!.getByTestId('queue-resume-button'));
+    // The hold is gone: no "Paused after Stop" banner survives the Stop.
+    await h.rtl.waitFor(() => expect(h.view!.queryByText('Paused after Stop')).toBeNull());
+    // ...and the queued message is sent as the next turn.
     await h.rtl.waitFor(() => expect(h.view!.queryByText(/Sent when asked\./)).not.toBeNull());
     expect(h.view!.queryByTestId('queue-indicator')).toBeNull();
   });

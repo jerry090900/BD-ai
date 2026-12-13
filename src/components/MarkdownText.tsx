@@ -1,13 +1,38 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { Linking, Text } from 'react-native';
 import Markdown, { MarkdownIt } from '@ronradtke/react-native-markdown-display';
 import { preprocessChatMarkdown, safeChatExternalUrl } from '@offgrid/sync';
 import { plainMath } from '../utils/visibleMessages';
+import { readableTextOn } from '../utils/colorContrast';
 import { useTheme } from '../theme';
 import type { ThemeColors } from '../theme';
 import { TYPOGRAPHY, SPACING, FONTS } from '../constants';
 
 const chatMarkdownParser = MarkdownIt({ typographer: true, linkify: true });
+
+/** Control characters that mark the spoken word inside the Markdown source. */
+export const HIGHLIGHT_START = '\u0001';
+export const HIGHLIGHT_END = '\u0002';
+
+/** The spoken word's range in the message text, and the color to mark it with. */
+export interface MarkdownHighlight {
+  start: number;
+  end: number;
+  color: string;
+}
+
+/** Wrap a character range in the markers the text rule turns into an inline highlight. */
+export function withHighlightMarkers(text: string, start: number, end: number): string {
+  const from = Math.max(0, Math.min(start, text.length));
+  const to = Math.max(from, Math.min(end, text.length));
+  if (to <= from) return text;
+  return `${text.slice(0, from)}${HIGHLIGHT_START}${text.slice(from, to)}${HIGHLIGHT_END}${text.slice(to)}`;
+}
+
+/** Remove the markers from text rendered outside the text rule (code blocks). */
+export function stripHighlightMarkers(text: string): string {
+  return text.split(HIGHLIGHT_START).join('').split(HIGHLIGHT_END).join('');
+}
 
 /**
  * Escape asterisks used as multiplication operators (digit*digit) so
@@ -82,7 +107,7 @@ const selectableRules = {
     ...[, styles, inheritedStyles = {}]: any[]
   ) => (
     <Text key={node.key} style={[inheritedStyles, styles.fence]} selectable>
-      {trimTrailingNewline(node.content)}
+      {trimTrailingNewline(stripHighlightMarkers(node.content))}
     </Text>
   ),
   code_block: (
@@ -95,7 +120,7 @@ const selectableRules = {
       style={[inheritedStyles, styles.code_block]}
       selectable
     >
-      {trimTrailingNewline(node.content)}
+      {trimTrailingNewline(stripHighlightMarkers(node.content))}
     </Text>
   ),
 };
@@ -106,14 +131,83 @@ interface MarkdownTextProps {
   compact?: boolean;
   /** Handles app links (e.g. document citations) before the external-URL fallback. */
   onAppLink?: (url: string) => boolean;
+  /** The spoken word, highlighted inline where it sits in the text. */
+  highlight?: MarkdownHighlight | null;
+  /** Reports the highlighted word's window position so a long reply can follow it. */
+  onHighlightLayout?: (y: number, height: number) => void;
 }
 
-export function MarkdownText({ children, dimmed, compact, onAppLink }: MarkdownTextProps) {
+/**
+ * Split a text node into plain runs, line breaks and the highlighted word.
+ * `<br>` arrives as literal text (the parser is not in HTML mode), so it becomes a real
+ * newline here - inside a table cell too - instead of the letters "b r".
+ */
+function renderTextNode(
+  content: string,
+  key: string,
+  highlightedStyle: object | undefined,
+  wordRef: React.RefObject<any>,
+  onLayout: (() => void) | undefined,
+): React.ReactNode {
+  const pieces = content
+    .split(new RegExp(`(<br\\s*\\/?>|${HIGHLIGHT_START}|${HIGHLIGHT_END})`, 'gi'))
+    .filter(piece => piece !== '');
+  if (pieces.length === 1 && pieces[0] === content && !highlightedStyle) return content;
+  const children: React.ReactNode[] = [];
+  let highlighted = false;
+  pieces.forEach((piece, index) => {
+    if (/^<br\s*\/?>$/i.test(piece)) {
+      children.push('\n');
+      return;
+    }
+    if (piece === HIGHLIGHT_START) {
+      highlighted = true;
+      return;
+    }
+    if (piece === HIGHLIGHT_END) {
+      highlighted = false;
+      return;
+    }
+    if (highlighted && highlightedStyle) {
+      children.push(
+        <Text
+          key={`hl-${index}`}
+          ref={wordRef}
+          onLayout={onLayout}
+          style={highlightedStyle}
+          testID="spoken-word-inline"
+        >
+          {piece}
+        </Text>,
+      );
+      return;
+    }
+    children.push(piece);
+  });
+  return <Text key={key}>{children}</Text>;
+}
+
+export function MarkdownText({
+  children,
+  dimmed,
+  compact,
+  onAppLink,
+  highlight,
+  onHighlightLayout,
+}: MarkdownTextProps) {
   const { colors } = useTheme();
   const markdownStyles = useMemo(
     () => createMarkdownStyles(colors, dimmed, compact),
     [colors, compact, dimmed],
   );
+  const wordRef = useRef<any>(null);
+  const measureWord = useCallback(() => {
+    const node = wordRef.current;
+    if (!node || typeof node.measureInWindow !== 'function') return;
+    node.measureInWindow((_x: number, y: number, _width: number, height: number) => {
+      onHighlightLayout?.(y, height);
+    });
+  }, [onHighlightLayout]);
 
   const handleLinkPress = useCallback((url: string) => {
     if (onAppLink?.(url)) return false;
@@ -122,10 +216,33 @@ export function MarkdownText({ children, dimmed, compact, onAppLink }: MarkdownT
     return false;
   }, [onAppLink]);
 
-  const processed = useMemo(() => preprocessMarkdown(children), [children]);
+  const processed = useMemo(
+    () =>
+      preprocessMarkdown(
+        highlight ? withHighlightMarkers(children, highlight.start, highlight.end) : children,
+      ),
+    [children, highlight],
+  );
   const rules = useMemo(
-    () => ({ link: createLinkRule(handleLinkPress), ...selectableRules }),
-    [handleLinkPress],
+    () => ({
+      link: createLinkRule(handleLinkPress),
+      ...selectableRules,
+      text: (node: any) =>
+        renderTextNode(
+          String(node.content ?? ''),
+          node.key,
+          highlight
+            ? {
+                backgroundColor: highlight.color,
+                color: readableTextOn(highlight.color),
+                borderRadius: 3,
+              }
+            : undefined,
+          wordRef,
+          highlight ? measureWord : undefined,
+        ),
+    }),
+    [handleLinkPress, highlight, measureWord],
   );
 
   return (

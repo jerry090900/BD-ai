@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
@@ -91,7 +91,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
@@ -146,7 +146,7 @@ jobs:
 
       - name: Upload the shard's coverage
         if: ${{ !cancelled() && steps.jest.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
           path: coverage/coverage-final.json
@@ -155,7 +155,7 @@ jobs:
       # Each suite's run time, to refresh scripts/jest-timings.json (scripts/update-jest-timings.js).
       - name: Upload the shard's suite times
         if: ${{ !cancelled() && steps.jest.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jest-results-${{ matrix.shard }}
           path: ${{ runner.temp }}/jest-results.json
@@ -170,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
@@ -179,7 +179,7 @@ jobs:
           shared: 'false'
 
       - name: Download the shards' coverage
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-shard-*
           path: ${{ runner.temp }}/coverage-shards
@@ -203,7 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile
@@ -220,7 +220,7 @@ jobs:
 
       - name: Upload Android test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-test-results
           path: android/app/build/reports/tests/
@@ -236,7 +236,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the Android build
         uses: ./.github/actions/setup-android
@@ -291,7 +291,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-mobile

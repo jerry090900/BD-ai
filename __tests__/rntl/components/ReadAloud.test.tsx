@@ -8,9 +8,10 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ChatMessage } from '../../../src/components/ChatMessage';
-import { TtsPlayerBar } from '../../../src/components/TtsPlayerBar';
+import { TtsPlayerBar, formatElapsed } from '../../../src/components/TtsPlayerBar';
 import { registerTtsEngine, type TtsHandlers } from '../../../src/services/ttsService';
 import { useTtsPlayerStore } from '../../../src/stores/ttsPlayerStore';
+import { getTtsPreferences, saveTtsPreferences } from '../../../src/services/ttsPreferences';
 import { createMessage } from '../../utils/factories';
 
 type Session = { text: string; handlers: TtsHandlers; stopped: boolean };
@@ -30,9 +31,12 @@ const ChatWithPlayer: React.FC = () => (
   </>
 );
 
-beforeEach(() => {
+beforeEach(async () => {
   spoken.length = 0;
   useTtsPlayerStore.getState().close();
+  // The one-time highlight question was already answered in these tests.
+  await saveTtsPreferences({ askedHighlight: true, wordHighlight: false, highlightColor: null });
+  useTtsPlayerStore.getState().setWordHighlight(false, null);
   registerTtsEngine(fakeEngine);
 });
 
@@ -49,7 +53,54 @@ it('tapping the assistant message speaker starts speech and shows the player bar
   expect(view.getByTestId('tts-player')).toBeTruthy();
   expect(view.getByTestId('tts-player-toggle')).toBeTruthy();
   expect(view.getByTestId('tts-player-progress')).toBeTruthy();
+  expect(view.getByTestId('tts-player-elapsed')).toBeTruthy();
   expect(view.getByTestId('tts-player-close')).toBeTruthy();
+  // Voice selection moved to Models → Voice; the bar stays minimal.
+  expect(view.queryByTestId('tts-player-voice-picker')).toBeNull();
+  expect(view.queryByTestId('tts-player-voice-af_bella')).toBeNull();
+});
+
+it('asks once, on the first tap, whether to highlight the spoken word', async () => {
+  await saveTtsPreferences({ askedHighlight: false, wordHighlight: false });
+  const view = render(<ChatWithPlayer />);
+  await act(async () => {
+    fireEvent.press(view.getByTestId('message-speak'));
+  });
+
+  // Nothing is spoken until the question is answered.
+  expect(spoken).toHaveLength(0);
+  expect(view.getByText('Highlight spoken words?')).toBeTruthy();
+
+  fireEvent.press(view.getByText('Enable (Match UI Color)'));
+
+  expect(spoken).toHaveLength(1);
+  expect(getTtsPreferences().askedHighlight).toBe(true);
+  expect(getTtsPreferences().wordHighlight).toBe(true);
+  expect(useTtsPlayerStore.getState().wordHighlight).toBe(true);
+});
+
+it('highlights the spoken word inline in the message when highlighting is on', () => {
+  useTtsPlayerStore.getState().setWordHighlight(true, null);
+  const view = render(<ChatWithPlayer />);
+  fireEvent.press(view.getByTestId('message-speak'));
+
+  act(() =>
+    spoken[0].handlers.onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'Hello' }),
+  );
+
+  expect(view.getByTestId('spoken-word-inline')).toBeTruthy();
+  expect(view.getByText('Hello')).toBeTruthy();
+  // The old floating pill at the bottom of the bubble is gone.
+  expect(view.queryByTestId('spoken-word-highlight')).toBeNull();
+});
+
+it('keeps the inline highlight hidden when highlighting is off', () => {
+  const view = render(<ChatWithPlayer />);
+  fireEvent.press(view.getByTestId('message-speak'));
+  act(() =>
+    spoken[0].handlers.onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'Hello' }),
+  );
+  expect(view.queryByTestId('spoken-word-inline')).toBeNull();
 });
 
 it('the bar pauses, resumes from where it stopped, and close stops and hides it', () => {
@@ -81,4 +132,10 @@ it('a finished utterance settles the bar at the end', () => {
     spoken[0].handlers.onDone();
   });
   expect(view.getByTestId('tts-player-progress').props.accessibilityValue.now).toBe(100);
+});
+
+it('formats the elapsed time as m:ss and h:mm:ss', () => {
+  expect(formatElapsed(0)).toBe('0:00');
+  expect(formatElapsed(65)).toBe('1:05');
+  expect(formatElapsed(3725)).toBe('1:02:05');
 });

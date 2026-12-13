@@ -1,8 +1,10 @@
 /**
- * The read-aloud player: a floating pill at the top of the chat while a message is
- * spoken, with play/pause, a spinner while the voice starts, a progress bar and close.
+ * The read-aloud player: a minimal pill below the chat header while a message is spoken.
+ *
+ * Play/pause, a live progress bar with the elapsed time, and close. Voice selection and the
+ * spoken-word highlight live in Models → Voice, so this bar stays out of the way.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { TouchableOpacity } from './Touchable';
@@ -11,6 +13,16 @@ import type { ThemeColors, ThemeShadows } from '../theme';
 import { FONTS, RADIUS, SPACING, TYPOGRAPHY } from '../constants';
 import { useTtsPlayerStore } from '../stores/ttsPlayerStore';
 
+/** Seconds as m:ss (or h:mm:ss past an hour). */
+export function formatElapsed(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const s = whole % 60;
+  const m = Math.floor(whole / 60) % 60;
+  const h = Math.floor(whole / 3600);
+  const two = (value: number): string => String(value).padStart(2, '0');
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
 export const TtsPlayerBar: React.FC = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -18,8 +30,23 @@ export const TtsPlayerBar: React.FC = () => {
   const loading = useTtsPlayerStore(state => state.loading);
   const speaking = useTtsPlayerStore(state => state.speaking);
   const progress = useTtsPlayerStore(state => state.progress);
+  const messageId = useTtsPlayerStore(state => state.messageId);
+  const downloadNotice = useTtsPlayerStore(state => state.downloadNotice);
+  const errorNotice = useTtsPlayerStore(state => state.errorNotice);
   const toggle = useTtsPlayerStore(state => state.toggle);
   const close = useTtsPlayerStore(state => state.close);
+
+  // Elapsed time counts only while speaking: pause freezes it, close resets it.
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    setElapsed(0);
+  }, [messageId]);
+  useEffect(() => {
+    if (!visible || !speaking) return;
+    const timer = setInterval(() => setElapsed(seconds => seconds + 1), 1000);
+    return () => clearInterval(timer);
+  }, [visible, speaking]);
+
   if (!visible) return null;
   return (
     <View style={styles.bar} testID="tts-player">
@@ -46,7 +73,14 @@ export const TtsPlayerBar: React.FC = () => {
       >
         <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
       </View>
-      <Text style={styles.label} numberOfLines={1}>Read aloud</Text>
+      <Text
+        style={[styles.label, errorNotice ? styles.errorLabel : null]}
+        numberOfLines={1}
+        testID={errorNotice ? 'tts-player-error' : 'tts-player-elapsed'}
+        accessibilityRole={errorNotice ? 'alert' : undefined}
+      >
+        {errorNotice ?? downloadNotice ?? formatElapsed(elapsed)}
+      </Text>
       <TouchableOpacity
         testID="tts-player-close"
         accessibilityRole="button"
@@ -97,5 +131,11 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     ...TYPOGRAPHY.meta,
     fontFamily: FONTS.mono,
     color: colors.textMuted,
+    minWidth: 34,
+    textAlign: 'right' as const,
+  },
+  errorLabel: {
+    color: colors.error,
+    flexShrink: 1,
   },
 });

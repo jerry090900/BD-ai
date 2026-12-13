@@ -30,6 +30,12 @@ import { RestyleButton } from '../MediaStyles/RestyleButton';
 import { mediaStyle } from '@offgrid/models';
 import { useChatStore } from '../../stores/chatStore';
 import { useTtsPlayerStore } from '../../stores/ttsPlayerStore';
+import {
+  getTtsPreferences,
+  loadTtsPreferences,
+  saveTtsPreferences,
+  ttsPreferencesLoaded,
+} from '../../services/ttsPreferences';
 import { ThinkingBlock } from './components/ThinkingBlock';
 import {
   ToolResultMessage,
@@ -42,6 +48,7 @@ import type { Message } from '../../types';
 import { isSupportingChatContext } from '@offgrid/sync';
 import { VersionSwitcher } from './components/VersionSwitcher';
 import { messageAction } from '../../services/analytics/analytics';
+import { maybeAutoScrollWordIntoView } from '../../services/ttsAutoScroll';
 
 type MetaRowProps = {
   message: Message;
@@ -67,6 +74,61 @@ function isChatGeneratedImage(message: Message): boolean {
 function turnStyleName(message: Message): string | undefined {
   if (!message.mediaStyleId || (message.turnKind !== 'image' && message.turnKind !== 'video')) return undefined;
   return mediaStyle(message.turnKind, message.mediaStyleId)?.name;
+}
+
+/**
+ * What the assistant is doing, in conversational words instead of a static WORKING / WORK DONE
+ * label: "(Thinking...)", "(Searching the internet...)", "(Reading document...)", and when the
+ * turn ends "(Thought for Xs)" / "(Searched the internet)" / "(Work done)".
+ */
+export function conversationalStatus(
+  message: Message,
+  options: { streaming: boolean; hasThinking: boolean },
+): string {
+  const tool = message.toolCalls?.[message.toolCalls.length - 1]?.name ?? '';
+  const isSearch = /web[_-]?search|web[_-]?use|search/i.test(tool);
+  const isDocument = /document|rag|read|pdf|file/i.test(tool);
+  const isImage = /image/i.test(tool);
+
+  if (options.streaming) {
+    if (isSearch) return '(Searching the internet...)';
+    if (isDocument) return '(Reading document...)';
+    if (isImage) return '(Generating image...)';
+    if (tool) return '(Running tool...)';
+    return '(Thinking...)';
+  }
+  if (message.turnStatus === 'failed') return '(Work failed)';
+  if (message.turnStatus === 'cancelled') return '(Work stopped)';
+  if (isSearch) return '(Searched the internet)';
+  const seconds = Math.round((message.generationTimeMs ?? 0) / 1000);
+  if (options.hasThinking) return seconds > 0 ? `(Thought for ${seconds}s)` : '(Thought)';
+  return '(Work done)';
+}
+
+/** Black or white text, whichever stays readable on `hex` (the highlight's own color). */
+export { readableTextOn } from '../../utils/colorContrast';
+
+/**
+ * The one-time question asked on the first read-aloud tap: keep the spoken word highlighted?
+ * The answer is saved and the pending speech starts either way.
+ */
+function askHighlight(setAlertState: (state: AlertState) => void, onAnswer: () => void): void {
+  const answer = (wordHighlight: boolean) => {
+    setAlertState(hideAlert());
+    saveTtsPreferences({ askedHighlight: true, wordHighlight }).catch(() => undefined);
+    useTtsPlayerStore.getState().setWordHighlight(wordHighlight);
+    onAnswer();
+  };
+  setAlertState(
+    showAlert(
+      'Highlight spoken words?',
+      'While BD reads a reply aloud, the word being spoken can be highlighted inside the message. You can change this later in Models → Voice.',
+      [
+        { text: 'No thanks', style: 'cancel', onPress: () => answer(false) },
+        { text: 'Enable (Match UI Color)', onPress: () => answer(true) },
+      ],
+    ),
+  );
 }
 
 const ImageRestyle: React.FC<{ show: boolean; conversationId: string | null; messageId: string }> = ({
@@ -278,6 +340,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onMenuOpen,
   onSpeak,
 }) => {
+  // Live word highlight: only for the message the player is speaking right now.
+  const spokenRange = useTtsPlayerStore(state => (state.messageId === message.id ? state.spokenRange : null));
+  const wordHighlight = useTtsPlayerStore(state => state.wordHighlight);
+  const highlightColor = useTtsPlayerStore(state => state.highlightColor);
+  const highlight = wordHighlight && spokenRange
+    ? { start: spokenRange.start, end: spokenRange.end, color: highlightColor ?? colors.primary }
+    : null;
   const savedVideo = useAppStore(state =>
     message.role === 'assistant'
       ? state.generatedVideos.find(video =>
@@ -360,16 +429,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
         <View style={styles.toolCallReplyContent}>
           <Accordion
             key={isStreaming ? 'live' : 'done'}
-            // Desktop's words for the work behind a reply (ChatToolRows STATE_LABELS).
-            title={
-              isStreaming
-                ? 'Working'
-                : message.turnStatus === 'failed'
-                  ? 'Work failed'
-                : message.turnStatus === 'cancelled'
-                  ? 'Work stopped'
-                  : 'Work done'
-            }
+            // Conversational status instead of a static Working / Work done label.
+            title={conversationalStatus(message, {
+              streaming: Boolean(isStreaming),
+              hasThinking: Boolean(parsedContent.thinking || message.reasoningContent),
+            })}
             defaultOpen={Boolean(isStreaming)}
             variant="plain"
             testID="assistant-work-toggle"
@@ -449,8 +513,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               styles={styles}
               documentSources={message.documentSources}
               onCitationPress={onCitationPress}
+              highlight={highlight}
+              onHighlightLayout={maybeAutoScrollWordIntoView}
             />
           )}
+
         </View>
       )}
 
@@ -613,16 +680,30 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   const canSpeak = !isUser && !isStreaming && (canSpeakProp || ttsCanSpeak);
 
+  const speakNow = () => {
+    // The offline voice pack, when the audio layer has one...
+    const handled = callHook(HOOKS.audioSpeak, displayContent, message.id);
+    // ...else the player at the top of the chat (Kokoro, or Android's own voice).
+    if (!handled) useTtsPlayerStore.getState().start(message.id, displayContent);
+  };
+
   function handleSpeak() {
     setShowActionMenu(false);
     if (onSpeakProp) {
       onSpeakProp();
       return;
     }
-    // The offline voice pack, when the audio layer has one...
-    const handled = callHook(HOOKS.audioSpeak, displayContent, message.id);
-    // ...else Android's own TextToSpeech, through the player at the top of the chat.
-    if (!handled) useTtsPlayerStore.getState().start(message.id, displayContent);
+    if (getTtsPreferences().askedHighlight) {
+      speakNow();
+      return;
+    }
+    if (ttsPreferencesLoaded()) {
+      askHighlight(setAlertState, speakNow);
+      return;
+    }
+    loadTtsPreferences().then(preferences =>
+      preferences.askedHighlight ? speakNow() : askHighlight(setAlertState, speakNow),
+    );
   }
 
   if (message.isSystemInfo) {

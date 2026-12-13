@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0  # Fetch all history for changelog
@@ -149,7 +149,7 @@ jobs:
             --notes-file release-notes.md
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OffgridMobile-v${{ env.NEW_VERSION }}
           # No product flavors, so the APK lives under apk/release/ (not apk/standard/release/).
