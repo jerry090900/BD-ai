@@ -13,9 +13,9 @@ const STORAGE_KEY = 'tts-preferences';
 export interface TtsPreferences {
   /** The active Kokoro voice id (e.g. 'af_bella'). */
   voice: string;
-  /** Show the word being spoken as a pill in the message. */
+  /** Show the word being spoken highlighted inside the message. */
   wordHighlight: boolean;
-  /** Pill color; null means "match the UI" (the theme's accent). */
+  /** Highlight color; null means "match the UI" (the theme's accent). */
   highlightColor: string | null;
   /** The one-time question has been shown; never ask again. */
   askedHighlight: boolean;

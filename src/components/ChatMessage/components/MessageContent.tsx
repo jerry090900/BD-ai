@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import { splitCitations } from '@offgrid/rag/documents';
 import { ThinkingIndicator } from '../../ThinkingIndicator';
 import { MarkdownText } from '../../MarkdownText';
+import type { MarkdownHighlight } from '../../MarkdownText';
 import { BlinkingCursor } from './BlinkingCursor';
 import { ThinkingBlock } from './ThinkingBlock';
 import type { ParsedContent } from '../types';
@@ -35,6 +36,10 @@ interface MessageContentProps {
   /** Passages the answer may cite as [S#]. */
   documentSources?: DocumentCitation[];
   onCitationPress?: (source: DocumentCitation) => void;
+  /** The spoken word, highlighted inline in the answer. */
+  highlight?: MarkdownHighlight | null;
+  /** Reports the highlighted word's window position, to follow it in a long reply. */
+  onHighlightLayout?: (y: number, height: number) => void;
 }
 
 export function MessageContent({
@@ -48,6 +53,8 @@ export function MessageContent({
   styles,
   documentSources,
   onCitationPress,
+  highlight,
+  onHighlightLayout,
 }: Readonly<MessageContentProps>) {
   const response = parsedContent.response;
   const answer = useMemo(
@@ -138,7 +145,13 @@ export function MessageContent({
           }
           return (
             <View testID="message-text">
-              <MarkdownText onAppLink={handleAppLink}>{answer}</MarkdownText>
+              <MarkdownText
+                onAppLink={handleAppLink}
+                highlight={highlight}
+                onHighlightLayout={onHighlightLayout}
+              >
+                {answer}
+              </MarkdownText>
               {isStreaming && <BlinkingCursor />}
             </View>
           );

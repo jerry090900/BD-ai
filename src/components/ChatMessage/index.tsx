@@ -48,6 +48,7 @@ import type { Message } from '../../types';
 import { isSupportingChatContext } from '@offgrid/sync';
 import { VersionSwitcher } from './components/VersionSwitcher';
 import { messageAction } from '../../services/analytics/analytics';
+import { maybeAutoScrollWordIntoView } from '../../services/ttsAutoScroll';
 
 type MetaRowProps = {
   message: Message;
@@ -104,14 +105,8 @@ export function conversationalStatus(
   return '(Work done)';
 }
 
-/** Black or white text, whichever stays readable on `hex` (the highlight pill's own color). */
-export function readableTextOn(hex: string): string {
-  const value = hex.replace('#', '');
-  if (value.length < 6) return '#FFFFFF';
-  const [r, g, b] = [0, 2, 4].map(index => Number.parseInt(value.slice(index, index + 2), 16) || 0);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6 ? '#111111' : '#FFFFFF';
-}
+/** Black or white text, whichever stays readable on `hex` (the highlight's own color). */
+export { readableTextOn } from '../../utils/colorContrast';
 
 /**
  * The one-time question asked on the first read-aloud tap: keep the spoken word highlighted?
@@ -127,7 +122,7 @@ function askHighlight(setAlertState: (state: AlertState) => void, onAnswer: () =
   setAlertState(
     showAlert(
       'Highlight spoken words?',
-      'While BD reads a reply aloud, the word being spoken can be shown as a pill in the message. You can change this later in Models → Voice.',
+      'While BD reads a reply aloud, the word being spoken can be highlighted inside the message. You can change this later in Models → Voice.',
       [
         { text: 'No thanks', style: 'cancel', onPress: () => answer(false) },
         { text: 'Enable (Match UI Color)', onPress: () => answer(true) },
@@ -346,9 +341,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onSpeak,
 }) => {
   // Live word highlight: only for the message the player is speaking right now.
-  const spokenWord = useTtsPlayerStore(state => (state.messageId === message.id ? state.spokenWord : null));
+  const spokenRange = useTtsPlayerStore(state => (state.messageId === message.id ? state.spokenRange : null));
   const wordHighlight = useTtsPlayerStore(state => state.wordHighlight);
   const highlightColor = useTtsPlayerStore(state => state.highlightColor);
+  const highlight = wordHighlight && spokenRange
+    ? { start: spokenRange.start, end: spokenRange.end, color: highlightColor ?? colors.primary }
+    : null;
   const savedVideo = useAppStore(state =>
     message.role === 'assistant'
       ? state.generatedVideos.find(video =>
@@ -515,21 +513,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               styles={styles}
               documentSources={message.documentSources}
               onCitationPress={onCitationPress}
+              highlight={highlight}
+              onHighlightLayout={maybeAutoScrollWordIntoView}
             />
           )}
 
-          {spokenWord && wordHighlight && (
-            <View style={styles.spokenWordRow}>
-              <View
-                testID="spoken-word-highlight"
-                style={[styles.spokenWordPill, { backgroundColor: highlightColor ?? colors.primary }]}
-              >
-                <Text style={[styles.spokenWordText, { color: readableTextOn(highlightColor ?? colors.primary) }]}>
-                  {spokenWord.word}
-                </Text>
-              </View>
-            </View>
-          )}
         </View>
       )}
 

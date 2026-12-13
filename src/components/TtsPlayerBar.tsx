@@ -32,6 +32,7 @@ export const TtsPlayerBar: React.FC = () => {
   const progress = useTtsPlayerStore(state => state.progress);
   const messageId = useTtsPlayerStore(state => state.messageId);
   const downloadNotice = useTtsPlayerStore(state => state.downloadNotice);
+  const errorNotice = useTtsPlayerStore(state => state.errorNotice);
   const toggle = useTtsPlayerStore(state => state.toggle);
   const close = useTtsPlayerStore(state => state.close);
 
@@ -72,8 +73,13 @@ export const TtsPlayerBar: React.FC = () => {
       >
         <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
       </View>
-      <Text style={styles.label} numberOfLines={1} testID="tts-player-elapsed">
-        {downloadNotice ?? formatElapsed(elapsed)}
+      <Text
+        style={[styles.label, errorNotice ? styles.errorLabel : null]}
+        numberOfLines={1}
+        testID={errorNotice ? 'tts-player-error' : 'tts-player-elapsed'}
+        accessibilityRole={errorNotice ? 'alert' : undefined}
+      >
+        {errorNotice ?? downloadNotice ?? formatElapsed(elapsed)}
       </Text>
       <TouchableOpacity
         testID="tts-player-close"
@@ -127,5 +133,9 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     color: colors.textMuted,
     minWidth: 34,
     textAlign: 'right' as const,
+  },
+  errorLabel: {
+    color: colors.error,
+    flexShrink: 1,
   },
 });

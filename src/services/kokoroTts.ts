@@ -28,6 +28,13 @@ export const KOKORO_SAMPLE_RATE = 24000;
 /** Viseme frames are emitted at 30 Hz: one per 1/30 s of audio. */
 export const VISEME_INTERVAL_MS = 1000 / 30;
 
+/**
+ * Phonemes per synthesized chunk. Kokoro's own limit is larger, but on an 8 GB phone a
+ * smaller chunk bounds the peak audio buffer and phoneme tensors, leaving room for the UI
+ * while a long reply is read aloud.
+ */
+export const KOKORO_MAX_CHUNK_LENGTH = 200;
+
 /** The voice used until the person picks another one. */
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
 
@@ -126,7 +133,10 @@ interface KokoroChunk {
 }
 
 interface KokoroPipeline {
-  synthesize: (text: string, options: { voice: string; speed?: number }) => AsyncGenerator<KokoroChunk>;
+  synthesize: (
+    text: string,
+    options: { voice: string; speed?: number; maxChunkLength?: number },
+  ) => AsyncGenerator<KokoroChunk>;
   synthesizeStop: () => void;
   dispose: () => void;
 }
@@ -183,7 +193,13 @@ const companionVoicesDir = (): string => `${RNFS.DocumentDirectoryPath}/kokoro-v
 
 let downloadPrompt: ((voiceId: string) => void) | null = null;
 let initPromise: Promise<boolean> | null = null;
+let lastInitError: string | null = null;
 const visemeListeners = new Set<(frame: VisemeFrame) => void>();
+
+/** Why the last Kokoro initialization failed, for the player bar to show instead of a robot voice. */
+export function getLastKokoroError(): string | null {
+  return lastInitError;
+}
 
 /**
  * Set a callback that offers the Kokoro download when weights are missing. The prompt must be
@@ -352,13 +368,22 @@ export async function isKokoroAvailable(): Promise<boolean> {
 /** Build (or rebuild) the pipeline for a voice; false when the files are not ready. */
 async function loadPipeline(voiceId: string): Promise<boolean> {
   if (runtime.pipeline && runtime.loadedVoice === voiceId) return true;
-  if (!(await ensureKokoroVoice(voiceId))) return false;
+  if (!(await ensureKokoroVoice(voiceId))) {
+    lastInitError = `The ${voiceDisplayName(voiceId)} voice could not be downloaded.`;
+    return false;
+  }
   const files = await modelFiles();
-  if (!files) return false;
+  if (!files) {
+    lastInitError = 'The Kokoro voice is not downloaded. Open Models → Voice to download it.';
+    return false;
+  }
   // The pack is installed: speak with any downloaded voice rather than abandoning Kokoro for
   // Android's own TTS. The selected voice is preferred; otherwise the first one on the phone.
   const usableVoice = files.voices[voiceId] ? voiceId : Object.keys(files.voices)[0];
-  if (!usableVoice) return false;
+  if (!usableVoice) {
+    lastInitError = 'No Kokoro voice is on the phone. Open Models → Voice to download one.';
+    return false;
+  }
   if (usableVoice !== voiceId) {
     logger.warn(`[Kokoro] ${voiceId} is not on the phone; speaking with ${usableVoice}`);
     runtime.currentVoice = usableVoice;
@@ -385,8 +410,13 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
 export function initializeKokoroEngine(voiceId: string = runtime.currentVoice): Promise<boolean> {
   if (initPromise) return initPromise;
   initPromise = loadPipeline(voiceId)
+    .then(ready => {
+      if (ready) lastInitError = null;
+      return ready;
+    })
     .catch(error => {
       logger.warn('[Kokoro] initialization failed:', error);
+      lastInitError = error instanceof Error ? error.message : 'The Kokoro engine could not start.';
       return false;
     })
     .finally(() => {
@@ -521,7 +551,10 @@ export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayb
       let progress = 0;
       let secondsBeforeChunk = 0;
       let wordIndex = 0;
-      for await (const chunk of pipeline.synthesize(normalized, { voice: runtime.currentVoice })) {
+      for await (const chunk of pipeline.synthesize(normalized, {
+        voice: runtime.currentVoice,
+        maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
+      })) {
         if (stopped) break;
         progress = chunk.totalChunks > 0 ? (chunk.chunkIndex + 1) / chunk.totalChunks : 1;
         handlers.onProgress(Math.min(1, progress));

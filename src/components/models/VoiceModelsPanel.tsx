@@ -132,7 +132,7 @@ export const VoiceModelsPanel: React.FC<{ showRemoteModels?: boolean }> = () => 
         <View style={panelStyles.toggleRow}>
           <View style={panelStyles.voiceInfo}>
             <Text style={panelStyles.voiceName}>Highlight spoken word</Text>
-            <Text style={panelStyles.voiceHint}>Show the word being read as a pill in the message.</Text>
+            <Text style={panelStyles.voiceHint}>Highlight the word being read inside the message.</Text>
           </View>
           <Switch
             testID="spoken-word-highlight-toggle"

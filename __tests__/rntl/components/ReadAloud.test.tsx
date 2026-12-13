@@ -79,7 +79,7 @@ it('asks once, on the first tap, whether to highlight the spoken word', async ()
   expect(useTtsPlayerStore.getState().wordHighlight).toBe(true);
 });
 
-it('shows the word being spoken as a pill when highlighting is on', () => {
+it('highlights the spoken word inline in the message when highlighting is on', () => {
   useTtsPlayerStore.getState().setWordHighlight(true, null);
   const view = render(<ChatWithPlayer />);
   fireEvent.press(view.getByTestId('message-speak'));
@@ -88,17 +88,19 @@ it('shows the word being spoken as a pill when highlighting is on', () => {
     spoken[0].handlers.onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'Hello' }),
   );
 
-  expect(view.getByTestId('spoken-word-highlight')).toBeTruthy();
+  expect(view.getByTestId('spoken-word-inline')).toBeTruthy();
   expect(view.getByText('Hello')).toBeTruthy();
+  // The old floating pill at the bottom of the bubble is gone.
+  expect(view.queryByTestId('spoken-word-highlight')).toBeNull();
 });
 
-it('keeps the pill hidden when highlighting is off', () => {
+it('keeps the inline highlight hidden when highlighting is off', () => {
   const view = render(<ChatWithPlayer />);
   fireEvent.press(view.getByTestId('message-speak'));
   act(() =>
     spoken[0].handlers.onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'Hello' }),
   );
-  expect(view.queryByTestId('spoken-word-highlight')).toBeNull();
+  expect(view.queryByTestId('spoken-word-inline')).toBeNull();
 });
 
 it('the bar pauses, resumes from where it stopped, and close stops and hides it', () => {

@@ -49,6 +49,7 @@ import { useNextMessageStore } from '../../stores/nextMessageStore';
 import { useIsFocused } from '@react-navigation/native';
 import { LivingField } from '../../components/LivingField';
 import { TtsPlayerBar } from '../../components/TtsPlayerBar';
+import { setTtsScrollHandler } from '../../services/ttsAutoScroll';
 
 function countConversationImages(messages: Message[] | undefined): number {
   return (messages || []).reduce(
@@ -60,6 +61,8 @@ function countConversationImages(messages: Message[] | undefined): number {
 export const ChatScreen: React.FC = () => {
   const flatListRef = React.useRef<FlatList>(null);
   const isNearBottomRef = React.useRef(true);
+  // The list's current scroll offset, so read aloud can nudge the view by a measured amount.
+  const scrollOffsetRef = React.useRef(0);
   const rootNavigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
@@ -205,6 +208,18 @@ export const ChatScreen: React.FC = () => {
     return () => sub.remove();
   }, []);
 
+  // Read aloud follows the spoken word: the inline highlight reports where the word is,
+  // and the list scrolls just enough to keep it above the composer.
+  React.useEffect(() => {
+    setTtsScrollHandler(delta => {
+      flatListRef.current?.scrollToOffset({
+        offset: Math.max(0, scrollOffsetRef.current + delta),
+        animated: true,
+      });
+    });
+    return () => setTtsScrollHandler(null);
+  }, []);
+
   // Reset scroll when switching between chat/audio interface modes
   const interfaceMode = useUiModeStore(s => s.interfaceMode);
   const prevModeRef = React.useRef(interfaceMode);
@@ -263,6 +278,7 @@ export const ChatScreen: React.FC = () => {
 
   const handleScroll = (event: any) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    scrollOffsetRef.current = contentOffset.y;
     const distFromBottom =
       contentSize.height - layoutMeasurement.height - contentOffset.y;
     isNearBottomRef.current = distFromBottom < 100;

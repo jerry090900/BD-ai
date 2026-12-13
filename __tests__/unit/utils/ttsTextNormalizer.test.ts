@@ -67,4 +67,42 @@ describe('normalizeTtsText', () => {
   it('collapses extra spaces and newlines', () => {
     expect(normalizeTtsText('a    b\n\n\n\nc')).toBe('a b\n\nc');
   });
+
+  it('drops a Markdown table separator row instead of reading dashes and pipes', () => {
+    const table = 'Name | Age\n--- | :---:\nAda | 36';
+    const result = normalizeTtsText(table);
+    expect(result).not.toContain('---');
+    expect(result).not.toContain('|');
+    expect(result).toContain('Name');
+    expect(result).toContain('Ada');
+  });
+
+  it('reads table cell pipes as pauses', () => {
+    expect(normalizeTtsText('| Name | Age |\n| --- | --- |\n| Ada | 36 |')).toBe(
+      'Name, Age\nAda, 36',
+    );
+  });
+
+  it('reads <br> in a table cell as a pause, not as tag text', () => {
+    const result = normalizeTtsText('| Step | Detail |\n| --- | --- |\n| 1 | Heat<br>then stir |');
+    expect(result).not.toMatch(/br/i);
+    expect(result).toContain('Heat');
+    expect(result).toContain('then stir');
+  });
+
+  it('reads an image by its alt text, never as a bang', () => {
+    expect(normalizeTtsText('Look ![a red car](https://example.test/car.png) here')).toBe(
+      'Look a red car here',
+    );
+  });
+
+  it('reads a bare URL as the word link, keeping the sentence punctuation', () => {
+    expect(normalizeTtsText('Read https://example.test/a. Now')).toBe('Read link. Now');
+  });
+
+  it('never reads list markers, checkboxes or horizontal rules aloud', () => {
+    expect(normalizeTtsText('- one\n* two\n+ three')).toBe('one\ntwo\nthree');
+    expect(normalizeTtsText('[x] done\n[ ] todo')).toBe('done\ntodo');
+    expect(normalizeTtsText('above\n\n---\n\nbelow')).toBe('above\n\nbelow');
+  });
 });
