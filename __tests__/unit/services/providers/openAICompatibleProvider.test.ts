@@ -371,6 +371,85 @@ describe('OpenAICompatibleProvider — the messages sent', () => {
   });
 });
 
+describe('OpenAICompatibleProvider — endpoint checks (Settings → Providers)', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  const jsonResponse = (body: unknown, ok = true, status = 200) =>
+    ({ ok, status, json: async () => body }) as Response;
+
+  it('lists models from /v1/models, without doubling an endpoint that ends in /v1', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(jsonResponse({ data: [{ id: 'b' }, { id: 'a' }] }));
+    (global as any).fetch = fetchMock;
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://192.168.1.50:1234/v1/', modelId: '' });
+
+    expect(await p.listModels()).toEqual(['a', 'b']);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://192.168.1.50:1234/v1/models',
+      expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/json' }) }),
+    );
+  });
+
+  it('reads Ollama-shaped model lists too', async () => {
+    (global as any).fetch = jest.fn().mockResolvedValue(jsonResponse({ models: [{ name: 'qwen3:8b' }] }));
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://192.168.1.50:11434', modelId: '' });
+    expect(await p.listModels()).toEqual(['qwen3:8b']);
+  });
+
+  it('sends the API key as a bearer token', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(jsonResponse({ data: [] }));
+    (global as any).fetch = fetchMock;
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'https://api.example.com', apiKey: 'secret-key', modelId: '' });
+
+    await p.listModels();
+
+    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual(
+      expect.objectContaining({ Authorization: 'Bearer secret-key' }),
+    );
+  });
+
+  it('healthCheck reports reachability, latency and the models', async () => {
+    (global as any).fetch = jest.fn().mockResolvedValue(jsonResponse({ data: [{ id: 'm1' }] }));
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://192.168.1.50:1234', modelId: '' });
+
+    const health = await p.healthCheck();
+
+    expect(health).toEqual(expect.objectContaining({ ok: true, models: ['m1'] }));
+    expect(health.latencyMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('healthCheck reports an HTTP error instead of throwing', async () => {
+    (global as any).fetch = jest.fn().mockResolvedValue(jsonResponse({}, false, 401));
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://192.168.1.50:1234', modelId: '' });
+
+    const health = await p.healthCheck();
+
+    expect(health.ok).toBe(false);
+    expect(health.error).toMatch(/401/);
+  });
+
+  it('healthCheck reports a network error instead of throwing', async () => {
+    (global as any).fetch = jest.fn().mockRejectedValue(new Error('Network request failed'));
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://192.168.1.50:1234', modelId: '' });
+
+    expect((await p.healthCheck()).error).toBe('Network request failed');
+  });
+
+  it('refuses a public cleartext endpoint before sending a saved key', async () => {
+    const fetchMock = jest.fn();
+    (global as any).fetch = fetchMock;
+    const p = new OpenAICompatibleProvider('s', { endpoint: 'http://example.com:1234', apiKey: 'secret', modelId: '' });
+
+    const health = await p.healthCheck();
+
+    expect(health.ok).toBe(false);
+    expect(health.error).toMatch(/private LAN|Tailscale/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('OpenAICompatibleProvider — images', () => {
   const photo = (uri: string): Message[] => [{
     id: '1', role: 'user', content: 'What is in this image?', timestamp: 0,
