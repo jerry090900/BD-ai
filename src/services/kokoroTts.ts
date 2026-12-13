@@ -280,15 +280,26 @@ export function visemeFramesPerSecond(intervalMs: number = VISEME_INTERVAL_MS): 
 
 const basenameOf = (url: string): string => url.split('?')[0].split('/').pop() ?? '';
 
+/** The Voice-tab model a read-aloud voice needs (companion voices need English US). */
+export function registryModelIdForVoice(voiceId: string): string {
+  return findVoiceModel(voiceId) ? voiceId : 'kokoro-en-us';
+}
+
 /**
  * The downloaded model files, mapped from the registry's URLs to the local paths the download
  * recorded. Null when the core models or the phonemizer assets are not on the phone.
+ *
+ * The registry entry follows the selected voice: a downloaded language pack
+ * (`kokoro-es`…) uses that language's files, while the companion voices (`af_bella`,
+ * `af_nicole`) use English (US). Reading EN_US for every voice was why a Spanish pick
+ * could sound like an English speaker.
  */
-async function modelFiles(): Promise<KokoroModelFiles | null> {
-  const registry = voiceModelConfig('kokoro-en-us');
+async function modelFiles(voiceId: string = runtime.currentVoice): Promise<KokoroModelFiles | null> {
+  const registryId = registryModelIdForVoice(voiceId);
+  const registry = voiceModelConfig(registryId);
   if (!registry) return null;
   const downloaded = await downloadedVoiceModels();
-  const record = downloaded['kokoro-en-us'];
+  const record = downloaded[registryId];
   if (!record || record.paths.length === 0) return null;
 
   const byName = new Map<string, string>();
@@ -360,9 +371,9 @@ export async function ensureKokoroVoice(voiceId: string): Promise<boolean> {
   }
 }
 
-/** True when the Kokoro weights are on the phone (the engine can run offline). */
+/** True when the Kokoro weights for the selected voice are on the phone (offline-ready). */
 export async function isKokoroAvailable(): Promise<boolean> {
-  return (await modelFiles()) !== null;
+  return (await modelFiles(runtime.currentVoice)) !== null;
 }
 
 /** Build (or rebuild) the pipeline for a voice; false when the files are not ready. */
@@ -372,7 +383,7 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
     lastInitError = `The ${voiceDisplayName(voiceId)} voice could not be downloaded.`;
     return false;
   }
-  const files = await modelFiles();
+  const files = await modelFiles(voiceId);
   if (!files) {
     lastInitError = 'The Kokoro voice is not downloaded. Open Models → Voice to download it.';
     return false;

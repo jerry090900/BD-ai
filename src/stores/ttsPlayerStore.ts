@@ -25,6 +25,7 @@ import {
   addVisemeListener,
   getLastKokoroError,
   isKokoroAvailable,
+  registryModelIdForVoice,
   setKokoroDownloadPrompt,
   setKokoroVoice,
   voiceDisplayName,
@@ -38,9 +39,13 @@ import {
 import { spokenWordRange, type CharRange } from '../utils/spokenWordRange';
 import logger from '../utils/logger';
 
-/** The voice model a read-aloud tap downloads when Kokoro's weights are not on the phone. */
-const KOKORO_MODEL_ID = 'kokoro-en-us';
-
+/**
+ * The read-aloud player's state: what the floating bar at the top of the chat shows.
+ *
+ * ONE playback at a time. Playing, pausing and resuming is the store's job because the engine has
+ * no pause of its own: pause stops the utterance and remembers how far it got, resume speaks the
+ * rest from there. The bar only renders this.
+ */
 interface TtsPlayerState {
   visible: boolean;
   messageId: string | null;
@@ -91,12 +96,12 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   };
 
   /** Follow the Kokoro voice download so the bar shows real progress, not a frozen line. */
-  const watchKokoroDownload = async (): Promise<void> => {
+  const watchKokoroDownload = async (modelId: string): Promise<void> => {
     stopDownloadWatch?.();
     const { modelDownloadService } = await import('../services/modelDownloadService');
     const update = async (): Promise<void> => {
       const rows = await modelDownloadService.list();
-      const row = rows.find(item => item.id === `tts:${KOKORO_MODEL_ID}`);
+      const row = rows.find(item => item.id === `tts:${modelId}`);
       if (!row) return;
       if (row.status === 'downloading' || row.status === 'queued') {
         set({ downloadNotice: `Downloading Kokoro voice… ${Math.round(row.progress * 100)}%` });
@@ -200,6 +205,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   const handleKokoroUnavailable = async (): Promise<void> => {
     const available = await isKokoroAvailable();
     if (!available) {
+      const modelId = registryModelIdForVoice(get().voice);
       set({
         loading: false,
         speaking: false,
@@ -208,8 +214,8 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       try {
         // Lazy: the download service pulls native modules this store does not need at rest.
         const { modelDownloadService } = await import('../services/modelDownloadService');
-        await modelDownloadService.start({ modelType: 'tts', modelId: KOKORO_MODEL_ID });
-        await watchKokoroDownload();
+        await modelDownloadService.start({ modelType: 'tts', modelId });
+        await watchKokoroDownload(modelId);
       } catch (error) {
         logger.warn('[TTS] could not start the Kokoro model download:', error);
         set({
