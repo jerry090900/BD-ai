@@ -14,6 +14,7 @@ import {
   isKokoroAvailable,
   mouthOpenForViseme,
   readAloudVoiceOptions,
+  registryModelIdForVoice,
   setKokoroVoice,
   visemeForRms,
   visemeFramesPerSecond,
@@ -58,6 +59,12 @@ describe('Kokoro voices', () => {
     setKokoroVoice('af_nicole');
     expect(getCurrentKokoroVoice()).toBe('af_nicole');
     setKokoroVoice(DEFAULT_KOKORO_VOICE);
+  });
+
+  it('needs English US for a companion voice and the picked language pack otherwise', () => {
+    expect(registryModelIdForVoice('af_bella')).toBe('kokoro-en-us');
+    expect(registryModelIdForVoice('af_nicole')).toBe('kokoro-en-us');
+    expect(registryModelIdForVoice('kokoro-es')).toBe('kokoro-es');
   });
 });
 
