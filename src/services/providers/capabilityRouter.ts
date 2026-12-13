@@ -19,6 +19,7 @@ import { CAPABILITY_NAMES } from './types';
 import { LOCAL_PROVIDER_FOR, useProviderStore } from './providerStore';
 import { checkProviderHealth } from './providerEndpoint';
 import { getProviderApiKey } from './providerKeychain';
+import { releaseLocalTextModel as releaseWiredLocalTextModel } from './capabilityMemory';
 import logger from '../../utils/logger';
 
 /** Where one capability is served, after the router had its say. */
@@ -89,8 +90,7 @@ async function checkWithSavedKey(profile: ProviderProfile): Promise<ProviderHeal
 
 /** Free the local text model (keeping the selection) so a remote turn leaves RAM to the UI. */
 async function releaseLocalTextModelDefault(): Promise<void> {
-  const { activeModelService } = await import('../activeModelService');
-  await activeModelService.unloadTextModel(true);
+  await releaseWiredLocalTextModel();
 }
 
 function localRoute(capability: CapabilityName, deps: CapabilityRouterDeps, reason?: string): CapabilityRoute {

@@ -48,6 +48,11 @@ export {
 } from './capabilityRouter';
 export type { CapabilityRoute, CapabilityRouterDeps } from './capabilityRouter';
 export {
+  hasLocalTextModelRelease,
+  releaseLocalTextModel,
+  setLocalTextModelRelease,
+} from './capabilityMemory';
+export {
   PROVIDER_QR_PREFIX,
   buildProviderBundle,
   decodeProviderConfig,

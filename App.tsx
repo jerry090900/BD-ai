@@ -39,6 +39,7 @@ import { startModelThinkingSync } from './src/services/modelThinkingSync';
 import { startNetworkReconnectWatcher, stopNetworkReconnectWatcher } from './src/services/networkReconnect';
 import { registerCoreDownloadProviders } from './src/services/modelDownloadService/registerProviders';
 import { registerCorePanels } from './src/bootstrap/corePanels';
+import { registerCapabilityWiring } from './src/bootstrap/capabilityWiring';
 import { useDownloadListeners } from './src/hooks/useDownloads';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSlot, SLOTS } from './src/bootstrap/slotRegistry';
@@ -281,6 +282,8 @@ function App() {
       // The Voice and Video model panels are core's own (browse + download); Pro replaces them
       // through the same slots when it loads.
       registerCorePanels();
+      // The capability router frees the local text model when chat/reasoning runs remotely.
+      registerCapabilityWiring();
 
       // Re-surface QUEUED downloads that never started before an app kill. A queued item (waiting for
       // one of the 3 concurrency slots) has no native row, so hydrateDownloadStore can't recover it —
