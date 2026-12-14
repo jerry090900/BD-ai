@@ -11,6 +11,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Platform, View, Text } from 'react-native';
+import { TouchableOpacity } from '../Touchable';
 import { SliderSetting } from '../SliderSetting';
 import { useThemedStyles } from '../../theme';
 import { useAppStore } from '../../stores';
@@ -99,6 +100,23 @@ export const BackendSelector: React.FC = () => {
           />
         </View>
       )}
+      {settings.acceleratorFallback ? (
+        <TouchableOpacity
+          testID="backend-retest-button"
+          accessibilityRole="button"
+          accessibilityLabel="Re-test acceleration"
+          style={styles.retestButton}
+          onPress={() => {
+            // Clear the saved fallback BEFORE the reload, or the next load starts on CPU again.
+            updateSettings({
+              inferenceBackend: settings.acceleratorFallback?.requestedBackend ?? INFERENCE_BACKENDS.OPENCL,
+              acceleratorFallback: undefined,
+            });
+          }}
+        >
+          <Text style={styles.retestLabel}>Re-test acceleration</Text>
+        </TouchableOpacity>
+      ) : null}
     </SegmentedRow>
   );
 };

@@ -168,6 +168,8 @@ export interface ContextInitResult {
   gpuAttemptFailed: boolean;
   actualLength: number;
   attemptedGpuLayers: number;
+  /** The accelerator's own failure message, when the load fell back to CPU. */
+  acceleratorError?: string;
 }
 /** Timeout for Adreno GPU context init on Android. 8s proved too tight on-device: Adreno 735
  *  first-load OpenCL kernel compilation exceeded it (2026-07-13 20:11 log: "timed out after
@@ -245,7 +247,7 @@ export async function initContextWithFallback(
       // its CPU entry. The context works, on the CPU: report it as the failed accelerator attempt
       // it is, so the chat says so instead of claiming NPU layers.
       logger.warn(`[LLM] HTP requested but no HTP device was available (context devices: ${JSON.stringify((context as unknown as { devices?: unknown }).devices ?? [])}) — running on CPU`);
-      return { context, gpuAttemptFailed: true, actualLength: contextLength, attemptedGpuLayers: 0 };
+      return { context, gpuAttemptFailed: true, actualLength: contextLength, attemptedGpuLayers: 0, acceleratorError: 'No NPU device was available.' };
     }
     logger.log('[LLM] GPU init succeeded');
     return { context, gpuAttemptFailed, actualLength: contextLength, attemptedGpuLayers: nGpuLayers };
@@ -277,7 +279,7 @@ export async function initContextWithFallback(
       delete cpuParams.devices;
       const context = await initLlama({ ...cpuParams, n_ctx: contextLength, n_gpu_layers: 0 } as any);
       logger.log('[LLM] CPU init succeeded');
-      return { context, gpuAttemptFailed, actualLength: contextLength, attemptedGpuLayers: 0 };
+      return { context, gpuAttemptFailed, actualLength: contextLength, attemptedGpuLayers: 0, acceleratorError: gpuAttemptFailed ? gpuMsg : undefined };
     } catch (cpuError: any) {
       const cpuMsg = cpuError?.message || String(cpuError);
       logger.warn(`[LLM] Attempt 2/2 failed (CPU, ctx=${contextLength}): ${cpuMsg}`);
@@ -315,11 +317,23 @@ export function captureGpuInfo(
  * failure/timeout, or a device/RAM refusal). Null when nothing to report. Never a silent CPU
  * downgrade (device 2026-07-13 18:57: "Backend=GPU but ran on CPU at 3.4 tok/s").
  */
-export function describeGpuFallback(info: { requestedGpuLayers: number; activeGpuLayers: number; gpuAttemptFailed: boolean }): string | null {
+export function describeGpuFallback(info: {
+  requestedGpuLayers: number;
+  activeGpuLayers: number;
+  gpuAttemptFailed: boolean;
+  /** llama.rn's own reason (reasonNoGPU), when it gave one. */
+  reason?: string;
+  /** The devices llama.rn reported for the context. */
+  devices?: readonly string[];
+}): string | null {
   if (info.requestedGpuLayers <= 0 || info.activeGpuLayers > 0) return null;
-  return info.gpuAttemptFailed
+  const base = info.gpuAttemptFailed
     ? 'GPU unavailable - its initialization failed or timed out. Running on CPU.'
     : 'GPU unavailable on this device - running on CPU.';
+  const reason = info.reason?.trim();
+  const devices = info.devices?.filter(Boolean).join(', ');
+  const detail = [reason, devices ? `Devices: ${devices}` : ''].filter(Boolean).join(' · ');
+  return detail ? `${base} (${detail})` : base;
 }
 export function supportsNativeThinking(context: LlamaContext | null): boolean {
   if (!context) return false;

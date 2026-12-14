@@ -681,3 +681,47 @@ describe('generateWithTools on a remote model', () => {
     expect(d.generationService.getState().isGenerating).toBe(false);
   });
 });
+
+// ============================================================================
+// Capability route (Settings → Providers) outranks the manual remote selection
+// ============================================================================
+describe('generateResponse on a capability-routed remote provider', () => {
+  it('answers from the routed provider and never touches the local GGUF loader', async () => {
+    d = await launchGeneration({ load: false });
+    server = await connectServer(d, { select: false, register: true });
+    // The router's health ping goes through fetch; the LAN server itself speaks XHR.
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ id: server!.modelId }] }),
+    })) as any;
+    const { useProviderStore, LOCAL_PROFILES, defaultCapabilityRoutes } =
+      require('../../../src/services/providers/providerStore');
+    try {
+      const profile = await useProviderStore.getState().addProfile({
+        name: 'LAN capability route',
+        kind: 'openai-compatible',
+        baseUrl: 'http://192.168.1.20:1234',
+      });
+      useProviderStore.getState().setRoute('chat', {
+        providerId: profile.id,
+        modelId: server.modelId,
+      });
+      server.reply({ content: ['Remote via capability'] });
+
+      const localLoadsBefore = d.boundary.llama!.calls.completion.length;
+      await d.generationService.generateResponse(d.conversationId, d.ask('Hi'));
+
+      // Zero local loader calls: the heavy GGUF was never loaded for this turn.
+      expect(d.boundary.llama!.calls.completion).toHaveLength(localLoadsBefore);
+      expect(server.requests).toHaveLength(1);
+      expect(d.answers()[0].content).toBe('Remote via capability');
+      // The per-turn override is dropped; the saved route stays for the next turn.
+      expect((d.generationService as any).capabilityRemote).toBeNull();
+      expect(useProviderStore.getState().routes.chat.providerId).toBe(profile.id);
+    } finally {
+      global.fetch = originalFetch;
+      useProviderStore.setState({ profiles: LOCAL_PROFILES, routes: defaultCapabilityRoutes() });
+    }
+  });
+});

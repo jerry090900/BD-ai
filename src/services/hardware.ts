@@ -32,6 +32,16 @@ const SD_CPP_RAM_MULTIPLIER = 1.3;
  */
 const FLAGSHIP_8GEN2 = new Set([8550, 8650, 8735, 8750, 8845, 8850]);
 const FLAGSHIP_8GEN1 = new Set([8450, 8475]);
+/**
+ * Threads for a big.LITTLE phone's performance cluster: 4–6 is the useful range (fewer wastes the
+ * fast cores, more saturates the phone and stutters the UI), and never more than it actually has.
+ * Exported pure so the clamp is tested at 2/4/6/8 cores.
+ */
+export function clampPerformanceThreads(performanceCores: number, totalCores: number): number {
+  const target = Math.min(Math.max(performanceCores, 4), 6);
+  return Math.max(1, Math.min(target, totalCores));
+}
+
 class HardwareService {
   private cachedDeviceInfo: DeviceInfoType | null = null;
   private cachedSoCInfo: SoCInfo | null = null;
@@ -489,7 +499,7 @@ class HardwareService {
     // through to the generic rule rather than crippling the engine on a single thread.
     if (Platform.OS === 'android') {
       const fast = await this.getPerformanceCoreCount();
-      if (fast >= 2) return Math.min(fast, cores);
+      if (fast >= 2) return clampPerformanceThreads(fast, cores);
     }
     // iOS: the thread count measured fastest on an iPhone (shared table).
     if (Platform.OS === 'ios') return IPHONE_INFERENCE_THREADS;

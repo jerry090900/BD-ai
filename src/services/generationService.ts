@@ -13,6 +13,10 @@ export type MediaStyleIds = Partial<Record<MediaStyleKind, string>>;
 import { runToolLoop } from './generationToolLoop';
 import type { ToolResult } from './tools/types';
 import { providerRegistry } from './providers';
+import { liveCapabilityDeps, resolveCapability, routeFor, type CapabilityRoute } from './providers/capabilityRouter';
+import { createOpenAIProvider } from './providers/openAICompatibleProvider';
+import { getProviderApiKey } from './providers/providerKeychain';
+import type { LLMProvider } from './providers/types';
 import { contextCompactionService } from './contextCompaction';
 import logger from '../utils/logger';
 import { isNetworkFailure } from '../utils/networkFailure';
@@ -139,9 +143,16 @@ class GenerationService {
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   /** How the last attempt ended, read once the whole turn (fallbacks included) settles. */
   private analyticsEnd: { outcome: Outcome; metrics: GenerationMetrics } | null = null;
+  /**
+   * The remote backend the capability router chose for this turn. It outranks the manual
+   * RemoteServerStore selection (precedence: capability route > RemoteServerStore > local GGUF)
+   * and is cleared when the turn settles.
+   */
+  private capabilityRemote: { provider: LLMProvider; modelId: string } | null = null;
 
-  /** Get the current provider (local or remote) */
+  /** Get the current provider (capability route, then the manual remote selection, then local) */
   private getCurrentProvider() {
+    if (this.capabilityRemote) return this.capabilityRemote.provider;
     const activeServerId = useRemoteServerStore.getState().activeServerId;
     if (activeServerId) {
       return providerRegistry.getProvider(activeServerId);
@@ -151,6 +162,7 @@ class GenerationService {
 
   /** Check if using a remote provider */
   private isUsingRemoteProvider(): boolean {
+    if (this.capabilityRemote) return true;
     const { activeServerId } = useRemoteServerStore.getState();
     const hasProvider = activeServerId ? providerRegistry.hasProvider(activeServerId) : false;
     const localLoaded = llmService.isModelLoaded();
@@ -230,8 +242,7 @@ class GenerationService {
   }
 
   /** Generate a response for a conversation. Runs independently of UI lifecycle. */
-  // Keep the existing positional callback argument for callers outside ChatScreen.
-  // eslint-disable-next-line max-params
+  // Keeps the existing positional callback argument for callers outside ChatScreen.
   async generateResponse(
     conversationId: string,
     messages: Message[],
@@ -239,12 +250,56 @@ class GenerationService {
     contextUsage?: GenerationRequest['contextUsage'],
   ): Promise<void> {
     logger.log(`[REMOTE-SM] generateResponse entry conv=${conversationId} msgs=${messages.length}`);
+    const capabilityRoute = await this.resolveTextCapabilityRoute();
+    if (capabilityRoute) {
+      return this.withCapabilityProvider(capabilityRoute, () =>
+        this.withTrackedModelFallback(conversationId, messages, async (_route, prepared) => {
+          const request = { conversationId, messages, onFirstToken, contextUsage,
+            prepared, preservePartialOnError: false };
+          await generateRemoteResponseImpl(this, request);
+        }),
+      );
+    }
     return this.withTrackedModelFallback(conversationId, messages, async (route, prepared) => {
       const request = { conversationId, messages, onFirstToken, contextUsage,
         prepared, preservePartialOnError: false };
       if (route.kind === 'remote') await generateRemoteResponseImpl(this, request);
       else await generateResponseImpl(this, request);
     });
+  }
+
+  /**
+   * The configured chat/reasoning capability route, only when it points at a remote provider
+   * that answers. Null keeps the normal (manual remote / local GGUF) path unchanged, so an
+   * offline phone or a dead endpoint falls back to the local engine.
+   */
+  private async resolveTextCapabilityRoute(): Promise<CapabilityRoute | null> {
+    const capability = useAppStore.getState().settings.thinkingEnabled ? 'reasoning' : 'chat';
+    if (!routeFor(capability, liveCapabilityDeps()).isRemote) return null;
+    const route = await resolveCapability(capability);
+    return route.isRemote && route.provider?.baseUrl ? route : null;
+  }
+
+  /** Run a turn on the capability route's provider, then drop the override. */
+  private async withCapabilityProvider<T>(
+    route: CapabilityRoute,
+    run: () => Promise<T>,
+  ): Promise<T | void> {
+    const profile = route.provider;
+    if (!profile?.baseUrl) return run();
+    const apiKey = await getProviderApiKey(profile.id);
+    this.capabilityRemote = {
+      provider: createOpenAIProvider(profile.id, profile.baseUrl, {
+        apiKey: apiKey ?? undefined,
+        modelId: route.modelId || profile.modelId || '',
+      }),
+      modelId: route.modelId,
+    };
+    try {
+      return await run();
+    } finally {
+      this.capabilityRemote = null;
+    }
   }
 
   private fallbackRoutes(messages: Message[]): FallbackRoute[] {
