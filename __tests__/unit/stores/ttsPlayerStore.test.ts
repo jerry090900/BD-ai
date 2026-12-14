@@ -1,0 +1,118 @@
+/**
+ * The read-aloud player's state: seek, speed and controller-style.
+ *
+ * The engine is the real seam the store uses for an externally registered voice pack: a fake
+ * engine records the handlers, so the test drives onTime/onWord exactly like the Kokoro engine
+ * does. No module of ours is mocked.
+ */
+import { useTtsPlayerStore } from '../../../src/stores/ttsPlayerStore';
+import { registerTtsEngine, type TtsEngine, type TtsHandlers } from '../../../src/services/ttsService';
+
+const handlers: TtsHandlers[] = [];
+const speak = jest.fn((_text: string, next: TtsHandlers, _options?: { speed?: number }) => {
+  handlers.push(next);
+  return { stop: jest.fn() };
+});
+const fakeEngine: TtsEngine = { speak };
+
+const state = () => useTtsPlayerStore.getState();
+
+beforeAll(() => {
+  registerTtsEngine(fakeEngine);
+});
+
+afterAll(() => {
+  registerTtsEngine(null);
+});
+
+beforeEach(() => {
+  state().close();
+  useTtsPlayerStore.setState({ speed: 1, controllerStyle: 'bottom-pill' });
+  handlers.length = 0;
+  speak.mockClear();
+});
+
+describe('ttsPlayerStore seek and speed', () => {
+  it('speaks a message from the start and tracks elapsed time from the engine clock', () => {
+    state().start('m1', 'hello world');
+
+    expect(speak).toHaveBeenCalledWith('hello world', expect.anything(), { speed: 1 });
+    handlers[0].onTime?.(5);
+
+    expect(state().elapsedSec).toBe(5);
+    expect(state().speaking).toBe(true);
+  });
+
+  it('seeks forward by re-speaking from the timeline offset, clamped to what was spoken', () => {
+    state().start('m1', 'hello world');
+    handlers[0].onTime?.(5);
+    handlers[0].onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'hello', endSec: 5 });
+    handlers[0].onWord?.({ wordIndex: 1, charStart: 6, charEnd: 11, word: 'world', endSec: 8 });
+
+    state().seekBy(15);
+
+    // 5 s + 15 s clamps to the last known time (8 s), which maps to the second word.
+    expect(speak).toHaveBeenLastCalledWith('world', expect.anything(), { speed: 1 });
+    expect(state().elapsedSec).toBe(8);
+  });
+
+  it('stays paused when seeking while paused, and resumes from the seek offset', () => {
+    state().start('m1', 'hello world');
+    handlers[0].onTime?.(8);
+    handlers[0].onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'hello', endSec: 5 });
+    handlers[0].onWord?.({ wordIndex: 1, charStart: 6, charEnd: 11, word: 'world', endSec: 8 });
+    state().toggle(); // pause
+    const callsAfterPause = speak.mock.calls.length;
+
+    state().seekBy(-15);
+
+    expect(speak).toHaveBeenCalledTimes(callsAfterPause); // nothing speaks while paused
+    expect(state().paused).toBe(true);
+    expect(state().speaking).toBe(false);
+    expect(state().elapsedSec).toBe(0);
+
+    state().toggle(); // resume
+    expect(speak).toHaveBeenLastCalledWith('hello world', expect.anything(), { speed: 1 });
+  });
+
+  it('changes speed: persists it and restarts the utterance at the same offset', () => {
+    state().start('m1', 'hello world');
+    handlers[0].onTime?.(5);
+    handlers[0].onWord?.({ wordIndex: 0, charStart: 0, charEnd: 5, word: 'hello', endSec: 5 });
+    handlers[0].onWord?.({ wordIndex: 1, charStart: 6, charEnd: 11, word: 'world', endSec: 8 });
+
+    state().setSpeed(1.5);
+
+    expect(state().speed).toBe(1.5);
+    expect(speak).toHaveBeenLastCalledWith('world', expect.anything(), { speed: 1.5 });
+  });
+
+  it('keeps a speed picked while paused for the next play', () => {
+    state().start('m1', 'hello world');
+    state().toggle(); // pause
+    const calls = speak.mock.calls.length;
+
+    state().setSpeed(2);
+
+    expect(state().speed).toBe(2);
+    expect(speak).toHaveBeenCalledTimes(calls);
+  });
+
+  it('surfaces an engine error and never falls back to a second voice', () => {
+    state().start('m1', 'hello world');
+
+    handlers[0].onError?.('Kokoro is not available');
+
+    expect(state().errorNotice).toBe('Kokoro is not available');
+    expect(state().speaking).toBe(false);
+    // Zero robotic fallback: the failing engine is not replaced by another utterance.
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('persists the controller style', () => {
+    state().setControllerStyle('floating');
+    expect(state().controllerStyle).toBe('floating');
+    state().setControllerStyle('button-only');
+    expect(state().controllerStyle).toBe('button-only');
+  });
+});

@@ -48,7 +48,7 @@ import { useChatStore } from '../../stores';
 import { useNextMessageStore } from '../../stores/nextMessageStore';
 import { useIsFocused } from '@react-navigation/native';
 import { LivingField } from '../../components/LivingField';
-import { TtsPlayerBar } from '../../components/TtsPlayerBar';
+import { TtsControllerHost } from '../../components/TtsControllerHost';
 import { setTtsScrollHandler } from '../../services/ttsAutoScroll';
 
 function countConversationImages(messages: Message[] | undefined): number {
@@ -341,8 +341,6 @@ export const ChatScreen: React.FC = () => {
         behavior="padding"
         keyboardVerticalOffset={0}
       >
-        {/* Read aloud: sits below the header in-flow, so it doesn't cover it. */}
-        <TtsPlayerBar />
         <ChatHeader
           styles={styles}
           colors={colors}
@@ -357,6 +355,8 @@ export const ChatScreen: React.FC = () => {
           documentCount={documents.count}
           onOpenDocuments={documents.open}
         />
+        {/* Top-bar style: below the header, in-flow, so it never covers it. */}
+        <TtsControllerHost placement="top" />
         {documents.sheet}
         <ModelsManagerSheet
           visible={modelsManagerOpen}
@@ -452,6 +452,8 @@ export const ChatScreen: React.FC = () => {
           isRemote={chat.activeModelInfo?.isRemote}
         />
       </KeyboardAvoidingView>
+      {/* Floating style: over the chat, draggable, clamped inside the safe area. */}
+      <TtsControllerHost placement="overlay" />
       {alertEl}
     </SafeAreaView>
   );

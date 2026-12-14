@@ -3,7 +3,10 @@ import { Text, View } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import Icon from 'react-native-vector-icons/Feather';
 import { AnimatedEntry } from '../components/AnimatedEntry';
+import { useThemedStyles } from '../theme';
 import type { ThemeColors } from '../theme';
+import { useTtsPlayerStore } from '../stores/ttsPlayerStore';
+import { TTS_CONTROLLER_STYLES } from '../services/ttsPreferences';
 
 /** The three appearance choices. Declared where they are rendered; the store owns the persisted one. */
 type ThemeMode = 'system' | 'light' | 'dark';
@@ -17,14 +20,19 @@ interface SettingsAppearanceRowProps {
   onSelect: (mode: ThemeMode) => void;
 }
 
-/** System, light or dark. Its own component so the Settings render stays inside the 350-line cap. */
+/** System, light or dark, and where the read-aloud controller sits. Its own component so the Settings render stays inside the 350-line cap. */
 export const SettingsAppearanceRow: React.FC<SettingsAppearanceRowProps> = ({
   focusTrigger,
   styles,
   colors,
   themeMode,
   onSelect
-}) => (
+}) => {
+  const controllerStyle = useTtsPlayerStore(state => state.controllerStyle);
+  const setControllerStyle = useTtsPlayerStore(state => state.setControllerStyle);
+  const rowStyles = useThemedStyles(createRowStyles);
+  return (
+    <>
         <AnimatedEntry index={0} staggerMs={40} trigger={focusTrigger}>
           <View style={styles.navItem}>
             <View style={styles.navItemIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -63,4 +71,60 @@ export const SettingsAppearanceRow: React.FC<SettingsAppearanceRowProps> = ({
             </View>
           </View>
         </AnimatedEntry>
-);
+        {/* Mirrors the picker in Models → Voice: the same persisted choice. */}
+        <AnimatedEntry index={1} staggerMs={40} trigger={focusTrigger}>
+          <View style={styles.navItem}>
+            <View style={styles.navItemIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Icon name="volume-2" size={16} color={colors.textSecondary} />
+            </View>
+            <View style={styles.navItemContent}>
+              <Text style={styles.navItemTitle}>Read-aloud controls</Text>
+            </View>
+            <View style={rowStyles.chips}>
+              {TTS_CONTROLLER_STYLES.map(option => {
+                const selected = controllerStyle === option.id;
+                return (
+                  <TouchableOpacity
+                    key={option.id}
+                    testID={`settings-tts-controller-${option.id}`}
+                    accessibilityRole="radio"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => setControllerStyle(option.id)}
+                    style={[
+                      rowStyles.chip,
+                      selected ? rowStyles.chipSelected : rowStyles.chipUnselected,
+                    ]}
+                  >
+                    <Text style={[rowStyles.chipLabel, selected && rowStyles.chipLabelSelected]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </AnimatedEntry>
+    </>
+  );
+};
+
+const createRowStyles = (colors: ThemeColors) => ({
+  chips: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: 6,
+    flexShrink: 1,
+    justifyContent: 'flex-end' as const,
+  },
+  chip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  chipSelected: { borderColor: colors.primary },
+  chipUnselected: { borderColor: colors.borderLight },
+  chipLabel: { fontSize: 12, color: colors.textSecondary },
+  chipLabelSelected: { color: colors.text },
+});
