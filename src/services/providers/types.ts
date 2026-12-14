@@ -38,6 +38,19 @@ export const CAPABILITY_NAMES: readonly CapabilityName[] = [
 ] as const;
 
 /**
+ * The provider kinds each capability can actually use. The pickers read this one map, so a
+ * Whisper STT engine or a Kokoro voice never shows up under Chat, Reasoning or Vision (and
+ * vice versa) instead of each screen filtering on its own.
+ */
+export const CAPABILITY_PROVIDER_KINDS: Record<CapabilityName, readonly ProviderKind[]> = {
+  chat: ['local-gguf', 'local-litert', 'openai-compatible'],
+  reasoning: ['local-gguf', 'local-litert', 'openai-compatible'],
+  vision: ['local-gguf', 'local-litert', 'openai-compatible'],
+  tts: ['local-kokoro'],
+  stt: ['local-whisper'],
+};
+
+/**
  * A configured backend a capability can route to.
  * Secrets are never part of this record: an API key lives in the OS keychain, and
  * `hasApiKey` only says whether one is stored.

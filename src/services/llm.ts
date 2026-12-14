@@ -226,8 +226,8 @@ class LLMService {
     logger.log(`[LLM] Memory check: estimatedMB=${memCheck.estimatedMB.toFixed(0)}, availableMB=${memCheck.availableMB.toFixed(0)}, safe=${memCheck.safe}, ctx=${params.ctxLen}`);
     return { fileSize, memCheck, params };
   }
-  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; modelPath: string; mmProjPath?: string }): Promise<void> {
-    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, modelPath, mmProjPath } = opts;
+  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; modelPath: string; mmProjPath?: string; acceleratorError?: string }): Promise<void> {
+    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, modelPath, mmProjPath, acceleratorError } = opts;
     logContextMetadata(context, actualLength);
     logger.log(`[LLM] Native lib: ${(context as any).androidLib || 'N/A'}`);
     // Derive EVERYTHING on the local context first; publish in one synchronous block at the end.
@@ -250,7 +250,27 @@ class LLMService {
     this.toolCallingSupported = toolCallingSupported;
     this.thinkingSupported = thinkingSupported;
     this.requestedGpuLayers = requestedGpuLayers;
-    Object.assign(this, captureGpuInfo(context, gpuAttemptFailed, nGpuLayers));
+    const gpuInfo = captureGpuInfo(context, gpuAttemptFailed, nGpuLayers);
+    Object.assign(this, gpuInfo);
+    // Persist the CPU outcome once. Without this, every reload pays the same accelerator timeout
+    // (the loop) because the saved backend still says NPU/GPU. Only a real accelerator failure
+    // reaches here with gpuAttemptFailed: a RAM cap zeroes the layers before any attempt.
+    if (gpuAttemptFailed && requestedGpuLayers > 0) {
+      const requested = useAppStore.getState().settings.inferenceBackend;
+      if (requested && requested !== INFERENCE_BACKENDS.CPU) {
+        const reason = gpuInfo.gpuReason || acceleratorError || 'The accelerator did not start.';
+        logger.warn(`[LLM] ${requested} fell back to CPU; saving the CPU backend. Reason: ${reason}`);
+        useAppStore.getState().updateSettings({
+          inferenceBackend: INFERENCE_BACKENDS.CPU,
+          acceleratorFallback: {
+            requestedBackend: requested,
+            reason,
+            devices: gpuInfo.gpuDevices,
+            at: Date.now(),
+          },
+        });
+      }
+    }
     useAppStore.getState().setModelMaxContext(getModelMaxContext(context));
     logger.log(`[LLM] Model loaded, vision: ${this.supportsVision()}, tools: ${this.toolCallingSupported}, thinking: ${this.thinkingSupported}`);
   }
@@ -293,11 +313,11 @@ class LLMService {
             `This model could not be loaded. It may be corrupted or incompatible with this device. (${initMsg})`
           );
         }
-        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers } = initResult;
+        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers, acceleratorError } = initResult;
         this.loadedInLowMemory = params.lowMemory;
         // attemptedGpuLayers (post device-cap/backend resolution) is what the init actually offered the
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.
-        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, modelPath, mmProjPath });
+        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, modelPath, mmProjPath, acceleratorError });
       } catch (error: any) {
         this.context = null; this.currentModelPath = null; this.nativeConversationId = null; this.multimodalSupport = null;
         this.toolCallingSupported = false; this.thinkingSupported = false;
@@ -309,7 +329,7 @@ class LLMService {
       mutex.release();
     }
   }
-  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number }> {
+  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number; acceleratorError?: string }> {
     const deviceInfo = await hardwareService.getDeviceInfo();
     // Pass model size + free RAM so iOS Metal offload is capped to what fits (the
     // uncapped 99-layer offload was overflowing Metal → SIGSEGV on memory-tight devices).
@@ -683,8 +703,26 @@ class LLMService {
   /** The user-facing notice for a load that silently downgraded to CPU (GPU requested, 0 layers
    *  offloaded — init failure/timeout, capability refusal, or a RAM cap). Null when nothing to report. */
   getBackendFallbackNotice(): string | null {
-    if (!this.context) return null;
-    return describeGpuFallback({ requestedGpuLayers: this.requestedGpuLayers, activeGpuLayers: this.activeGpuLayers, gpuAttemptFailed: this.gpuAttemptFailed });
+    const stored = useAppStore.getState().settings.acceleratorFallback;
+    if (!this.context) {
+      // Before any load this session, the saved reason is the only truth: show it instead of
+      // retrying the accelerator just to rediscover it.
+      if (!stored) return null;
+      return describeGpuFallback({
+        requestedGpuLayers: 1,
+        activeGpuLayers: 0,
+        gpuAttemptFailed: true,
+        reason: stored.reason,
+        devices: stored.devices,
+      });
+    }
+    return describeGpuFallback({
+      requestedGpuLayers: this.requestedGpuLayers,
+      activeGpuLayers: this.activeGpuLayers,
+      gpuAttemptFailed: this.gpuAttemptFailed,
+      reason: this.gpuReason || stored?.reason,
+      devices: this.gpuDevices.length > 0 ? this.gpuDevices : stored?.devices,
+    });
   }
   isCurrentlyGenerating(): boolean { return this.isGenerating; }
   private formatMessages(messages: Message[]): string { return formatLlamaMessages(messages, this.supportsVision(), this.multimodalSupport?.audio ?? false); }

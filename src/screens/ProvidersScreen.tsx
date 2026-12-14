@@ -26,6 +26,7 @@ import {
 import { resolveAllCapabilities } from '../services/providers/capabilityRouter';
 import {
   CAPABILITY_NAMES,
+  CAPABILITY_PROVIDER_KINDS,
   type CapabilityName,
   type ProviderProfile,
 } from '../services/providers/types';
@@ -136,7 +137,9 @@ export const ProvidersScreen: React.FC = () => {
               </TouchableOpacity>
               {picking === capability && (
                 <View style={styles.pickList} testID={`capability-picker-${capability}`}>
-                  {profiles.map(profile => {
+                  {profiles
+                    .filter(profile => CAPABILITY_PROVIDER_KINDS[capability].includes(profile.kind))
+                    .map(profile => {
                     const active = routes[capability].providerId === profile.id;
                     return (
                       <TouchableOpacity
