@@ -725,3 +725,41 @@ describe('generateResponse on a capability-routed remote provider', () => {
     }
   });
 });
+
+describe('capability route falling back mid-turn', () => {
+  it('drops the routed provider and answers from the local GGUF', async () => {
+    d = await launchGeneration();
+    server = await connectServer(d, { select: false, register: true });
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ id: server!.modelId }] }),
+    })) as any;
+    const { useProviderStore, LOCAL_PROFILES, defaultCapabilityRoutes } =
+      require('../../../src/services/providers/providerStore');
+    try {
+      const profile = await useProviderStore.getState().addProfile({
+        name: 'LAN capability route',
+        kind: 'openai-compatible',
+        baseUrl: 'http://192.168.1.20:1234',
+      });
+      useProviderStore.getState().setRoute('chat', {
+        providerId: profile.id,
+        modelId: server.modelId,
+      });
+      // The routed endpoint fails; no manual remote server competes for the fallback.
+      server.reply({ status: 500 });
+      d.useRemoteServerStore.getState().removeServer(server.serverId);
+      d.boundary.llama!.scriptCompletion({ text: 'Local fallback answer' });
+
+      await d.generationService.generateResponse(d.conversationId, d.ask('Hi'));
+
+      expect(d.answers().some((m: any) => m.content === 'Local fallback answer')).toBe(true);
+      // The per-turn override is gone, so later routes resolved normally.
+      expect((d.generationService as any).capabilityRemote).toBeNull();
+    } finally {
+      global.fetch = originalFetch;
+      useProviderStore.setState({ profiles: LOCAL_PROFILES, routes: defaultCapabilityRoutes() });
+    }
+  });
+});

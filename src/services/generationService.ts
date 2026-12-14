@@ -444,6 +444,13 @@ class GenerationService {
         logger.warn(
           `[GenerationService] ${route.name} failed before model fallback: ${error instanceof Error ? error.message : String(error)}`,
         );
+        // The capability override is for the FIRST attempt only. Leaving it set would make
+        // every later fallback route resolve back to the failed provider (the local model
+        // would load but never answer), so drop it before the loop advances.
+        if (this.capabilityRemote) {
+          logger.warn('[GenerationService] capability route failed; dropping the override for the local fallback');
+          this.capabilityRemote = null;
+        }
         lastError = error;
         failedName = route.name;
         if (!canRetry()) break;

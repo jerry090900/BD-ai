@@ -83,4 +83,9 @@ export const createTextGenAdvancedStyles = (colors: ThemeColors) => ({
     ...TYPOGRAPHY.bodySmall,
     color: colors.primary,
   },
+  fallbackReason: {
+    ...TYPOGRAPHY.bodySmall,
+    color: colors.textMuted,
+    marginTop: SPACING.xs,
+  },
 });

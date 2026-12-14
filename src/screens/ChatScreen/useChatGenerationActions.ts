@@ -40,7 +40,7 @@ import { modelResidencyManager } from '../../services/modelResidency';
 import { reportModelFailure } from '../../services/modelFailureHandler';
 import { useModelFailureStore } from '../../stores/modelFailureStore';
 import { remoteToolCapabilityIssue } from '../../services/toolCapabilityPreflight';
-import { liveCapabilityDeps, routeFor, shouldLoadLocalTextModel } from '../../services/providers/capabilityRouter';
+import { liveCapabilityDeps, resolveCapability, routeFor, shouldLoadLocalTextModel } from '../../services/providers/capabilityRouter';
 import {
   useChatStore,
   useProjectStore,
@@ -1155,9 +1155,12 @@ async function dispatchResolvedTurn(
   );
   // Text route, no text model selected (image-only device): load one / open selector.
   // A configured remote chat route needs no local GGUF: loading it would only waste 8 GB RAM.
-  const chatRouteNeedsLocalModel = shouldLoadLocalTextModel(
-    routeFor('chat', liveCapabilityDeps()),
-  );
+  // But only a route that ANSWERS may skip the load: an unreachable endpoint falls back to the
+  // phone, so the local model (or the selector) is still needed.
+  let chatRouteNeedsLocalModel = shouldLoadLocalTextModel(routeFor('chat', liveCapabilityDeps()));
+  if (!chatRouteNeedsLocalModel) {
+    chatRouteNeedsLocalModel = shouldLoadLocalTextModel(await resolveCapability('chat'));
+  }
   if (
     !shouldGenerateImage &&
     deps.hasTextModel === false &&
