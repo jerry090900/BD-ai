@@ -165,6 +165,19 @@ export type AppSettings = {
    *  Optional: absent means each loader keeps its own default. */
   modalityBackends?: Partial<Record<ModalityName, ProcessorPlace>>;
   inferenceBackend: InferenceBackend;
+  /**
+   * Why the last accelerator load ended on CPU. Kept so the reason (llama.rn's reasonNoGPU and
+   * device list) survives a restart instead of being paid for again on every prompt. Cleared when
+   * the person taps "Re-test acceleration".
+   */
+  acceleratorFallback?: {
+    requestedBackend: InferenceBackend;
+    /** The hardware's own reason, or the init error when it never returned one. */
+    reason: string;
+    /** Device names llama.rn reported for the context. */
+    devices: string[];
+    at: number;
+  };
   /** One-time marker for the Android default moving from OpenCL back to CPU. Without it the
    *  migration would re-flip a user who later chooses GPU on every launch. */
   androidCpuDefaultMigrated?: boolean;

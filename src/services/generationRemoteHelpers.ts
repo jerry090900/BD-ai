@@ -109,9 +109,11 @@ export async function generateRemoteResponseImpl(
   } catch (error) {
     if (generationSignal.aborted) return;
     logger.error('[GenerationService] Remote generation error:', error);
-    // Mark server as offline so the Remote Servers screen reflects the failure
+    // Mark server as offline so the Remote Servers screen reflects the failure. A capability
+    // route is not that server: marking it would blame the manual selection for another
+    // provider's failure.
     const failedServerId = useRemoteServerStore.getState().activeServerId;
-    if (failedServerId)
+    if (failedServerId && !svc.capabilityRemote)
       useRemoteServerStore.getState().updateServerHealth(failedServerId, false);
     if (req.preservePartialOnError !== false) keepShownPartialOnError(svc, conversationId);
     throw error;

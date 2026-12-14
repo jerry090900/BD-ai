@@ -30,6 +30,8 @@ export type RootStackParamList = {
   // Former SettingsStack
   ModelSettings: undefined;
   RemoteServers: undefined;
+  /** Unified provider profiles and the capability router (Phase 2). */
+  Providers: undefined;
   /** `needsKey`: the scan found BD Desktop, and it asks for an API key. */
   RemoteServerEditor: { serverId?: string; needsKey?: boolean } | undefined;
   DeviceInfo: undefined;

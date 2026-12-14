@@ -8,7 +8,7 @@
  */
 
 import { Platform, NativeModules } from 'react-native';
-import { hardwareService } from '../../../src/services/hardware';
+import { clampPerformanceThreads, hardwareService } from '../../../src/services/hardware';
 import DeviceInfo from 'react-native-device-info';
 import RNFS from 'react-native-fs';
 
@@ -197,6 +197,22 @@ describe('HardwareService — branch coverage', () => {
       );
       // 8 cores → floor(6.4) = 6
       expect(await hardwareService.getRecommendedThreadCount()).toBe(6);
+    });
+  });
+
+  describe('clampPerformanceThreads (4–6, bounded by the phone)', () => {
+    it('lifts small performance clusters to 4 and caps big ones at 6', () => {
+      expect(clampPerformanceThreads(2, 8)).toBe(4);
+      expect(clampPerformanceThreads(4, 8)).toBe(4);
+      expect(clampPerformanceThreads(6, 8)).toBe(6);
+      expect(clampPerformanceThreads(8, 8)).toBe(6);
+    });
+
+    it('never exceeds the available cores and never drops below one', () => {
+      expect(clampPerformanceThreads(8, 4)).toBe(4);
+      expect(clampPerformanceThreads(8, 2)).toBe(2);
+      expect(clampPerformanceThreads(0, 8)).toBe(4);
+      expect(clampPerformanceThreads(0, 1)).toBe(1);
     });
   });
 

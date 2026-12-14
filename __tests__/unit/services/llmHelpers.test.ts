@@ -417,6 +417,18 @@ describe('describeGpuFallback — the silent GPU→CPU downgrade verdict (device
     expect(notice).toMatch(/running on CPU/i);
     expect(notice).toMatch(/on this device/i);
   });
+
+  it('shows llama.rn\'s real reason and device list instead of a generic message', () => {
+    const notice = describeGpuFallback({
+      requestedGpuLayers: 99,
+      activeGpuLayers: 0,
+      gpuAttemptFailed: true,
+      reason: 'No compatible GPU found',
+      devices: ['CPU', 'Adreno 735'],
+    });
+    expect(notice).toMatch(/No compatible GPU found/);
+    expect(notice).toMatch(/Adreno 735/);
+  });
 });
 
 // The real logger writes to the console: read what it wrote there.

@@ -70,4 +70,22 @@ export const createTextGenAdvancedStyles = (colors: ThemeColors) => ({
     marginTop: SPACING.xs,
     lineHeight: 18,
   },
+  retestButton: {
+    marginTop: SPACING.sm,
+    alignSelf: 'flex-start' as const,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  retestLabel: {
+    ...TYPOGRAPHY.bodySmall,
+    color: colors.primary,
+  },
+  fallbackReason: {
+    ...TYPOGRAPHY.bodySmall,
+    color: colors.textMuted,
+    marginTop: SPACING.xs,
+  },
 });

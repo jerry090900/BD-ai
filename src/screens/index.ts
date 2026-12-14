@@ -25,6 +25,7 @@ export { SearchModelScreen } from './SearchModelScreen';
 export { SecuritySettingsScreen } from './SecuritySettingsScreen';
 export { EngineUpdatesScreen } from './EngineUpdatesScreen';
 export { RemoteServersScreen } from './RemoteServersScreen';
+export { ProvidersScreen } from './ProvidersScreen';
 export { RemoteServerEditorScreen } from './RemoteServerEditorScreen';
 export { AboutScreen } from './AboutScreen';
 export { GuideScreen } from './GuideScreen';
