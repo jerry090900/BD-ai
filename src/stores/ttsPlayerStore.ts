@@ -35,8 +35,16 @@ import {
   getTtsPreferences,
   loadTtsPreferences,
   saveTtsPreferences,
+  type TtsControllerStyle,
 } from '../services/ttsPreferences';
 import { spokenWordRange, type CharRange } from '../utils/spokenWordRange';
+import {
+  charOffsetAtTime,
+  normalizeSpeed,
+  pushTimelineWord,
+  resolveSeek,
+  type TimelineWord,
+} from '../utils/ttsTimeline';
 import logger from '../utils/logger';
 
 /**
@@ -56,6 +64,12 @@ interface TtsPlayerState {
   paused: boolean;
   /** 0..1 of the whole message. */
   progress: number;
+  /** Seconds spoken so far in the message (survives seek, pause and speed changes). */
+  elapsedSec: number;
+  /** Playback speed: 0.75 / 1 / 1.25 / 1.5 / 2. */
+  speed: number;
+  /** Where the controller is shown (persisted). */
+  controllerStyle: TtsControllerStyle;
   /** The voice read-aloud uses now. */
   voice: string;
   /** The latest lip-sync frame, for the companion avatar. */
@@ -76,6 +90,12 @@ interface TtsPlayerState {
   /** Play when paused or stopped, pause while speaking. */
   toggle: () => void;
   close: () => void;
+  /** Jump by ±15 s (or any delta) through the message; clamped to what was spoken. */
+  seekBy: (deltaSeconds: number) => void;
+  /** Change playback speed, restarting from the same place when speaking (persisted). */
+  setSpeed: (speed: number) => void;
+  /** Pick where the controller is shown (persisted). */
+  setControllerStyle: (style: TtsControllerStyle) => void;
   /** Pick the voice for the next utterance (persisted). */
   setVoice: (voiceId: string) => void;
   /** Turn spoken-word highlighting on or off (persisted). */
@@ -84,15 +104,61 @@ interface TtsPlayerState {
 
 let playback: TtsPlayback | null = null;
 
+/** The fields a finished or failed utterance clears, shared by onDone and onError. */
+const SETTLED_PLAYER_STATE = {
+  loading: false,
+  speaking: false,
+  paused: false,
+  downloadNotice: null,
+  spokenWord: null,
+  spokenRange: null,
+};
+
+/** The player's idle state; the persisted choices are layered on when the store is created. */
+const IDLE_PLAYER_STATE = {
+  visible: false,
+  messageId: null,
+  text: '',
+  loading: false,
+  speaking: false,
+  paused: false,
+  progress: 0,
+  elapsedSec: 0,
+  visemeFrame: null,
+  spokenWord: null,
+  spokenRange: null,
+  downloadNotice: null,
+  errorNotice: null,
+};
+
 export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   /** Where the next spoken word is searched from in the raw message text. */
   let rawCursor = 0;
   /** Live subscription to the voice-model download, while the bar shows its progress. */
   let stopDownloadWatch: (() => void) | null = null;
+  /**
+   * Bounded char↔time points for the message being read. Kept across a seek restart (the new
+   * utterance appends to it), pruned to a few thousand words, and cleared when the message changes.
+   */
+  let timeline: TimelineWord[] = [];
+  /** Message time at which the current utterance started (0 for a fresh message, the seek target after a jump). */
+  let utteranceStartSec = 0;
+  /** The furthest time the engine has reported: the upper bound for a forward seek. */
+  let lastKnownSec = 0;
+  /** Where a seek made while paused left off, resumed by the next play. */
+  let pendingOffset: number | null = null;
 
   const stopPlayback = () => {
     playback?.stop();
     playback = null;
+  };
+
+  /** The character the player is at now, from the timeline when it knows, else from progress. */
+  const currentOffset = (): number => {
+    const state = get();
+    if (pendingOffset !== null) return pendingOffset;
+    if (timeline.length > 0) return charOffsetAtTime(timeline, state.elapsedSec);
+    return Math.floor(state.progress * state.text.length);
   };
 
   /** Follow the Kokoro voice download so the bar shows real progress, not a frozen line. */
@@ -141,61 +207,98 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       ...(get().visible ? {} : { voice: preferences.voice }),
       wordHighlight: preferences.wordHighlight,
       highlightColor: preferences.highlightColor,
+      speed: normalizeSpeed(preferences.speed),
+      controllerStyle: preferences.controllerStyle,
     });
   });
 
-  const speakFrom = (offset: number) => {
+  /**
+   * Speak the message from a character offset. `startSec` is the message time that offset
+   * corresponds to (a seek target); the engine reports times relative to this utterance, so the
+   * store adds it back to keep one absolute clock for the timer, progress line and highlight.
+   */
+  const speakFrom = (offset: number, options?: { startSec?: number }) => {
     const { text } = get();
     const rest = text.slice(offset);
     const engine = ttsEngine();
+    utteranceStartSec = options?.startSec ?? get().elapsedSec;
     if (!engine || !rest.trim()) {
       // Nothing left to say (or no engine): the bar settles at the end.
-      set({ loading: false, speaking: false, paused: false, ...(offset > 0 ? { progress: 1 } : {}) });
+      set({
+        loading: false,
+        speaking: false,
+        paused: false,
+        elapsedSec: utteranceStartSec,
+        ...(offset > 0 ? { progress: 1 } : {}),
+      });
       return;
     }
     rawCursor = offset;
+    pendingOffset = null;
     setKokoroVoice(get().voice);
-    set({ loading: true, speaking: true, paused: false, spokenWord: null, spokenRange: null, errorNotice: null });
-    const total = Math.max(1, text.length);
-    playback = engine.speak(rest, {
-      onProgress: fraction =>
-        set({
-          loading: false,
-          downloadNotice: null,
-          progress: Math.min(1, (offset + fraction * rest.length) / total),
-        }),
-      onWord: word => {
-        const range = spokenWordRange(text, word.word, rawCursor);
-        if (range) rawCursor = range.end;
-        set({ spokenWord: word, spokenRange: range });
-      },
-      onDone: () => {
-        playback = null;
-        set({
-          loading: false,
-          speaking: false,
-          paused: false,
-          progress: 1,
-          downloadNotice: null,
-          spokenWord: null,
-          spokenRange: null,
-          visemeFrame: { rms: 0, viseme: 'sil', voice: get().voice, speaking: false },
-        });
-      },
-      onError: message => {
-        playback = null;
-        set({
-          loading: false,
-          speaking: false,
-          paused: false,
-          downloadNotice: null,
-          spokenWord: null,
-          spokenRange: null,
-          errorNotice: message || 'The voice could not read this message.',
-          visemeFrame: null,
-        });
-      },
+    set({
+      loading: true,
+      speaking: true,
+      paused: false,
+      elapsedSec: utteranceStartSec,
+      spokenWord: null,
+      spokenRange: null,
+      errorNotice: null,
     });
+    const total = Math.max(1, text.length);
+    playback = engine.speak(
+      rest,
+      {
+        onProgress: fraction =>
+          set({
+            loading: false,
+            downloadNotice: null,
+            progress: Math.min(1, (offset + fraction * rest.length) / total),
+          }),
+        onWord: word => {
+          const range = spokenWordRange(text, word.word, rawCursor);
+          if (range) rawCursor = range.end;
+          // Only timed words enter the timeline: an engine that reports words without times
+          // would fill it with zeros and make every forward seek a no-op. Those keep the
+          // progress-based fallback instead.
+          if (word.endSec === undefined) {
+            set({ spokenWord: word, spokenRange: range });
+            return;
+          }
+          // The timeline only moves forward: a word that resolved before the seek offset is
+          // ignored rather than dragging the mapping backwards.
+          const charStart = Math.max(offset, range?.start ?? offset);
+          const timeSec = utteranceStartSec + word.endSec;
+          pushTimelineWord(timeline, { charStart, timeSec });
+          lastKnownSec = Math.max(lastKnownSec, timeSec);
+          // A word report is also a time report: keep the one clock at least at the word's end.
+          set({ spokenWord: word, spokenRange: range, elapsedSec: Math.max(get().elapsedSec, timeSec) });
+        },
+        onTime: seconds => {
+          const timeSec = utteranceStartSec + seconds;
+          lastKnownSec = Math.max(lastKnownSec, timeSec);
+          set({ elapsedSec: timeSec });
+        },
+        onDone: () => {
+          playback = null;
+          set(state => ({
+            ...SETTLED_PLAYER_STATE,
+            progress: 1,
+            elapsedSec: Math.max(lastKnownSec, state.elapsedSec),
+            visemeFrame: { rms: 0, viseme: 'sil', voice: get().voice, speaking: false },
+          }));
+        },
+        onError: message => {
+          playback = null;
+          set({
+            ...SETTLED_PLAYER_STATE,
+            errorNotice: message || 'The voice could not read this message.',
+            visemeFrame: null,
+          });
+        },
+      },
+      { speed: get().speed },
+    );
   };
 
   /**
@@ -233,28 +336,25 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   };
 
   return {
-    visible: false,
-    messageId: null,
-    text: '',
-    loading: false,
-    speaking: false,
-    paused: false,
-    progress: 0,
+    ...IDLE_PLAYER_STATE,
+    speed: normalizeSpeed(getTtsPreferences().speed),
+    controllerStyle: getTtsPreferences().controllerStyle,
     voice: getTtsPreferences().voice,
-    visemeFrame: null,
-    spokenWord: null,
-    spokenRange: null,
     wordHighlight: getTtsPreferences().wordHighlight,
     highlightColor: getTtsPreferences().highlightColor,
-    downloadNotice: null,
-    errorNotice: null,
     start: (messageId, text) => {
       stopPlayback();
+      // A new message is a new timeline: old word times would map to the wrong characters.
+      timeline = [];
+      utteranceStartSec = 0;
+      lastKnownSec = 0;
+      pendingOffset = null;
       set({
         visible: true,
         messageId,
         text,
         progress: 0,
+        elapsedSec: 0,
         loading: true,
         spokenWord: null,
         spokenRange: null,
@@ -282,7 +382,9 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       const state = get();
       if (!state.visible) return;
       if (state.speaking) {
+        const offset = currentOffset();
         stopPlayback();
+        pendingOffset = offset;
         set({ speaking: false, paused: true, loading: false, spokenWord: null, spokenRange: null });
         return;
       }
@@ -291,13 +393,17 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         get().start(state.messageId ?? '', state.text);
         return;
       }
-      // Resume where it stopped: the engine speaks the rest of the text.
-      speakFrom(Math.floor(state.progress * state.text.length));
+      // Resume where it stopped (or where a paused seek left it): the engine speaks the rest.
+      speakFrom(currentOffset(), { startSec: state.elapsedSec });
     },
     close: () => {
       stopPlayback();
       stopDownloadWatch?.();
       stopDownloadWatch = null;
+      timeline = [];
+      utteranceStartSec = 0;
+      lastKnownSec = 0;
+      pendingOffset = null;
       set({
         visible: false,
         messageId: null,
@@ -306,12 +412,59 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         speaking: false,
         paused: false,
         progress: 0,
+        elapsedSec: 0,
         downloadNotice: null,
         errorNotice: null,
         spokenWord: null,
         spokenRange: null,
         visemeFrame: null,
       });
+    },
+    seekBy: (deltaSeconds: number) => {
+      const state = get();
+      if (!state.visible || !state.text) return;
+      const { targetSec: target, charOffset: offset } = resolveSeek({
+        elapsedSec: state.elapsedSec,
+        progress: state.progress,
+        textLength: state.text.length,
+        deltaSec: deltaSeconds,
+        timeline,
+        lastKnownSec,
+      });
+      if (state.paused || !state.speaking) {
+        // Stay paused: the timer and highlight move, the voice resumes on the next play.
+        pendingOffset = offset;
+        rawCursor = offset;
+        set({
+          elapsedSec: target,
+          progress: Math.min(1, offset / Math.max(1, state.text.length)),
+          spokenWord: null,
+          spokenRange: null,
+        });
+        return;
+      }
+      stopPlayback();
+      speakFrom(offset, { startSec: target });
+    },
+    setSpeed: (speed: number) => {
+      const next = normalizeSpeed(speed);
+      const state = get();
+      if (state.speed === next) return;
+      set({ speed: next });
+      saveTtsPreferences({ speed: next }).catch(() => undefined);
+      if (!state.visible || (!state.speaking && !state.paused)) return;
+      const offset = currentOffset();
+      const target = state.elapsedSec;
+      if (state.paused) {
+        pendingOffset = offset;
+        return;
+      }
+      stopPlayback();
+      speakFrom(offset, { startSec: target });
+    },
+    setControllerStyle: (style: TtsControllerStyle) => {
+      set({ controllerStyle: style });
+      saveTtsPreferences({ controllerStyle: style }).catch(() => undefined);
     },
     setVoice: (voiceId: string) => {
       setKokoroVoice(voiceId);

@@ -34,6 +34,7 @@ const ChatWithPlayer: React.FC = () => (
 beforeEach(async () => {
   spoken.length = 0;
   useTtsPlayerStore.getState().close();
+  useTtsPlayerStore.setState({ controllerStyle: 'bottom-pill' });
   // The one-time highlight question was already answered in these tests.
   await saveTtsPreferences({ askedHighlight: true, wordHighlight: false, highlightColor: null });
   useTtsPlayerStore.getState().setWordHighlight(false, null);
@@ -138,4 +139,30 @@ it('formats the elapsed time as m:ss and h:mm:ss', () => {
   expect(formatElapsed(0)).toBe('0:00');
   expect(formatElapsed(65)).toBe('1:05');
   expect(formatElapsed(3725)).toBe('1:02:05');
+});
+
+it('button-only: the message speaker toggles play/pause and a close button can stop it', () => {
+  useTtsPlayerStore.setState({ controllerStyle: 'button-only' });
+  const view = render(
+    <ChatMessage message={createMessage({ id: 'reply-1', role: 'assistant', content: 'Hello there.' })} />,
+  );
+  // The persistent pill is hidden in this style.
+  expect(view.queryByTestId('tts-player')).toBeNull();
+
+  fireEvent.press(view.getByTestId('message-speak'));
+  expect(spoken).toHaveLength(1);
+
+  // The same button pauses instead of starting a second utterance.
+  fireEvent.press(view.getByTestId('message-speak'));
+  expect(spoken).toHaveLength(1);
+  expect(spoken[0].stopped).toBe(true);
+
+  // And resumes from where it stopped.
+  fireEvent.press(view.getByTestId('message-speak'));
+  expect(spoken).toHaveLength(2);
+
+  // With no bar on screen, this is the only dismissal.
+  fireEvent.press(view.getByTestId('message-speak-close'));
+  expect(useTtsPlayerStore.getState().visible).toBe(false);
+  expect(view.queryByTestId('message-speak-close')).toBeNull();
 });

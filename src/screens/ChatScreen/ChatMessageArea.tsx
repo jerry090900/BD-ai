@@ -22,6 +22,7 @@ import {
   VisionRepairAdviceCard,
 } from '../../components';
 import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { TtsControllerHost } from '../../components/TtsControllerHost';
 import { generationService } from '../../services';
 import type { QueueActions } from '../../components/ChatInput/Toolbar';
 import { RestyleSheet } from '../../components/MediaStyles/RestyleSheet';
@@ -518,6 +519,8 @@ export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
         styles={styles}
         colors={colors}
       />
+      {/* Default style: the pill docks just above the composer. */}
+      <TtsControllerHost placement="bottom" />
       <View
         onLayout={e => setInputHeight(e.nativeEvent.layout.height)}
         style={{ backgroundColor: colors.background }}

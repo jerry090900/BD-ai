@@ -147,6 +147,11 @@ const MessageMetaRow: React.FC<MetaRowProps> = ({
   metaExtra,
 }) => {
   const { colors } = useTheme();
+  // Button-only style: this speaker is the whole controller, so it shows the live state.
+  const isActive = useTtsPlayerStore(state => state.visible && state.messageId === message.id);
+  const isSpeakingThis = useTtsPlayerStore(state => state.speaking && state.messageId === message.id);
+  const isPausedThis = useTtsPlayerStore(state => state.paused && state.messageId === message.id);
+  const controllerStyle = useTtsPlayerStore(state => state.controllerStyle);
   return (
   <View testID="message-meta-row" style={styles.metaRow}>
     <Text style={styles.timestamp}>{formatTime(message.timestamp)}</Text>
@@ -161,14 +166,32 @@ const MessageMetaRow: React.FC<MetaRowProps> = ({
     {metaExtra}
     {onSpeak && !isStreaming ? (
       // Read aloud, beside the message's other actions: one tap starts the player at the top.
+      // In button-only mode it is the player: the icon shows playing / paused.
       <TouchableOpacity
         style={styles.actionHint}
         onPress={onSpeak}
         accessibilityRole="button"
-        accessibilityLabel="Read aloud"
+        accessibilityLabel={isSpeakingThis ? 'Pause reading' : isActive ? 'Continue reading' : 'Read aloud'}
+        accessibilityState={{ selected: isActive }}
         testID="message-speak"
       >
-        <Icon name="volume-2" size={15} color={colors.textMuted} />
+        <Icon
+          name={isSpeakingThis ? 'pause' : isActive && isPausedThis ? 'play' : 'volume-2'}
+          size={15}
+          color={isActive ? colors.primary : colors.textMuted}
+        />
+      </TouchableOpacity>
+    ) : null}
+    {onSpeak && !isStreaming && controllerStyle === 'button-only' && isActive ? (
+      // No bar in button-only mode: this is the only way to dismiss an off-screen playback.
+      <TouchableOpacity
+        style={styles.actionHint}
+        onPress={() => useTtsPlayerStore.getState().close()}
+        accessibilityRole="button"
+        accessibilityLabel="Stop reading"
+        testID="message-speak-close"
+      >
+        <Icon name="x" size={13} color={colors.textMuted} />
       </TouchableOpacity>
     ) : null}
     {showActions && !isStreaming && (
@@ -691,6 +714,12 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     setShowActionMenu(false);
     if (onSpeakProp) {
       onSpeakProp();
+      return;
+    }
+    // Button-only mode: the speaker on the message that is already loaded toggles play/pause.
+    const player = useTtsPlayerStore.getState();
+    if (player.controllerStyle === 'button-only' && player.visible && player.messageId === message.id) {
+      player.toggle();
       return;
     }
     if (getTtsPreferences().askedHighlight) {

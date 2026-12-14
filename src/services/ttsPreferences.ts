@@ -10,6 +10,15 @@ import logger from '../utils/logger';
 
 const STORAGE_KEY = 'tts-preferences';
 
+/**
+ * Where the read-aloud controller lives on screen:
+ * - `bottom-pill`: docked just above the composer (default),
+ * - `top-bar`: below the chat header,
+ * - `button-only`: no bar; the message's own speaker button toggles it,
+ * - `floating`: a compact pill the person can drag anywhere in the chat.
+ */
+export type TtsControllerStyle = 'bottom-pill' | 'top-bar' | 'button-only' | 'floating';
+
 export interface TtsPreferences {
   /** The active Kokoro voice id (e.g. 'af_bella'). */
   voice: string;
@@ -19,6 +28,12 @@ export interface TtsPreferences {
   highlightColor: string | null;
   /** The one-time question has been shown; never ask again. */
   askedHighlight: boolean;
+  /** Playback speed (0.75 / 1 / 1.25 / 1.5 / 2). */
+  speed: number;
+  /** Where the read-aloud controller is shown. */
+  controllerStyle: TtsControllerStyle;
+  /** Last drag position of the floating pill, in screen points; null = its default corner. */
+  floatingPosition: { x: number; y: number } | null;
 }
 
 export const DEFAULT_TTS_PREFERENCES: TtsPreferences = {
@@ -26,7 +41,18 @@ export const DEFAULT_TTS_PREFERENCES: TtsPreferences = {
   wordHighlight: false,
   highlightColor: null,
   askedHighlight: false,
+  speed: 1,
+  controllerStyle: 'bottom-pill',
+  floatingPosition: null,
 };
+
+/** The controller styles in the order the picker shows them, with their label. */
+export const TTS_CONTROLLER_STYLES: ReadonlyArray<{ id: TtsControllerStyle; label: string }> = [
+  { id: 'bottom-pill', label: 'Bottom pill' },
+  { id: 'top-bar', label: 'Top bar' },
+  { id: 'button-only', label: 'Play button only' },
+  { id: 'floating', label: 'Floating pill' },
+];
 
 let cached: TtsPreferences = { ...DEFAULT_TTS_PREFERENCES };
 let loaded = false;

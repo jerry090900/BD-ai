@@ -26,14 +26,26 @@ export interface TtsHandlers {
   onError: (message: string) => void;
   /** The word being spoken now, for live highlighting (optional). */
   onWord?: (word: WordBoundary) => void;
+  /** Seconds spoken so far in this utterance, throttled by the engine (optional). */
+  onTime?: (seconds: number) => void;
 }
 
+/** What an engine can do beyond stopping: feature-detected, never required. */
 export interface TtsPlayback {
   stop: () => void;
+  /** Jump within the current utterance, when the engine can do it without restarting. */
+  seekBy?: (deltaSeconds: number) => void;
+  /** Change playback speed live, when the engine supports it. */
+  setSpeed?: (speed: number) => void;
+}
+
+export interface TtsSpeakOptions {
+  /** Playback speed; engines that cannot change it ignore the option. */
+  speed?: number;
 }
 
 export interface TtsEngine {
-  speak: (text: string, handlers: TtsHandlers) => TtsPlayback;
+  speak: (text: string, handlers: TtsHandlers, options?: TtsSpeakOptions) => TtsPlayback;
 }
 
 type BdTtsNative = {
@@ -104,7 +116,7 @@ export function systemTtsEngine(): TtsEngine | null {
 
 /** Kokoro, wearing the same shape as any other engine. */
 const kokoroEngine: TtsEngine = {
-  speak: (text, handlers) => kokoroSpeak(text, handlers),
+  speak: (text, handlers, options) => kokoroSpeak(text, handlers, options),
 };
 
 let activeEngine: TtsEngine | null | undefined;

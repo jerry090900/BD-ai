@@ -18,6 +18,7 @@ import { modelDownloadService } from '../../services/modelDownloadService';
 import { uniformDownloadId } from '../../services/modelDownloadService/uniformId';
 import { VOICE_MODELS, downloadedVoiceModels } from '../../services/voiceModels';
 import { readAloudVoiceOptions } from '../../services/kokoroTts';
+import { TTS_CONTROLLER_STYLES } from '../../services/ttsPreferences';
 import { useTtsPlayerStore } from '../../stores/ttsPlayerStore';
 import { useTheme, useThemedStyles } from '../../theme';
 import type { ThemeColors } from '../../theme';
@@ -45,6 +46,8 @@ export const VoiceModelsPanel: React.FC<{ showRemoteModels?: boolean }> = () => 
   const highlightColor = useTtsPlayerStore(state => state.highlightColor);
   const setVoice = useTtsPlayerStore(state => state.setVoice);
   const setWordHighlight = useTtsPlayerStore(state => state.setWordHighlight);
+  const controllerStyle = useTtsPlayerStore(state => state.controllerStyle);
+  const setControllerStyle = useTtsPlayerStore(state => state.setControllerStyle);
 
   // Which registry voices are already on the phone (the companion voices always list).
   useEffect(() => {
@@ -166,6 +169,33 @@ export const VoiceModelsPanel: React.FC<{ showRemoteModels?: boolean }> = () => 
             </Text>
           </View>
         )}
+
+        <View style={panelStyles.toggleRow}>
+          <View style={panelStyles.voiceInfo}>
+            <Text style={panelStyles.voiceName}>Controller style</Text>
+            <Text style={panelStyles.voiceHint}>Where the read-aloud controls appear in a chat.</Text>
+          </View>
+        </View>
+        <View style={panelStyles.styleRow} testID="tts-controller-style-options">
+          {TTS_CONTROLLER_STYLES.map(option => {
+            const selected = controllerStyle === option.id;
+            return (
+              <TouchableOpacity
+                key={option.id}
+                testID={`tts-controller-style-${option.id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected }}
+                onPress={() => setControllerStyle(option.id)}
+                style={[panelStyles.styleChip, selected && panelStyles.styleChipSelected]}
+              >
+                <Text style={[panelStyles.styleChipLabel, selected && panelStyles.styleChipLabelSelected]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       <ModelGrid>
@@ -307,5 +337,30 @@ const createPanelStyles = (colors: ThemeColors) => ({
     ...TYPOGRAPHY.bodySmall,
     color: colors.textMuted,
     marginLeft: SPACING.xs,
+  },
+  // Controller-style picker: four chips that wrap on a narrow phone.
+  styleRow: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: SPACING.xs,
+    paddingTop: SPACING.sm,
+  },
+  styleChip: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  styleChipSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+  },
+  styleChipLabel: {
+    ...TYPOGRAPHY.bodySmall,
+    color: colors.textSecondary,
+  },
+  styleChipLabelSelected: {
+    color: colors.text,
   },
 });

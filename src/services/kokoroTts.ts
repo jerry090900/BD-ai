@@ -99,6 +99,10 @@ export interface WordBoundary {
   charEnd: number;
   /** The word itself, ready to display. */
   word: string;
+  /** When the word starts, in seconds from the start of this utterance (model alignment). */
+  startSec?: number;
+  /** When the word ends, in seconds from the start of this utterance. */
+  endSec?: number;
 }
 
 /** What the engine reports back; structurally the same as ttsService's TtsHandlers. */
@@ -108,7 +112,12 @@ export interface KokoroHandlers {
   onError: (message: string) => void;
   /** The word being spoken now, when the model aligned the text to its audio. */
   onWord?: (word: WordBoundary) => void;
+  /** Seconds of audio played so far, throttled to ~4 updates a second. */
+  onTime?: (seconds: number) => void;
 }
+
+/** How often the player's elapsed time is updated: enough for a timer, cheap for the UI. */
+export const KOKORO_TIME_UPDATE_MS = 250;
 
 export interface KokoroPlayback {
   stop: () => void;
@@ -497,8 +506,9 @@ async function playChunk(options: {
   secondsBeforeChunk: number;
   firstWordIndex: number;
   onWord?: (word: WordBoundary) => void;
+  onTime?: (seconds: number) => void;
 }): Promise<void> {
-  const { audio, sampleRate, words, secondsBeforeChunk, firstWordIndex, onWord } = options;
+  const { audio, sampleRate, words, secondsBeforeChunk, firstWordIndex, onWord, onTime } = options;
   const context = await audioContext();
   if (!context || audio.length === 0) return;
   const buffer = context.createBuffer(1, audio.length, sampleRate);
@@ -507,10 +517,18 @@ async function playChunk(options: {
 
   const startedAt = Date.now();
   let nextWord = 0;
-  const wordTimer =
-    words.length > 0 && onWord
+  // One timer drives both the word highlight and the elapsed time: they read the same clock, so
+  // the timer, the progress line and the inline highlight cannot drift apart after a seek.
+  let lastTimeReport = Number.NEGATIVE_INFINITY;
+  const chunkTimer =
+    onWord || onTime
       ? setInterval(() => {
           const elapsed = secondsBeforeChunk + (Date.now() - startedAt) / 1000;
+          if (onTime && (elapsed - lastTimeReport) * 1000 >= KOKORO_TIME_UPDATE_MS) {
+            lastTimeReport = elapsed;
+            onTime(elapsed);
+          }
+          if (!onWord) return;
           while (nextWord < words.length && words[nextWord].end <= elapsed) {
             const word = words[nextWord];
             onWord({
@@ -518,6 +536,8 @@ async function playChunk(options: {
               charStart: word.offset,
               charEnd: word.offset + word.text.length,
               word: word.text,
+              startSec: Math.max(0, elapsed - Math.max(0, word.end - word.start)),
+              endSec: elapsed,
             });
             nextWord += 1;
           }
@@ -537,7 +557,7 @@ async function playChunk(options: {
     runtime.source = source;
     source.start();
   });
-  if (wordTimer) clearInterval(wordTimer);
+  if (chunkTimer) clearInterval(chunkTimer);
   runtime.source = null;
   stopVisemeTimer();
 }
@@ -546,9 +566,14 @@ async function playChunk(options: {
  * Speak text through Kokoro. The returned handle stops synthesis and playback; errors come back
  * through `handlers.onError` so the caller can decide whether to retry with another engine.
  */
-export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayback {
+export function kokoroSpeak(
+  text: string,
+  handlers: KokoroHandlers,
+  options?: { speed?: number },
+): KokoroPlayback {
   const normalized = normalizeTtsText(text);
   const voice = runtime.currentVoice;
+  const speed = options?.speed && options.speed > 0 ? options.speed : 1;
   let stopped = false;
 
   const run = async (): Promise<void> => {
@@ -564,6 +589,7 @@ export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayb
       let wordIndex = 0;
       for await (const chunk of pipeline.synthesize(normalized, {
         voice: runtime.currentVoice,
+        speed,
         maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
       })) {
         if (stopped) break;
@@ -577,6 +603,7 @@ export function kokoroSpeak(text: string, handlers: KokoroHandlers): KokoroPlayb
           secondsBeforeChunk,
           firstWordIndex: wordIndex,
           onWord: handlers.onWord,
+          onTime: handlers.onTime,
         });
         secondsBeforeChunk += chunk.duration || chunk.audio.length / (chunk.sampleRate || KOKORO_SAMPLE_RATE);
         wordIndex += words.length;
