@@ -24,6 +24,8 @@ import type {
   OpenAIStreamState,
 } from './openAICompatibleTypes';
 import { remoteAuthorizationHeaders } from '../remoteTransportPolicy';
+import { checkProviderHealth, fetchProviderModels } from './providerEndpoint';
+import type { ProviderHealth } from './types';
 
 export type { OpenAIChatMessage, OpenAIConfig } from './openAICompatibleTypes';
 
@@ -274,6 +276,16 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   async isReady(): Promise<boolean> {
     return !!this.config.modelId && !!this.config.endpoint;
+  }
+
+  /** GET /v1/models: the models this endpoint offers right now. */
+  async listModels(): Promise<string[]> {
+    return fetchProviderModels(this.config.endpoint, this.config.apiKey);
+  }
+
+  /** A settings-screen ping: reachable or not, with latency and the model list. */
+  async healthCheck(): Promise<ProviderHealth> {
+    return checkProviderHealth(this.config.endpoint, this.config.apiKey);
   }
 
   async dispose(): Promise<void> {

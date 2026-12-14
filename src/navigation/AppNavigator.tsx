@@ -42,6 +42,7 @@ import {
   GalleryImageScreen,
   GalleryVideoScreen,
   RemoteServersScreen,
+  ProvidersScreen,
   RemoteServerEditorScreen,
   AboutScreen,
   GuideScreen,
@@ -277,6 +278,7 @@ export const AppNavigator: React.FC = () => {
         <RootStack.Screen name="DocumentPreview" component={DocumentPreviewScreen} />
         <RootStack.Screen name="ModelSettings" component={ModelSettingsScreen} />
         <RootStack.Screen name="RemoteServers" component={RemoteServersScreen} />
+        <RootStack.Screen name="Providers" component={ProvidersScreen} />
         <RootStack.Screen name="RemoteServerEditor" component={RemoteServerEditorScreen} />
         <RootStack.Screen name="DeviceInfo" component={DeviceInfoScreen} />
         <RootStack.Screen name="StorageSettings" component={StorageSettingsScreen} />

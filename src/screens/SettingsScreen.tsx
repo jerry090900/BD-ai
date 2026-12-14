@@ -187,6 +187,13 @@ export const SettingsScreen: React.FC = () => {
                 desc: t('Your computer, Ollama or LM Studio'),
                 screen: 'RemoteServers' as const,
               },
+              {
+                icon: 'layers',
+                title: 'Providers',
+                desc: t('Which backend runs chat, voice and speech'),
+                screen: 'Providers' as const,
+                testID: 'open-providers',
+              },
               ...(hasSync
                 ? [
                     {

@@ -10,6 +10,108 @@ import { Message, GenerationMeta } from '../../types';
 /** Provider types */
 export type ProviderType = 'local' | 'openai-compatible' | 'anthropic';
 
+/**
+ * What kind of backend a saved provider profile is.
+ * - `local-gguf` / `local-litert`: the on-device text engines (llama.rn, LiteRT).
+ * - `local-kokoro`: the on-device neural voice (Kokoro-82M).
+ * - `local-whisper`: the on-device speech-to-text engine (whisper.rn / LiteRT).
+ * - `openai-compatible`: any OpenAI-shaped HTTP endpoint the person configures (Ollama,
+ *   LM Studio, OpenRouter, a PC on the LAN, or their own Kaggle/Colab tunnel).
+ */
+export type ProviderKind =
+  | 'local-gguf'
+  | 'local-litert'
+  | 'local-kokoro'
+  | 'local-whisper'
+  | 'openai-compatible';
+
+/** The capabilities a provider can be assigned to. */
+export type CapabilityName = 'chat' | 'reasoning' | 'vision' | 'tts' | 'stt';
+
+/** Every capability, in the order the settings screen lists them. */
+export const CAPABILITY_NAMES: readonly CapabilityName[] = [
+  'chat',
+  'reasoning',
+  'vision',
+  'tts',
+  'stt',
+] as const;
+
+/**
+ * A configured backend a capability can route to.
+ * Secrets are never part of this record: an API key lives in the OS keychain, and
+ * `hasApiKey` only says whether one is stored.
+ */
+export interface ProviderProfile {
+  /** Stable id (`local-gguf`, `local-kokoro`, or a generated id for a remote endpoint). */
+  id: string;
+  /** What a person reads in Settings → Providers ("Ollama on my PC"). */
+  name: string;
+  kind: ProviderKind;
+  /** OpenAI-compatible base URL (no `/v1/chat/completions` suffix required). */
+  baseUrl?: string;
+  /** A friendly preset that shaped the URL/model defaults. */
+  preset?: 'ollama' | 'lmstudio' | 'openrouter' | 'kaggle' | 'colab' | 'custom' | 'local';
+  /** The model id used when a capability route names this provider without one. */
+  modelId?: string;
+  /** Model ids last seen at `/v1/models` (a cache for the picker; never trusted blindly). */
+  models?: string[];
+  /** True when an API key is stored in the keychain for this profile. */
+  hasApiKey?: boolean;
+  /** True for the engines that run on this phone. */
+  isLocal?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One capability's chosen backend. `providerId: 'local'` means the on-device default. */
+export interface CapabilityAssignment {
+  providerId: string;
+  /** Model id within the provider; empty when the provider picks its own. */
+  modelId: string;
+}
+
+/** The preferred backend for every capability. */
+export type CapabilityRoutes = Record<CapabilityName, CapabilityAssignment>;
+
+/** The result of pinging a provider (Settings → Providers "Test"). */
+export interface ProviderHealth {
+  ok: boolean;
+  /** Round trip in milliseconds (0 when the request never started). */
+  latencyMs: number;
+  /** A person-readable reason when `ok` is false. */
+  error?: string;
+  /** Models the endpoint listed, when the check fetched them. */
+  models?: string[];
+}
+
+/** One provider in a portable bundle: everything but the secret, unless explicitly opted in. */
+export interface ProviderConfigEntry
+  extends Pick<ProviderProfile, 'name' | 'kind' | 'baseUrl' | 'preset' | 'modelId' | 'models'> {
+  /**
+   * Only present when the export explicitly opted in to secrets. Imports place it
+   * in the OS keychain, never in the persisted profile.
+   */
+  apiKey?: string;
+}
+
+/** A capability route in a portable bundle, by provider name (ids are device-specific). */
+export type PortableRoutes = Record<
+  CapabilityName,
+  { providerName: string; modelId: string }
+>;
+
+/** A portable provider configuration (QR / JSON), never carrying a secret by default. */
+export interface ProviderConfigBundle {
+  /** Format version, so an old export stays importable. */
+  version: 1;
+  exportedAt: string;
+  /** Endpoint presets: name, kind, base URL and model, but no key unless opted in. */
+  providers: ProviderConfigEntry[];
+  /** The capability choices by provider name, so a new phone routes like the old one. */
+  routes?: PortableRoutes;
+}
+
 /** Capabilities a provider may support */
 export interface ProviderCapabilities {
   /** Supports vision/image input */
