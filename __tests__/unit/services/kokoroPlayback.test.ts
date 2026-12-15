@@ -89,6 +89,26 @@ describe('Kokoro chunk playback', () => {
     expect(Math.max(...reported, 0)).toBeGreaterThan(0.2);
   });
 
+  it('reports the chunk time even when neither clock advances (no stuck 0:00)', async () => {
+    const onTime = jest.fn();
+    const playback = playKokoroChunk({
+      audio: chunkAudio(),
+      sampleRate: 24000,
+      words: [],
+      secondsBeforeChunk: 0,
+      firstWordIndex: 0,
+      onTime,
+    });
+
+    await jest.advanceTimersByTimeAsync(0);
+    // The source started but the audio clock stays still and onEnded never fires.
+    await jest.advanceTimersByTimeAsync(2_000);
+    await playback;
+
+    expect(mockSource.start).toHaveBeenCalledTimes(1);
+    expect(onTime).toHaveBeenLastCalledWith(1);
+  });
+
   it('releases the source and its 24 kHz buffer when the chunk ends', async () => {
     const playback = playKokoroChunk({
       audio: chunkAudio(),

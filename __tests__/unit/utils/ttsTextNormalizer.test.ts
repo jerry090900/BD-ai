@@ -44,6 +44,17 @@ describe('normalizeTtsText', () => {
     expect(normalizeTtsText('The API uses JSON')).toBe('The A P I uses J S O N');
   });
 
+  it('reads URL as its three letters, never as a swallowed "R L"', () => {
+    expect(normalizeTtsText('Open the URL')).toBe('Open the U R L');
+    expect(normalizeTtsText('Fetch [URL](https://example.test/x) now')).toBe('Fetch U R L now');
+    expect(normalizeTtsText('A bare [URL] here')).toBe('A bare U R L here');
+  });
+
+  it('drops citation markers but keeps the words inside other brackets', () => {
+    expect(normalizeTtsText('Claimed before [1] and [12].')).toBe('Claimed before and.');
+    expect(normalizeTtsText('[note] kept')).toBe('note kept');
+  });
+
   it('strips raw HTML tags so they are never read aloud', () => {
     expect(normalizeTtsText('Read <a href="https://example.test">this page</a> now')).toBe(
       'Read this page now',

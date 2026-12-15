@@ -99,6 +99,10 @@ export function normalizeTtsText(text: string): string {
   result = result.replace(/\*([^*]+)\*/g, '$1');
   result = result.replace(/_([^_]+)_/g, '$1');
   result = result.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  // What brackets are left are references, not links: a citation marker is dropped, and a
+  // bracketed word keeps its word ([URL] reads as URL, then as its letters).
+  result = result.replace(/\[\d+\]/g, '');
+  result = result.replace(/\[([^\]]+)\]/g, '$1');
 
   // Strip strikethrough (~~text~~)
   result = result.replace(/~~([^~]+)~~/g, '$1');
@@ -132,6 +136,10 @@ export function normalizeTtsText(text: string): string {
     // App-specific
     'BD': 'B D',
     'LL': 'L L',
+    // Spoken as separate letters: "URL" alone came out as a swallowed "R L".
+    'URL': 'U R L',
+    'URI': 'U R I',
+    'UUID': 'U U I D',
     // General short forms
     'etc.': 'et cetera',
     'e.g.': 'for example',
@@ -146,6 +154,10 @@ export function normalizeTtsText(text: string): string {
 
   // Collapse multiple spaces into one
   result = result.replace(/  +/g, ' ');
+
+  // A removed token can leave a space before punctuation ("and ."): the voice should not
+  // pause there.
+  result = result.replace(/\s+([.,;:!?])/g, '$1');
 
   // A pause with nothing before it (a leading <br> or a table's edge pipe) is not a pause.
   result = result.replace(/^[.,;:]\s*/, '').replace(/\n[.,;:]\s*/g, '\n');

@@ -19,16 +19,17 @@ export function coreWord(word: string): string {
 
 /**
  * The range of `word` in `text`, at or after `cursor`.
- * Falls back to the first occurrence when the cursor has moved past it (a seek, or the
- * engine skipping a word), and returns null when the word is not in the text at all.
+ *
+ * Strictly forward: when the word is not found from the cursor on (the engine skipped it, or
+ * normalization expanded the text), the result is null and the cursor stays put. Searching
+ * from 0 again would jump the highlight backwards to an earlier occurrence.
  */
 export function spokenWordRange(text: string, word: string, cursor: number): CharRange | null {
   const needle = coreWord(word);
   if (!needle) return null;
   const haystack = text.toLowerCase();
   const from = Math.max(0, Math.min(cursor, text.length));
-  let index = haystack.indexOf(needle.toLowerCase(), from);
-  if (index < 0) index = haystack.indexOf(needle.toLowerCase());
+  const index = haystack.indexOf(needle.toLowerCase(), from);
   if (index < 0) return null;
   return { start: index, end: index + needle.length };
 }

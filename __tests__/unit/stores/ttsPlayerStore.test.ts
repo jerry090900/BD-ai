@@ -6,7 +6,12 @@
  * does. No module of ours is mocked.
  */
 import { useTtsPlayerStore } from '../../../src/stores/ttsPlayerStore';
-import { registerTtsEngine, type TtsEngine, type TtsHandlers } from '../../../src/services/ttsService';
+import {
+  registerTtsEngine,
+  ttsEngine,
+  type TtsEngine,
+  type TtsHandlers,
+} from '../../../src/services/ttsService';
 
 const handlers: TtsHandlers[] = [];
 const speak = jest.fn((_text: string, next: TtsHandlers, _options?: { speed?: number }) => {
@@ -107,6 +112,25 @@ describe('ttsPlayerStore seek and speed', () => {
     expect(state().speaking).toBe(false);
     // Zero robotic fallback: the failing engine is not replaced by another utterance.
     expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('advances the progress line from the same clock as the timer', () => {
+    state().start('m1', 'hello world, this is a spoken message');
+    expect(state().progress).toBe(0);
+
+    handlers[0].onTime?.(2);
+    expect(state().elapsedSec).toBe(2);
+    const afterFirst = state().progress;
+    expect(afterFirst).toBeGreaterThan(0);
+
+    handlers[0].onTime?.(4);
+    expect(state().progress).toBeGreaterThan(afterFirst);
+  });
+
+  it('has no engine until one is registered: never Android system TTS', () => {
+    registerTtsEngine(null);
+    expect(ttsEngine()).toBeNull();
+    registerTtsEngine(fakeEngine);
   });
 
   it('persists the controller style', () => {

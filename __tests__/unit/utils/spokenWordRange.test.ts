@@ -24,8 +24,17 @@ describe('spokenWordRange', () => {
     expect(spokenWordRange(text, 'API', 9)).toEqual({ start: 26, end: 29 });
   });
 
-  it('falls back to the first occurrence when the cursor is past it', () => {
-    expect(spokenWordRange(text, 'The', text.length)).toEqual({ start: 0, end: 3 });
+  it('never jumps backwards when the cursor is past the word', () => {
+    // It used to fall back to indexOf(..., 0): a skipped word dragged the highlight back.
+    expect(spokenWordRange(text, 'The', text.length)).toBeNull();
+  });
+
+  it('keeps the cursor forward across an em-dash (BD—like)', () => {
+    const dashed = 'BD—like this';
+    expect(spokenWordRange(dashed, 'like', 3)).toEqual({ start: 3, end: 7 });
+    // Once past it, the same word is not found again: no backward jump to the dash.
+    expect(spokenWordRange(dashed, 'like', 7)).toBeNull();
+    expect(spokenWordRange(dashed, 'BD', 3)).toBeNull();
   });
 
   it('returns null for a word that is not in the text', () => {

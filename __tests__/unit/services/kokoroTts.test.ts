@@ -15,7 +15,9 @@ import {
   mouthOpenForViseme,
   readAloudVoiceOptions,
   registryModelIdForVoice,
+  resolveKokoroVoiceKey,
   setKokoroVoice,
+  voiceKeyForOption,
   visemeForRms,
   visemeFramesPerSecond,
   visemeSamplesFor,
@@ -65,6 +67,25 @@ describe('Kokoro voices', () => {
     expect(registryModelIdForVoice('af_bella')).toBe('kokoro-en-us');
     expect(registryModelIdForVoice('af_nicole')).toBe('kokoro-en-us');
     expect(registryModelIdForVoice('kokoro-es')).toBe('kokoro-es');
+  });
+
+  it('resolves Bella, Nicole and English (US) to three distinct voice keys', () => {
+    expect(['af_bella', 'af_nicole', 'kokoro-en-us'].map(voiceKeyForOption)).toEqual([
+      'af_bella',
+      'af_nicole',
+      'af_heart',
+    ]);
+  });
+
+  it('hands synthesis the selected key, never a model pack id', () => {
+    // This is the exact resolution loadPipeline stores and kokoroSpeak passes to synthesize().
+    const available = { af_heart: 'heart.bin', af_bella: 'bella.bin', af_nicole: 'nicole.bin' };
+    const keys = ['af_bella', 'af_nicole', 'kokoro-en-us'].map(id =>
+      resolveKokoroVoiceKey(id, available),
+    );
+    expect(keys).toEqual(['af_bella', 'af_nicole', 'af_heart']);
+    expect(new Set(keys).size).toBe(3);
+    expect(keys).not.toContain('kokoro-en-us');
   });
 });
 

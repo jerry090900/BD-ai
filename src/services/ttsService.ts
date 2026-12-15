@@ -1,15 +1,15 @@
 /**
  * Speaking a message aloud.
  *
- * ONE engine speaks read-aloud: Kokoro when its weights are on the phone, else a registered voice
- * pack, else Android's own TextToSpeech through the small native module. The player
+ * ONE engine speaks read-aloud: Kokoro when its weights are on the phone, else a registered
+ * offline voice pack. Android's own TextToSpeech is never a fallback. The player
  * (stores/ttsPlayerStore) owns the bar's state; this file only turns text into speech and reports
  * progress back as a fraction of the text.
  *
  * `ttsEngine()` stays synchronous on purpose: the player can hand it an already registered engine
  * (an offline voice pack, or a test fake) without waiting a microtask. Preparing the neural engine
  * is the separate async step `prepareKokoroEngine()`, which registers Kokoro only when it loaded;
- * until then the native engine keeps working, so speech is never blocked by a missing model.
+ * when it did not, the player surfaces the reason instead of speaking with another voice.
  */
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import logger from '../utils/logger';
@@ -123,10 +123,12 @@ let activeEngine: TtsEngine | null | undefined;
 /** Someone other than Kokoro registered an engine (an offline voice pack, or a test fake). */
 let externallyRegistered = false;
 
-/** The engine that speaks a message: a registered voice pack, else Android's own. */
+/**
+ * The engine that speaks a message: Kokoro once it loaded, or an offline voice pack registered
+ * from outside. Null until then: Android's robotic TextToSpeech is never a silent fallback.
+ */
 export function ttsEngine(): TtsEngine | null {
-  if (activeEngine === undefined) activeEngine = systemTtsEngine();
-  return activeEngine;
+  return activeEngine ?? null;
 }
 
 /** Use `engine` for read aloud (null: none). The offline voice-pack layer registers its own. */
@@ -142,8 +144,9 @@ export function hasExternallyRegisteredEngine(): boolean {
 
 /**
  * Load the Kokoro engine for the current voice and, when it is ready, make it the read-aloud
- * engine. Returns false (leaving the native fallback in place) when the weights or voice are
- * missing. Safe to call repeatedly: a successful load is remembered.
+ * engine. Returns false when the weights or voice are missing: there is no native fallback, so
+ * the caller shows the reason (or offers the download) instead. Safe to call repeatedly: a
+ * successful load is remembered.
  */
 export async function prepareKokoroEngine(): Promise<boolean> {
   if (activeEngine === kokoroEngine) return true;

@@ -142,17 +142,24 @@ interface MarkdownTextProps {
  * `<br>` arrives as literal text (the parser is not in HTML mode), so it becomes a real
  * newline here - inside a table cell too - instead of the letters "b r".
  */
-function renderTextNode(
-  content: string,
-  key: string,
-  highlightedStyle: object | undefined,
-  wordRef: React.RefObject<any>,
-  onLayout: (() => void) | undefined,
-): React.ReactNode {
+function renderTextNode({
+  content,
+  key,
+  textStyle,
+  highlightedStyle,
+  wordRef,
+  onLayout,
+}: {
+  content: string;
+  key: string;
+  textStyle: object | object[] | undefined;
+  highlightedStyle: object | undefined;
+  wordRef: React.RefObject<any>;
+  onLayout: (() => void) | undefined;
+}): React.ReactNode {
   const pieces = content
     .split(new RegExp(`(<br\\s*\\/?>|${HIGHLIGHT_START}|${HIGHLIGHT_END})`, 'gi'))
     .filter(piece => piece !== '');
-  if (pieces.length === 1 && pieces[0] === content && !highlightedStyle) return content;
   const children: React.ReactNode[] = [];
   let highlighted = false;
   pieces.forEach((piece, index) => {
@@ -184,7 +191,13 @@ function renderTextNode(
     }
     children.push(piece);
   });
-  return <Text key={key}>{children}</Text>;
+  // The text rule owns the color: markdown-display renders paragraphs as plain Views, so a
+  // color set on `body` never reaches the words and React Native falls back to black.
+  return (
+    <Text key={key} style={textStyle}>
+      {children}
+    </Text>
+  );
 }
 
 export function MarkdownText({
@@ -227,11 +240,12 @@ export function MarkdownText({
     () => ({
       link: createLinkRule(handleLinkPress),
       ...selectableRules,
-      text: (node: any) =>
-        renderTextNode(
-          String(node.content ?? ''),
-          node.key,
-          highlight
+      text: (node: any, _children: any, ...[, styles, inheritedStyles = {}]: any[]) =>
+        renderTextNode({
+          content: String(node.content ?? ''),
+          key: node.key,
+          textStyle: [inheritedStyles, styles.text],
+          highlightedStyle: highlight
             ? {
                 backgroundColor: highlight.color,
                 color: readableTextOn(highlight.color),
@@ -239,8 +253,8 @@ export function MarkdownText({
               }
             : undefined,
           wordRef,
-          highlight ? measureWord : undefined,
-        ),
+          onLayout: highlight ? measureWord : undefined,
+        }),
     }),
     [handleLinkPress, highlight, measureWord],
   );
@@ -273,6 +287,14 @@ function createMarkdownStyles(
       lineHeight,
       flexShrink: 1,
     },
+    // Every rule that carries words needs the color itself: markdown-display wraps text in
+    // Views for paragraphs, lists and tables, so `body.color` alone is lost on the way down.
+    text: {
+      color: textColor,
+    },
+    textgroup: {
+      color: textColor,
+    },
     heading1: {
       ...TYPOGRAPHY.h2,
       fontWeight: '500' as const,
@@ -301,18 +323,22 @@ function createMarkdownStyles(
     },
     strong: {
       fontWeight: '500' as const,
+      color: textColor,
     },
     em: {
       fontStyle: 'italic' as const,
+      color: textColor,
     },
     s: {
       textDecorationLine: 'line-through' as const,
+      color: textColor,
     },
     code_inline: {
       fontFamily: FONTS.mono,
       fontSize: 13,
       backgroundColor: colors.surfaceLight,
-      color: colors.primary,
+      // textColor, not primary: the accent on surfaceLight is 4.35:1 (below AA).
+      color: textColor,
       paddingHorizontal: 4,
       paddingVertical: 1,
       borderRadius: 3,
@@ -357,6 +383,7 @@ function createMarkdownStyles(
     },
     list_item: {
       marginVertical: 4,
+      color: textColor,
     },
     // Tables
     table: {
@@ -373,11 +400,13 @@ function createMarkdownStyles(
       borderWidth: 0.5,
       borderColor: colors.border,
       fontWeight: '500' as const,
+      color: textColor,
     },
     td: {
       padding: SPACING.sm,
       borderWidth: 0.5,
       borderColor: colors.border,
+      color: textColor,
     },
     tr: {
       borderBottomWidth: 0.5,
@@ -395,6 +424,7 @@ function createMarkdownStyles(
     paragraph: {
       marginTop: 0,
       marginBottom: compact ? 0 : SPACING.sm,
+      color: textColor,
     },
     // Image (unlikely in LLM text but handle gracefully)
     image: {

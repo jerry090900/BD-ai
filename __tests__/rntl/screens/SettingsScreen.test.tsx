@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 // Import the SAME shared URL constants the screen uses, so the tap assertions ride on the
 // single source of truth (test-side DRY) rather than re-hardcoding the URL strings.
@@ -18,6 +18,7 @@ import { SUPPORT_EMAIL } from '../../../src/utils/supportEmail';
 
 import { SettingsScreen } from '../../../src/screens/SettingsScreen';
 import { useAppStore } from '../../../src/stores/appStore';
+import { COLORS_DARK } from '../../../src/theme/palettes';
 import { withNavigatorRoutes } from '../../harness/realNavigation';
 import { setCatalog } from '@offgrid/i18n';
 import { applyAppLanguage } from '../../../src/i18n/appLanguage';
@@ -147,6 +148,38 @@ describe('SettingsScreen', () => {
   it('renders theme selector with system/light/dark options', () => {
     const { getByText } = renderSettings();
     expect(getByText('Appearance')).toBeTruthy();
+  });
+
+  it('puts the read-aloud heading above a left-aligned chip row, with no stretched spacer', () => {
+    const { getByText, getByTestId } = renderSettings();
+    expect(getByText('Read-aloud controls')).toBeTruthy();
+    expect(getByText('Choose where the player appears while a message is read aloud.')).toBeTruthy();
+
+    const row = getByTestId('read-aloud-controller-options');
+    const style = StyleSheet.flatten(row.props.style) as Record<string, unknown>;
+    // The old row was flexShrink:1 + flex-end beside the title: four wrapped chips made it tall,
+    // so the title floated in a blank block. Neither may come back.
+    expect(style.justifyContent).not.toBe('flex-end');
+    expect(style.flexShrink).toBeUndefined();
+
+    for (const id of ['bottom-pill', 'top-bar', 'button-only', 'floating']) {
+      expect(getByTestId(`settings-tts-controller-${id}`)).toBeTruthy();
+    }
+  });
+
+  it('keeps the read-aloud heading and description readable in dark mode', () => {
+    const color = (node: any): string | undefined =>
+      (StyleSheet.flatten(node.props.style) ?? {}).color;
+    useAppStore.setState({ themeMode: 'dark' });
+    try {
+      const { getByText } = renderSettings();
+      expect(color(getByText('Read-aloud controls'))).toBe(COLORS_DARK.text);
+      expect(color(getByText('Choose where the player appears while a message is read aloud.'))).toBe(
+        COLORS_DARK.textSecondary,
+      );
+    } finally {
+      useAppStore.setState({ themeMode: 'system' });
+    }
   });
 
   it('renders the Analytics section with both consent toggles off by default', () => {

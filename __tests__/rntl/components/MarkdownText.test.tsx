@@ -11,8 +11,10 @@
 
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { MarkdownText, dropDanglingBold, preprocessMarkdown } from '../../../src/components/MarkdownText';
+import { COLORS_DARK, COLORS_LIGHT } from '../../../src/theme/palettes';
+import { useAppStore } from '../../../src/stores/appStore';
 
 describe('MarkdownText', () => {
   afterEach(() => {
@@ -210,6 +212,49 @@ describe('dropDanglingBold (a reply cut off mid-bold)', () => {
     const view = render(<MarkdownText>{'2. **Yamuna'}</MarkdownText>);
     expect(view.queryByText(/\*\*/)).toBeNull();
     expect(view.getByText(/Yamuna/)).toBeTruthy();
+  });
+});
+
+describe('assistant markdown text color (dark and light)', () => {
+  const colorOf = (node: any): string | undefined =>
+    (StyleSheet.flatten(node.props.style) ?? {}).color;
+
+  afterEach(() => {
+    useAppStore.setState({ themeMode: 'system' });
+  });
+
+  it.each([
+    ['dark', COLORS_DARK, 'dark' as const],
+    ['light', COLORS_LIGHT, 'light' as const],
+  ] as const)('renders every text-bearing rule in the %s theme text color', (_label, palette, mode) => {
+    useAppStore.setState({ themeMode: mode });
+    const rendered = render(
+      <MarkdownText>
+        {'# Heading\n\nA plain paragraph.\n\n**bold** and *soft* and ~~gone~~\n\n- bullet\n\n| head | cell |\n| --- | --- |\n| one | two |'}
+      </MarkdownText>,
+    );
+
+    // Each text-bearing rule must resolve to the theme's text color, not React Native's black.
+    for (const node of [
+      ...rendered.getAllByText('A plain paragraph.'),
+      ...rendered.getAllByText('bold'),
+      ...rendered.getAllByText('soft'),
+      ...rendered.getAllByText('gone'),
+      ...rendered.getAllByText('bullet'),
+      ...rendered.getAllByText('head'),
+      ...rendered.getAllByText('cell'),
+      ...rendered.getAllByText('Heading'),
+    ]) {
+      expect(colorOf(node)).toBe(palette.text);
+    }
+  });
+
+  it('uses the secondary text color when dimmed', () => {
+    useAppStore.setState({ themeMode: 'dark' });
+    const rendered = render(<MarkdownText dimmed>{'Some dimmed content'}</MarkdownText>);
+    for (const node of rendered.getAllByText('Some dimmed content')) {
+      expect(colorOf(node)).toBe(COLORS_DARK.textSecondary);
+    }
   });
 });
 

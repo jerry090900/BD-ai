@@ -10,9 +10,9 @@
  * react-native-audio-api's AudioContext at 24 kHz while viseme frames are emitted at 30 Hz
  * (mouth openness per 33 ms of audio) for the companion avatar's lip-sync.
  *
- * When the weights are not on the phone, `initialize` returns false and `ttsService` keeps the
- * native BdTts engine as the offline fallback. A non-intrusive prompt callback lets the UI offer
- * the download instead of blocking speech behind a modal.
+ * When the weights are not on the phone, `initialize` returns false and the player offers the
+ * download or shows the reason: there is no robotic system-TTS fallback. A non-intrusive prompt
+ * callback lets the UI offer the download instead of blocking speech behind a modal.
  *
  * Heavy native modules (`react-native-executorch`, `react-native-audio-api`) are imported lazily
  * so this module stays cheap to import at app start and in tests.
@@ -48,6 +48,33 @@ export const KOKORO_VOICE_OPTIONS = [
 /** A voice's human name ("Bella"), or its id when it is not one of the companion voices. */
 export function voiceDisplayName(voiceId: string): string {
   return KOKORO_VOICE_OPTIONS.find(option => option.id === voiceId)?.label ?? voiceId;
+}
+
+/**
+ * The speaker file a picker option stands for. Companion ids ARE voice keys (`af_bella`), but a
+ * language pack id (`kokoro-en-us`) is not: passing it as a voice made the pipeline fall back to
+ * whichever voice it found first, so Bella, Nicole and English (US) all sounded the same.
+ */
+const PACK_DEFAULT_VOICE: Record<string, string> = {
+  'kokoro-en-us': 'af_heart',
+};
+
+/** Resolve a picker option to the explicit voice key synthesis will use. */
+export function voiceKeyForOption(optionId: string): string {
+  return PACK_DEFAULT_VOICE[optionId] ?? optionId;
+}
+
+/**
+ * The exact voice key to hand to `synthesize`: the option's own key when the pack has it, else
+ * the first voice on the phone. Null when the pack has no voices at all.
+ */
+export function resolveKokoroVoiceKey(
+  optionId: string,
+  availableVoices: Record<string, string>,
+): string | null {
+  const requested = voiceKeyForOption(optionId);
+  if (availableVoices[requested]) return requested;
+  return Object.keys(availableVoices)[0] ?? null;
 }
 
 /**
@@ -365,9 +392,25 @@ export async function isKokoroAvailable(): Promise<boolean> {
   return (await modelFiles(runtime.currentVoice)) !== null;
 }
 
+/**
+ * True only when the selected voice is genuinely absent: the companion `.bin` for a companion
+ * voice, or the language pack's recorded weights otherwise. A phonemizer asset that has not
+ * settled yet must not flash "not downloaded" over a voice that is already on disk.
+ */
+export async function isKokoroVoiceMissing(voiceId: string = runtime.currentVoice): Promise<boolean> {
+  if (EXTRA_VOICES[voiceId]) {
+    return !(await RNFS.exists(`${companionVoicesDir()}/${voiceId}.bin`));
+  }
+  const registryId = registryModelIdForVoice(voiceId);
+  const downloaded = await downloadedVoiceModels();
+  const record = downloaded[registryId];
+  return !record || record.paths.length === 0;
+}
+
 /** Build (or rebuild) the pipeline for a voice; false when the files are not ready. */
 async function loadPipeline(voiceId: string): Promise<boolean> {
-  if (runtime.pipeline && runtime.loadedVoice === voiceId) return true;
+  const requestedVoice = voiceKeyForOption(voiceId);
+  if (runtime.pipeline && runtime.loadedVoice === requestedVoice) return true;
   if (!(await ensureKokoroVoice(voiceId))) {
     lastInitError = `The ${voiceDisplayName(voiceId)} voice could not be downloaded.`;
     return false;
@@ -378,16 +421,17 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
     return false;
   }
   // The pack is installed: speak with any downloaded voice rather than abandoning Kokoro for
-  // Android's own TTS. The selected voice is preferred; otherwise the first one on the phone.
-  const usableVoice = files.voices[voiceId] ? voiceId : Object.keys(files.voices)[0];
+  // Android's own TTS. The selected option's own key is preferred; otherwise the first on the phone.
+  const usableVoice = resolveKokoroVoiceKey(voiceId, files.voices);
   if (!usableVoice) {
     lastInitError = 'No Kokoro voice is on the phone. Open Models → Voice to download one.';
     return false;
   }
-  if (usableVoice !== voiceId) {
+  if (usableVoice !== requestedVoice) {
     logger.warn(`[Kokoro] ${voiceId} is not on the phone; speaking with ${usableVoice}`);
-    runtime.currentVoice = usableVoice;
   }
+  // The person's choice is never rewritten: the pipeline records which key it loaded, and
+  // synthesis reads that, so picking another option always rebuilds with its own embedding.
 
   runtime.pipeline?.dispose();
   runtime.pipeline = null;
@@ -405,7 +449,7 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
 
 /**
  * Initialize the engine for a voice (default: the current one). Returns false when the weights
- * or that voice are not available, in which case the caller keeps the native TTS fallback.
+ * or that voice are not available; the caller then surfaces the reason, never another voice.
  */
 export function initializeKokoroEngine(voiceId: string = runtime.currentVoice): Promise<boolean> {
   if (initPromise) return initPromise;
@@ -626,7 +670,8 @@ export function kokoroSpeak(
       let secondsBeforeChunk = 0;
       let wordIndex = 0;
       for await (const chunk of pipeline.synthesize(normalized, {
-        voice: runtime.currentVoice,
+        // The key the pipeline actually loaded for this option, never a model pack id.
+        voice: runtime.loadedVoice ?? voiceKeyForOption(voice),
         speed,
         maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
       })) {

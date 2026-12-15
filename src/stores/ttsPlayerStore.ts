@@ -24,7 +24,7 @@ import {
 import {
   addVisemeListener,
   getLastKokoroError,
-  isKokoroAvailable,
+  isKokoroVoiceMissing,
   registryModelIdForVoice,
   setKokoroDownloadPrompt,
   setKokoroVoice,
@@ -103,6 +103,26 @@ interface TtsPlayerState {
 }
 
 let playback: TtsPlayback | null = null;
+
+/** Rough speaking rate, only used to move the progress line before the first timed word. */
+const ESTIMATED_CHARS_PER_SECOND = 15;
+
+/**
+ * The progress line for a clock time: the furthest of the engine's own progress, the timeline's
+ * character position and a rough speaking rate (which covers the first chunk). Never backwards.
+ */
+function progressAtTime(
+  timeSec: number,
+  state: { progress: number; text: string },
+  timeline: TimelineWord[],
+): number {
+  const messageLength = Math.max(1, state.text.length);
+  const timelineChars =
+    timeline.length > 0 ? charOffsetAtTime(timeline, timeSec) / messageLength : 0;
+  const estimatedSec = messageLength / ESTIMATED_CHARS_PER_SECOND;
+  const byClock = Math.min(0.99, timeSec / Math.max(1, estimatedSec));
+  return Math.min(0.99, Math.max(state.progress, timelineChars, byClock));
+}
 
 /** The fields a finished or failed utterance clears, shared by onDone and onError. */
 const SETTLED_PLAYER_STATE = {
@@ -277,7 +297,12 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         onTime: seconds => {
           const timeSec = utteranceStartSec + seconds;
           lastKnownSec = Math.max(lastKnownSec, timeSec);
-          set({ elapsedSec: timeSec });
+          // The timer AND the progress line read this one clock: between chunk reports the bar
+          // used to sit at 0% while the voice played. Progress never goes backwards.
+          set(state => ({
+            elapsedSec: timeSec,
+            progress: progressAtTime(timeSec, state, timeline),
+          }));
         },
         onDone: () => {
           playback = null;
@@ -306,8 +331,10 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
    * robotic system voice, or surface the engine's own reason when the files are present.
    */
   const handleKokoroUnavailable = async (): Promise<void> => {
-    const available = await isKokoroAvailable();
-    if (!available) {
+    // Only a confirmed missing file justifies the download notice: a voice already on disk
+    // must show the engine's real reason instead of flashing "not downloaded yet".
+    const missing = await isKokoroVoiceMissing(get().voice);
+    if (missing) {
       const modelId = registryModelIdForVoice(get().voice);
       set({
         loading: false,
