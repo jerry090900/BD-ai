@@ -79,6 +79,9 @@ export const SettingsAppearanceRow: React.FC<SettingsAppearanceRowProps> = ({
             </View>
             <View style={styles.navItemContent}>
               <Text style={styles.navItemTitle}>Read-aloud controls</Text>
+              <Text style={styles.navItemDesc}>
+                Choose where the player appears while a message is read aloud.
+              </Text>
             </View>
             <View style={rowStyles.chips}>
               {TTS_CONTROLLER_STYLES.map(option => {

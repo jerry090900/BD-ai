@@ -72,11 +72,11 @@ describe('TtsPlayerBar', () => {
     expect(queryByTestId('tts-player')).toBeNull();
   });
 
-  it('shows the error notice instead of the timer', () => {
+  it('shows the error notice outside the pill and keeps the timer visible', () => {
     useTtsPlayerStore.setState({ errorNotice: 'The voice could not read this message.' });
-    const { getByTestId, queryByText } = render(<TtsPlayerBar />);
+    const { getByTestId, getByText } = render(<TtsPlayerBar />);
 
     expect(getByTestId('tts-player-error')).toBeTruthy();
-    expect(queryByText('0:22')).toBeNull();
+    expect(getByText('0:22')).toBeTruthy();
   });
 });

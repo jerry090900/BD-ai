@@ -223,7 +223,8 @@ const createBubbleStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     fontFamily: FONTS.mono,
   },
   documentBadgeSizeUser: {
-    color: 'rgba(0, 0, 0, 0.4)',
+    // textMuted, not a fixed 40% black: on the dark surface the black was unreadable.
+    color: colors.textMuted,
   },
   documentBadgeSizeAssistant: {
     color: colors.textMuted,

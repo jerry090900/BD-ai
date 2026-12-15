@@ -57,4 +57,10 @@ describe('TtsControllerHost', () => {
     const top = render(<TtsControllerHost placement="top" />);
     expect(top.queryByTestId('tts-controller-floating')).toBeNull();
   });
+
+  it('floating: closing unmounts the whole widget, grip included', () => {
+    useTtsPlayerStore.setState({ controllerStyle: 'floating', visible: false });
+    const overlay = render(<TtsControllerHost placement="overlay" />);
+    expect(overlay.queryByTestId('tts-controller-floating')).toBeNull();
+  });
 });

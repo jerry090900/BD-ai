@@ -17,6 +17,7 @@
  * Heavy native modules (`react-native-executorch`, `react-native-audio-api`) are imported lazily
  * so this module stays cheap to import at app start and in tests.
  */
+import type { AudioBufferSourceNode, AudioContext as AudioContextType } from 'react-native-audio-api';
 import RNFS from 'react-native-fs';
 import logger from '../utils/logger';
 import { normalizeTtsText } from '../utils/ttsTextNormalizer';
@@ -150,27 +151,6 @@ interface KokoroPipeline {
   dispose: () => void;
 }
 
-/** The minimal AudioContext surface this engine uses (react-native-audio-api's real one fits). */
-interface AudioBufferLike {
-  copyToChannel: (source: Float32Array, channel: number) => void;
-}
-
-interface AudioBufferSourceLike {
-  buffer: AudioBufferLike | null;
-  connect: (destination: unknown) => void;
-  start: (when?: number) => void;
-  stop: (when?: number) => void;
-  onended: (() => void) | null;
-}
-
-interface AudioContextLike {
-  destination: unknown;
-  resume: () => Promise<boolean>;
-  close: () => Promise<void>;
-  createBuffer: (channels: number, length: number, sampleRate: number) => AudioBufferLike;
-  createBufferSource: () => AudioBufferSourceLike;
-}
-
 /** The registry config shape this file reads, once downloaded. */
 interface KokoroModelFiles {
   modelPaths: { durationPredictor: string; synthesizer: string };
@@ -182,8 +162,8 @@ interface KokoroRuntime {
   pipeline: KokoroPipeline | null;
   /** The voice the current pipeline was built for. */
   loadedVoice: string | null;
-  audioContext: AudioContextLike | null;
-  source: AudioBufferSourceLike | null;
+  audioContext: AudioContextType | null;
+  source: AudioBufferSourceNode | null;
   currentVoice: string;
   visemeTimer: ReturnType<typeof setInterval> | null;
 }
@@ -468,24 +448,49 @@ function startVisemeTimer(audio: Float32Array, sampleRate: number): void {
   }, VISEME_INTERVAL_MS);
 }
 
-function stopPlayback(): void {
-  stopVisemeTimer();
-  if (runtime.source) {
-    try {
-      runtime.source.stop();
-    } catch {
-      // already stopped
-    }
-    runtime.source = null;
+/** Stop the source and release its 24 kHz buffer: nothing keeps the PCM alive after a stop. */
+function releaseSource(source: AudioBufferSourceNode): void {
+  try {
+    source.stop();
+  } catch {
+    // already stopped
+  }
+  source.onEnded = null;
+  source.buffer = null;
+  try {
+    source.disconnect();
+  } catch {
+    // already disconnected
   }
 }
 
-async function audioContext(): Promise<AudioContextLike | null> {
-  if (runtime.audioContext) return runtime.audioContext;
+function stopPlayback(): void {
+  stopVisemeTimer();
+  if (runtime.source) {
+    const source = runtime.source;
+    runtime.source = null;
+    releaseSource(source);
+  }
+}
+
+/**
+ * The AudioContext for playback. Resumed on every use (Android suspends it when the app
+ * backgrounds), and recreated when the old one was closed.
+ */
+async function audioContext(): Promise<AudioContextType | null> {
+  const existing = runtime.audioContext;
+  if (existing && existing.state !== 'closed') {
+    try {
+      await existing.resume();
+    } catch (error) {
+      logger.warn('[Kokoro] could not resume the audio output:', error);
+    }
+    return existing;
+  }
+  runtime.audioContext = null;
   try {
     const { AudioContext } = await import('react-native-audio-api');
-    const Constructor = AudioContext as unknown as new (options?: { sampleRate?: number }) => AudioContextLike;
-    const context = new Constructor({ sampleRate: KOKORO_SAMPLE_RATE });
+    const context = new AudioContext({ sampleRate: KOKORO_SAMPLE_RATE });
     await context.resume();
     runtime.audioContext = context;
     return context;
@@ -496,10 +501,13 @@ async function audioContext(): Promise<AudioContextLike | null> {
 }
 
 /**
- * Play one chunk and resolve when it ends (or after its duration, if `onended` never fires).
+ * Play one chunk and resolve when it ends (or after its duration, if `onEnded` never fires).
  * While it plays, the words the model aligned to this chunk are reported at their own times.
+ *
+ * Throws when there is nothing to play (no audio output, or an empty chunk): the caller turns
+ * that into one `onError`, so the player never shows a pause icon over a silent 0:00 timer.
  */
-async function playChunk(options: {
+export async function playKokoroChunk(options: {
   audio: Float32Array;
   sampleRate: number;
   words: readonly KokoroWord[];
@@ -509,13 +517,28 @@ async function playChunk(options: {
   onTime?: (seconds: number) => void;
 }): Promise<void> {
   const { audio, sampleRate, words, secondsBeforeChunk, firstWordIndex, onWord, onTime } = options;
+  if (audio.length === 0) throw new Error('Kokoro produced an empty audio chunk');
   const context = await audioContext();
-  if (!context || audio.length === 0) return;
+  if (!context || context.state === 'closed') {
+    throw new Error('Kokoro could not open the audio output');
+  }
   const buffer = context.createBuffer(1, audio.length, sampleRate);
   buffer.copyToChannel(audio, 0);
   startVisemeTimer(audio, sampleRate);
 
-  const startedAt = Date.now();
+  const durationSec = audio.length / sampleRate;
+  const startedAtAudio = context.currentTime;
+  const startedAtWall = Date.now();
+  /**
+   * Seconds into this chunk. The audio clock is authoritative (it keeps time even when the
+   * main thread stalls); the wall clock only covers a context whose clock is not advancing.
+   */
+  const elapsedNow = (): number => {
+    const audioElapsed = context.currentTime - startedAtAudio;
+    const wallElapsed = (Date.now() - startedAtWall) / 1000;
+    return secondsBeforeChunk + (audioElapsed > 0 ? audioElapsed : wallElapsed);
+  };
+
   let nextWord = 0;
   // One timer drives both the word highlight and the elapsed time: they read the same clock, so
   // the timer, the progress line and the inline highlight cannot drift apart after a seek.
@@ -523,7 +546,7 @@ async function playChunk(options: {
   const chunkTimer =
     onWord || onTime
       ? setInterval(() => {
-          const elapsed = secondsBeforeChunk + (Date.now() - startedAt) / 1000;
+          const elapsed = elapsedNow();
           if (onTime && (elapsed - lastTimeReport) * 1000 >= KOKORO_TIME_UPDATE_MS) {
             lastTimeReport = elapsed;
             onTime(elapsed);
@@ -544,22 +567,37 @@ async function playChunk(options: {
         }, 100)
       : null;
 
-  await new Promise<void>(resolve => {
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(context.destination);
-    const durationMs = (audio.length / sampleRate) * 1000;
-    const fallback = setTimeout(() => resolve(), durationMs + 250);
-    source.onended = () => {
-      clearTimeout(fallback);
-      resolve();
-    };
-    runtime.source = source;
-    source.start();
-  });
-  if (chunkTimer) clearInterval(chunkTimer);
-  runtime.source = null;
-  stopVisemeTimer();
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  runtime.source = source;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const fallback = setTimeout(() => resolve(), durationSec * 1000 + 250);
+      source.onEnded = () => {
+        clearTimeout(fallback);
+        resolve();
+      };
+      try {
+        source.start();
+      } catch (error) {
+        clearTimeout(fallback);
+        reject(error);
+      }
+    });
+    onTime?.(secondsBeforeChunk + durationSec);
+  } finally {
+    if (chunkTimer) clearInterval(chunkTimer);
+    stopVisemeTimer();
+    if (runtime.source === source) runtime.source = null;
+    source.onEnded = null;
+    source.buffer = null;
+    try {
+      source.disconnect();
+    } catch {
+      // already disconnected
+    }
+  }
 }
 
 /**
@@ -596,7 +634,7 @@ export function kokoroSpeak(
         progress = chunk.totalChunks > 0 ? (chunk.chunkIndex + 1) / chunk.totalChunks : 1;
         handlers.onProgress(Math.min(1, progress));
         const words = chunk.words ?? [];
-        await playChunk({
+        await playKokoroChunk({
           audio: chunk.audio,
           sampleRate: chunk.sampleRate || KOKORO_SAMPLE_RATE,
           words,

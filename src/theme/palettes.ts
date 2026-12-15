@@ -18,6 +18,12 @@ const BRAND = {
 export const COLORS_LIGHT: ThemeColors = {
   ...BASE_COLORS_LIGHT,
   ...BRAND,
+  // AA fixes, checked by replica/design/contrast-report.md and the palette contrast test:
+  // the old textMuted was 3.21:1 on surface, primary 4.02:1, error 4.46:1, warning 3.96:1.
+  primary: '#445FEF',
+  textMuted: '#6B6B70',
+  error: '#C0271D',
+  warning: '#9A5B00',
 };
 
 export const COLORS_DARK: ThemeColors = {
@@ -25,6 +31,8 @@ export const COLORS_DARK: ThemeColors = {
   ...BRAND,
   primary: '#7D93FF',
   primaryDark: '#4F6BFF',
+  // White on the dark-mode accent was 2.80:1; ink on the same accent is 7.06:1.
+  onPrimary: '#0A0A0A',
 };
 
 export type { ThemeColors };

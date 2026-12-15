@@ -108,3 +108,6 @@ native/video/*.xcframework/
 
 # Translation preview build (npm run build:preview)
 preview/dist/
+
+# Scratch dark-mode renders at the repo root (not app assets, never committed)
+/*.jpg

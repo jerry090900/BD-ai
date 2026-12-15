@@ -71,61 +71,69 @@ export const TtsPlayerBar: React.FC = () => {
   const percent = Math.round(progress * 100);
   const notice = errorNotice ?? downloadNotice;
   return (
-    <View style={themed.bar} testID="tts-player">
-      <View style={themed.controls}>
-        <TouchableOpacity
-          testID="tts-player-toggle"
-          accessibilityRole="button"
-          accessibilityLabel={speaking ? 'Pause reading' : 'Continue reading'}
-          hitSlop={SPACING.sm}
-          onPress={toggle}
-          style={[themed.circle, themed.primaryCircle]}
-        >
-          {loading ? (
-            <ActivityIndicator size="small" color={colors.onPrimary} testID="tts-player-loading" />
-          ) : (
-            <Icon name={speaking ? 'pause' : 'play'} size={16} color={colors.onPrimary} />
-          )}
-        </TouchableOpacity>
-        <SkipButton direction="back" onPress={() => seekBy(-15)} color={colors.textSecondary} />
-        <SkipButton direction="forward" onPress={() => seekBy(15)} color={colors.textSecondary} />
-        <TouchableOpacity
-          testID="tts-player-speed"
-          accessibilityRole="button"
-          accessibilityLabel={`Playback speed ${formatSpeed(speed)}`}
-          hitSlop={SPACING.sm}
-          onPress={() => setSpeed(nextSpeed(speed))}
-          style={themed.speedPill}
-        >
-          <Text style={themed.speedLabel}>{formatSpeed(speed)}</Text>
-        </TouchableOpacity>
+    <View>
+      {/* Notices live outside the pill: a long status string in the timer slot hid the controls. */}
+      {notice ? (
         <Text
-          style={[themed.label, notice ? themed.errorLabel : null]}
-          numberOfLines={1}
-          testID={notice ? 'tts-player-error' : 'tts-player-elapsed'}
-          accessibilityRole={notice ? 'alert' : undefined}
+          style={[themed.notice, errorNotice ? themed.noticeError : null]}
+          numberOfLines={2}
+          testID={errorNotice ? 'tts-player-error' : 'tts-player-download'}
+          accessibilityRole={errorNotice ? 'alert' : undefined}
         >
-          {notice ?? formatElapsed(elapsedSec)}
+          {notice}
         </Text>
-        <TouchableOpacity
-          testID="tts-player-close"
-          accessibilityRole="button"
-          accessibilityLabel="Stop reading"
-          hitSlop={SPACING.sm}
-          onPress={close}
-          style={themed.circle}
+      ) : null}
+      <View style={themed.bar} testID="tts-player">
+        <View style={themed.controls}>
+          <TouchableOpacity
+            testID="tts-player-toggle"
+            accessibilityRole="button"
+            accessibilityLabel={speaking ? 'Pause reading' : 'Continue reading'}
+            hitSlop={SPACING.sm}
+            onPress={toggle}
+            style={[themed.circle, themed.primaryCircle]}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color={colors.onPrimary} testID="tts-player-loading" />
+            ) : (
+              <Icon name={speaking ? 'pause' : 'play'} size={16} color={colors.onPrimary} />
+            )}
+          </TouchableOpacity>
+          <SkipButton direction="back" onPress={() => seekBy(-15)} color={colors.textSecondary} />
+          <SkipButton direction="forward" onPress={() => seekBy(15)} color={colors.textSecondary} />
+          <TouchableOpacity
+            testID="tts-player-speed"
+            accessibilityRole="button"
+            accessibilityLabel={`Playback speed ${formatSpeed(speed)}`}
+            hitSlop={SPACING.sm}
+            onPress={() => setSpeed(nextSpeed(speed))}
+            style={themed.speedPill}
+          >
+            <Text style={themed.speedLabel}>{formatSpeed(speed)}</Text>
+          </TouchableOpacity>
+          <Text style={themed.label} numberOfLines={1} testID="tts-player-elapsed">
+            {formatElapsed(elapsedSec)}
+          </Text>
+          <TouchableOpacity
+            testID="tts-player-close"
+            accessibilityRole="button"
+            accessibilityLabel="Stop reading"
+            hitSlop={SPACING.sm}
+            onPress={close}
+            style={themed.circle}
+          >
+            <Icon name="x" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+        <View
+          style={themed.track}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Reading progress"
+          accessibilityValue={{ min: 0, max: 100, now: percent }}
+          testID="tts-player-progress"
         >
-          <Icon name="x" size={16} color={colors.textSecondary} />
-        </TouchableOpacity>
-      </View>
-      <View
-        style={themed.track}
-        accessibilityRole="progressbar"
-        accessibilityLabel="Reading progress"
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        testID="tts-player-progress"
-      >
-        <View style={[themed.fill, { width: `${percent}%` }]} />
+          <View style={[themed.fill, { width: `${percent}%` }]} />
+        </View>
       </View>
     </View>
   );
@@ -194,16 +202,24 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   },
   label: {
     ...TYPOGRAPHY.meta,
-    flex: 1,
+    // Grow into the spare space but never shrink below a readable m:ss (or h:mm:ss).
+    flexGrow: 1,
+    flexShrink: 0,
+    minWidth: 40,
     fontFamily: FONTS.mono,
     // textSecondary, not textMuted: the timer is 12 px text and needs AA (4.5:1).
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'] as const,
     textAlign: 'right' as const,
   },
-  errorLabel: {
+  notice: {
+    ...TYPOGRAPHY.meta,
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.xs,
+    color: colors.textSecondary,
+  },
+  noticeError: {
     color: colors.error,
-    flexShrink: 1,
   },
   // The slim line integrated into the pill's bottom border. textMuted clears the 3:1
   // non-text contrast the old borderLight track missed (1.1–1.5:1).

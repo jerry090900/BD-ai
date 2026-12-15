@@ -100,9 +100,11 @@ const FloatingTtsPill: React.FC = () => {
 
 export const TtsControllerHost: React.FC<{ placement: TtsHostPlacement }> = ({ placement }) => {
   const controllerStyle = useTtsPlayerStore(state => state.controllerStyle);
+  const visible = useTtsPlayerStore(state => state.visible);
   if (controllerStyle === 'button-only') return null;
   if (controllerStyle === 'floating') {
-    return placement === 'overlay' ? <FloatingTtsPill /> : null;
+    // Unmount the whole floating widget on close: the grip handle must not outlive the pill.
+    return placement === 'overlay' && visible ? <FloatingTtsPill /> : null;
   }
   if (controllerStyle === 'top-bar') {
     return placement === 'top' ? <TtsPlayerBar /> : null;
