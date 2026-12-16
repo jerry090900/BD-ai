@@ -1,7 +1,7 @@
 /**
  * Kokoro voice handoff: the picker's option is resolved to an explicit speaker key, and that
- * exact key reaches `synthesize`. Bella, Nicole and English (US) used to collapse to one voice
- * because the model pack id was passed as if it were a voice.
+ * exact key reaches `synthesize`. Bella and English (US) used to collapse to one voice because
+ * the model pack id was passed as if it were a voice, and the removed Nicole id must land on Bella.
  *
  * Only the device boundaries are faked (react-native-fs, AsyncStorage, the ExecuTorch runtime);
  * the real kokoroTts module resolves the voices and drives the real playback path.
@@ -28,12 +28,9 @@ jest.mock('react-native-fs', () => ({
     DocumentDirectoryPath: '/mock/documents',
     CachesDirectoryPath: '/mock/caches',
     exists: jest.fn(async () => true),
-    // The pinned SHA-256 of the two companion voices (EXTRA_VOICES in kokoroTts.ts).
-    hash: jest.fn(async (path: string) =>
-      path.includes('af_nicole')
-        ? 'cd2191ab31b914ed7b318416b0e4440fdf392ddad9106a060819aa600a64f59a'
-        : 'f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b',
-    ),
+    // The pinned SHA-256 of the companion voice (EXTRA_VOICES in kokoroTts.ts).
+    hash: jest.fn(async () => 'f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b'),
+    copyFileAssets: jest.fn(async () => undefined),
     downloadFile: jest.fn(),
     mkdir: jest.fn(async () => undefined),
     moveFile: jest.fn(),
@@ -57,7 +54,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
                 '/mock/cache/phonemizer.pte',
                 '/mock/cache/af_heart.bin',
                 '/mock/cache/af_bella.bin',
-                '/mock/cache/af_nicole.bin',
               ],
               sizeBytes: 1,
               downloadedAt: '2026-01-01T00:00:00.000Z',
@@ -84,7 +80,6 @@ jest.mock('react-native-executorch', () => {
     voices: {
       af_heart: 'https://example.test/voices/af_heart.bin',
       af_bella: 'https://example.test/voices/af_bella.bin',
-      af_nicole: 'https://example.test/voices/af_nicole.bin',
     },
   };
   return {
@@ -123,15 +118,15 @@ describe('Kokoro voice handoff', () => {
     mockSynthesizeCalls.length = 0;
   });
 
-  it('passes Bella, Nicole and English (US) to synthesize as three distinct keys', async () => {
-    const voices = [
-      await speakAndCaptureVoice('af_bella'),
-      await speakAndCaptureVoice('af_nicole'),
-      await speakAndCaptureVoice('kokoro-en-us'),
-    ];
+  it('passes Bella and English (US) to synthesize as distinct keys', async () => {
+    const voices = [await speakAndCaptureVoice('af_bella'), await speakAndCaptureVoice('kokoro-en-us')];
 
-    expect(voices).toEqual(['af_bella', 'af_nicole', 'af_heart']);
-    expect(new Set(voices).size).toBe(3);
+    expect(voices).toEqual(['af_bella', 'af_heart']);
+    expect(new Set(voices).size).toBe(2);
     expect(voices).not.toContain('kokoro-en-us');
+  });
+
+  it('speaks the removed Nicole option as Bella', async () => {
+    expect(await speakAndCaptureVoice('af_nicole')).toBe('af_bella');
   });
 });

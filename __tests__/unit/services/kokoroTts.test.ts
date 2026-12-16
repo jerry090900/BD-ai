@@ -13,6 +13,7 @@ import {
   getCurrentKokoroVoice,
   isKokoroAvailable,
   mouthOpenForViseme,
+  normalizeKokoroVoiceId,
   readAloudVoiceOptions,
   registryModelIdForVoice,
   resolveKokoroVoiceKey,
@@ -28,63 +29,58 @@ import { wordBoundaryAt } from '../../../src/services/ttsService';
 const shaFor = (voiceId: string): string => EXTRA_VOICES[voiceId].sha256;
 
 describe('Kokoro voices', () => {
-  it('offers Bella and Nicole, each pinned by a SHA-256', () => {
-    expect(KOKORO_VOICE_OPTIONS.map(option => option.id)).toEqual(['af_bella', 'af_nicole']);
-    for (const option of KOKORO_VOICE_OPTIONS) {
-      expect(EXTRA_VOICES[option.id].sha256).toMatch(/^[0-9a-f]{64}$/);
-    }
+  it('offers Bella only, pinned by a SHA-256 and shipped in the APK', () => {
+    expect(KOKORO_VOICE_OPTIONS.map(option => option.id)).toEqual(['af_bella']);
+    expect(Object.keys(EXTRA_VOICES)).toEqual(['af_bella']);
+    expect(EXTRA_VOICES.af_bella.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(EXTRA_VOICES.af_bella.asset).toBe('kokoro/af_bella.bin');
   });
 
-  it('keeps the two companion voices distinct (different speaker files)', () => {
-    expect(EXTRA_VOICES.af_bella.url).not.toBe(EXTRA_VOICES.af_nicole.url);
-    expect(EXTRA_VOICES.af_bella.sha256).not.toBe(EXTRA_VOICES.af_nicole.sha256);
-  });
-
-  it('names each voice for its own download notice', () => {
+  it('names the voice for its download notice', () => {
     expect(voiceDisplayName('af_bella')).toBe('Bella');
-    expect(voiceDisplayName('af_nicole')).toBe('Nicole');
     expect(voiceDisplayName('kokoro-en-us')).toBe('kokoro-en-us');
   });
 
-  it('lists Bella and Nicole as distinct picker rows, then downloaded voices', () => {
-    const options = readAloudVoiceOptions(['kokoro-en-us', 'af_bella']);
-    expect(options.map(option => option.id)).toEqual(['af_bella', 'af_nicole', 'kokoro-en-us']);
-    expect(new Set(options.map(option => option.id)).size).toBe(options.length);
-    expect(options[0].name).toBe('Bella');
-    expect(options[1].name).toBe('Nicole');
-    expect(options[2].name).toBe('Kokoro English (US)');
-  });
-
-  it('defaults to Bella and switches voices', () => {
-    expect(DEFAULT_KOKORO_VOICE).toBe('af_bella');
-    expect(getCurrentKokoroVoice()).toBe('af_bella');
+  it('migrates the removed Nicole voice to Bella everywhere it is read', () => {
+    expect(normalizeKokoroVoiceId('af_nicole')).toBe('af_bella');
+    expect(voiceDisplayName('af_nicole')).toBe('Bella');
+    expect(voiceKeyForOption('af_nicole')).toBe('af_bella');
+    expect(resolveKokoroVoiceKey('af_nicole', { af_heart: 'h.bin', af_bella: 'b.bin' })).toBe(
+      'af_bella',
+    );
     setKokoroVoice('af_nicole');
-    expect(getCurrentKokoroVoice()).toBe('af_nicole');
+    expect(getCurrentKokoroVoice()).toBe('af_bella');
     setKokoroVoice(DEFAULT_KOKORO_VOICE);
   });
 
-  it('needs English US for a companion voice and the picked language pack otherwise', () => {
+  it('lists Bella as the picker row, then downloaded voices', () => {
+    const options = readAloudVoiceOptions(['kokoro-en-us', 'af_bella']);
+    expect(options.map(option => option.id)).toEqual(['af_bella', 'kokoro-en-us']);
+    expect(new Set(options.map(option => option.id)).size).toBe(options.length);
+    expect(options[0].name).toBe('Bella');
+    expect(options[1].name).toBe('Kokoro English (US)');
+  });
+
+  it('defaults to Bella', () => {
+    expect(DEFAULT_KOKORO_VOICE).toBe('af_bella');
+    expect(getCurrentKokoroVoice()).toBe('af_bella');
+  });
+
+  it('needs English US for the companion voice and the picked language pack otherwise', () => {
     expect(registryModelIdForVoice('af_bella')).toBe('kokoro-en-us');
-    expect(registryModelIdForVoice('af_nicole')).toBe('kokoro-en-us');
     expect(registryModelIdForVoice('kokoro-es')).toBe('kokoro-es');
   });
 
-  it('resolves Bella, Nicole and English (US) to three distinct voice keys', () => {
-    expect(['af_bella', 'af_nicole', 'kokoro-en-us'].map(voiceKeyForOption)).toEqual([
-      'af_bella',
-      'af_nicole',
-      'af_heart',
-    ]);
+  it('resolves Bella and English (US) to distinct voice keys', () => {
+    expect(['af_bella', 'kokoro-en-us'].map(voiceKeyForOption)).toEqual(['af_bella', 'af_heart']);
   });
 
   it('hands synthesis the selected key, never a model pack id', () => {
     // This is the exact resolution loadPipeline stores and kokoroSpeak passes to synthesize().
-    const available = { af_heart: 'heart.bin', af_bella: 'bella.bin', af_nicole: 'nicole.bin' };
-    const keys = ['af_bella', 'af_nicole', 'kokoro-en-us'].map(id =>
-      resolveKokoroVoiceKey(id, available),
-    );
-    expect(keys).toEqual(['af_bella', 'af_nicole', 'af_heart']);
-    expect(new Set(keys).size).toBe(3);
+    const available = { af_heart: 'heart.bin', af_bella: 'bella.bin' };
+    const keys = ['af_bella', 'kokoro-en-us'].map(id => resolveKokoroVoiceKey(id, available));
+    expect(keys).toEqual(['af_bella', 'af_heart']);
+    expect(new Set(keys).size).toBe(2);
     expect(keys).not.toContain('kokoro-en-us');
   });
 });
@@ -141,13 +137,42 @@ describe('Kokoro availability', () => {
     await expect(isKokoroAvailable()).resolves.toBe(false);
   });
 
-  it('downloads a companion voice and checks its hash', async () => {
+  it('copies the bundled voice offline and verifies its hash (no network)', async () => {
     const fs = RNFS as unknown as {
       exists: jest.Mock;
+      copyFileAssets: jest.Mock;
       downloadFile: jest.Mock;
       hash: jest.Mock;
     };
     fs.exists.mockResolvedValueOnce(false); // not on disk yet
+    fs.hash.mockResolvedValueOnce(shaFor('af_bella')); // the copied file matches
+    fs.copyFileAssets.mockClear();
+    fs.downloadFile.mockClear();
+
+    await expect(ensureKokoroVoice('af_bella')).resolves.toBe(true);
+    expect(fs.copyFileAssets).toHaveBeenCalledWith('kokoro/af_bella.bin', expect.any(String));
+    expect(fs.downloadFile).not.toHaveBeenCalled();
+  });
+
+  it('never overwrites a valid file already on disk', async () => {
+    const fs = RNFS as unknown as { exists: jest.Mock; copyFileAssets: jest.Mock; hash: jest.Mock };
+    fs.exists.mockResolvedValueOnce(true);
+    fs.hash.mockResolvedValueOnce(shaFor('af_bella'));
+    fs.copyFileAssets.mockClear();
+
+    await expect(ensureKokoroVoice('af_bella')).resolves.toBe(true);
+    expect(fs.copyFileAssets).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the network only when the bundled copy is unusable', async () => {
+    const fs = RNFS as unknown as {
+      exists: jest.Mock;
+      copyFileAssets: jest.Mock;
+      downloadFile: jest.Mock;
+      hash: jest.Mock;
+    };
+    fs.exists.mockResolvedValueOnce(false);
+    fs.copyFileAssets.mockRejectedValueOnce(new Error('no asset'));
     fs.hash.mockResolvedValueOnce(shaFor('af_bella')); // the downloaded file matches
     fs.downloadFile.mockReturnValueOnce({ jobId: 1, promise: Promise.resolve({ statusCode: 200, bytesWritten: 522240 }) });
 
@@ -155,14 +180,16 @@ describe('Kokoro availability', () => {
     expect(fs.downloadFile).toHaveBeenCalled();
   });
 
-  it('refuses a companion voice whose hash does not match', async () => {
+  it('refuses a downloaded voice whose hash does not match', async () => {
     const fs = RNFS as unknown as {
       exists: jest.Mock;
+      copyFileAssets: jest.Mock;
       downloadFile: jest.Mock;
       hash: jest.Mock;
     };
     fs.exists.mockResolvedValueOnce(false);
-    fs.hash.mockResolvedValueOnce('not-the-pinned-hash');
+    fs.copyFileAssets.mockRejectedValueOnce(new Error('no asset'));
+    fs.hash.mockResolvedValue('not-the-pinned-hash');
     fs.downloadFile.mockReturnValueOnce({ jobId: 1, promise: Promise.resolve({ statusCode: 200, bytesWritten: 522240 }) });
 
     await expect(ensureKokoroVoice('af_bella')).resolves.toBe(false);

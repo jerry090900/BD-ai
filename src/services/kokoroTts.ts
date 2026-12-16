@@ -2,9 +2,10 @@
  * Kokoro TTS engine — core's own neural voice engine.
  *
  * The model and voice files come from the ExecuTorch registry (`voiceModels.ts`), which is also
- * what the Voice tab downloads, so this file never copies a URL. The two companion voices
- * (`af_bella`, `af_nicole`) are not in the registry; they are fetched from the published Kokoro
- * ONNX release on first use, checked against a fixed SHA-256, and kept beside the other voices.
+ * what the Voice tab downloads, so this file never copies a URL. The companion voice (`af_bella`)
+ * is not in the registry: it ships inside the APK as a pinned asset, is copied beside the other
+ * voices after its SHA-256 checks out, and is only fetched from the published Kokoro ONNX release
+ * when that copy is impossible.
  *
  * Synthesis streams chunks from `createKokoroTextToSpeech`; each chunk plays through
  * react-native-audio-api's AudioContext at 24 kHz while viseme frames are emitted at 30 Hz
@@ -40,14 +41,25 @@ export const KOKORO_MAX_CHUNK_LENGTH = 200;
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
 
 /** The voices the read-aloud picker offers, with the label a person reads. */
-export const KOKORO_VOICE_OPTIONS = [
-  { id: 'af_bella', label: 'Bella' },
-  { id: 'af_nicole', label: 'Nicole' },
-] as const;
+export const KOKORO_VOICE_OPTIONS = [{ id: 'af_bella', label: 'Bella' }] as const;
+
+/**
+ * Voice ids that older builds stored and no longer exist. Nicole was removed, so a saved
+ * `af_nicole` (preferences, player state, a pipeline request) quietly becomes Bella.
+ */
+export const LEGACY_KOKORO_VOICES: Readonly<Record<string, string>> = {
+  af_nicole: 'af_bella',
+};
+
+/** A stored voice id as this build knows it: legacy ids map to their replacement. */
+export function normalizeKokoroVoiceId(voiceId: string): string {
+  return LEGACY_KOKORO_VOICES[voiceId] ?? voiceId;
+}
 
 /** A voice's human name ("Bella"), or its id when it is not one of the companion voices. */
 export function voiceDisplayName(voiceId: string): string {
-  return KOKORO_VOICE_OPTIONS.find(option => option.id === voiceId)?.label ?? voiceId;
+  const id = normalizeKokoroVoiceId(voiceId);
+  return KOKORO_VOICE_OPTIONS.find(option => option.id === id)?.label ?? id;
 }
 
 /**
@@ -61,7 +73,8 @@ const PACK_DEFAULT_VOICE: Record<string, string> = {
 
 /** Resolve a picker option to the explicit voice key synthesis will use. */
 export function voiceKeyForOption(optionId: string): string {
-  return PACK_DEFAULT_VOICE[optionId] ?? optionId;
+  const id = normalizeKokoroVoiceId(optionId);
+  return PACK_DEFAULT_VOICE[id] ?? id;
 }
 
 /**
@@ -72,6 +85,7 @@ export function resolveKokoroVoiceKey(
   optionId: string,
   availableVoices: Record<string, string>,
 ): string | null {
+  // A legacy id resolves to its replacement first, so af_nicole can never land on another voice.
   const requested = voiceKeyForOption(optionId);
   if (availableVoices[requested]) return requested;
   return Object.keys(availableVoices)[0] ?? null;
@@ -98,15 +112,13 @@ export function readAloudVoiceOptions(
 /**
  * Companion voices outside the ExecuTorch registry. Each entry is a 522240-byte `.bin`
  * (256 × 2040 floats) from the ONNX release, pinned by SHA-256 so a changed file is refused.
+ * `asset` is the copy shipped inside the APK (Android assets), used before any network fetch.
  */
-export const EXTRA_VOICES: Record<string, { url: string; sha256: string }> = {
+export const EXTRA_VOICES: Record<string, { url: string; sha256: string; asset: string }> = {
   af_bella: {
     url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_bella.bin',
     sha256: 'f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b',
-  },
-  af_nicole: {
-    url: 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_nicole.bin',
-    sha256: 'cd2191ab31b914ed7b318416b0e4440fdf392ddad9106a060819aa600a64f59a',
+    asset: 'kokoro/af_bella.bin',
   },
 };
 
@@ -210,6 +222,8 @@ const companionVoicesDir = (): string => `${RNFS.DocumentDirectoryPath}/kokoro-v
 let downloadPrompt: ((voiceId: string) => void) | null = null;
 let initPromise: Promise<boolean> | null = null;
 let lastInitError: string | null = null;
+/** The exact registry asset `modelFiles` last found missing, so the notice can name it. */
+let lastMissingModelAsset: string | null = null;
 const visemeListeners = new Set<(frame: VisemeFrame) => void>();
 
 /** Why the last Kokoro initialization failed, for the player bar to show instead of a robot voice. */
@@ -233,7 +247,7 @@ export function getCurrentKokoroVoice(): string {
 
 /** Pick the voice for the next utterance; the pipeline rebuilds lazily if it lacks it. */
 export function setKokoroVoice(voiceId: string): void {
-  runtime.currentVoice = voiceId;
+  runtime.currentVoice = normalizeKokoroVoiceId(voiceId);
 }
 
 /** Subscribe to viseme frames; returns the unsubscribe function. */
@@ -296,6 +310,27 @@ export function visemeFramesPerSecond(intervalMs: number = VISEME_INTERVAL_MS): 
 
 const basenameOf = (url: string): string => url.split('?')[0].split('/').pop() ?? '';
 
+/**
+ * Basenames of every file in the directories a download recorded. A record written by an older
+ * build may list fewer paths than the registry now expects (a phonemizer asset added later);
+ * the files themselves are still on disk, so the pack must not look incomplete.
+ */
+async function listRecordedDirectories(paths: readonly string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const dirs = new Set(paths.map(path => path.slice(0, path.lastIndexOf('/'))).filter(Boolean));
+  for (const dir of dirs) {
+    try {
+      for (const entry of await RNFS.readDir(dir)) {
+        if (!entry.isFile() || names.has(entry.name)) continue;
+        names.set(entry.name, entry.path);
+      }
+    } catch (error) {
+      logger.log(`[Kokoro] could not list ${dir}:`, error);
+    }
+  }
+  return names;
+}
+
 /** The Voice-tab model a read-aloud voice needs (companion voices need English US). */
 export function registryModelIdForVoice(voiceId: string): string {
   return findVoiceModel(voiceId) ? voiceId : 'kokoro-en-us';
@@ -311,27 +346,52 @@ export function registryModelIdForVoice(voiceId: string): string {
  * could sound like an English speaker.
  */
 async function modelFiles(voiceId: string = runtime.currentVoice): Promise<KokoroModelFiles | null> {
+  lastMissingModelAsset = null;
   const registryId = registryModelIdForVoice(voiceId);
   const registry = voiceModelConfig(registryId);
-  if (!registry) return null;
+  if (!registry) {
+    lastMissingModelAsset = `${registryId} (its model entry)`;
+    return null;
+  }
   const downloaded = await downloadedVoiceModels();
   const record = downloaded[registryId];
-  if (!record || record.paths.length === 0) return null;
+  if (!record || record.paths.length === 0) {
+    lastMissingModelAsset = `${registryId} (no downloaded files recorded)`;
+    return null;
+  }
 
   const byName = new Map<string, string>();
   for (const path of record.paths) byName.set(path.split('/').pop() ?? '', path);
+  // Only read the pack directory when the record does not name a required file.
+  let directory: Map<string, string> | null = null;
+  const findLocal = async (name: string): Promise<string | undefined> => {
+    const recorded = byName.get(name);
+    if (recorded) return recorded;
+    directory ??= await listRecordedDirectories(record.paths);
+    return directory.get(name);
+  };
 
   const modelPaths = registry.modelPaths as { durationPredictor?: string; synthesizer?: string } | undefined;
-  const durationPredictor = byName.get(basenameOf(modelPaths?.durationPredictor ?? ''));
-  const synthesizer = byName.get(basenameOf(modelPaths?.synthesizer ?? ''));
-  if (!durationPredictor || !synthesizer) return null;
+  const durationPredictor = await findLocal(basenameOf(modelPaths?.durationPredictor ?? ''));
+  if (!durationPredictor) {
+    lastMissingModelAsset = basenameOf(modelPaths?.durationPredictor ?? 'duration predictor');
+    return null;
+  }
+  const synthesizer = await findLocal(basenameOf(modelPaths?.synthesizer ?? ''));
+  if (!synthesizer) {
+    lastMissingModelAsset = basenameOf(modelPaths?.synthesizer ?? 'synthesizer');
+    return null;
+  }
 
   const phonemizer: Record<string, unknown> = {};
   const registryPhonemizer = registry.phonemizer as Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(registryPhonemizer ?? {})) {
     if (typeof value === 'string' && /^https?:/i.test(value)) {
-      const local = byName.get(basenameOf(value));
-      if (!local) return null; // every phonemizer asset is required
+      const local = await findLocal(basenameOf(value));
+      if (!local) {
+        lastMissingModelAsset = basenameOf(value); // every phonemizer asset is required
+        return null;
+      }
       phonemizer[key] = local;
     } else {
       phonemizer[key] = value;
@@ -341,7 +401,7 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   const voices: Record<string, string> = {};
   const registryVoices = registry.voices as Record<string, string> | undefined;
   for (const [id, url] of Object.entries(registryVoices ?? {})) {
-    const local = byName.get(basenameOf(url));
+    const local = await findLocal(basenameOf(url));
     if (local) voices[id] = local;
   }
   for (const id of Object.keys(EXTRA_VOICES)) {
@@ -352,37 +412,68 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   return { modelPaths: { durationPredictor, synthesizer }, phonemizer, voices };
 }
 
+/** The exact registry asset `modelFiles` last found missing, or null when nothing was missing. */
+export function getLastMissingKokoroAsset(): string | null {
+  return lastMissingModelAsset;
+}
+
 /**
  * Make sure a companion voice is on disk and matches its pinned hash. Registry voices are
- * handled by the normal Voice download, so this only fetches `af_bella` / `af_nicole`.
+ * handled by the normal Voice download, so this only concerns `af_bella`.
+ *
+ * The copy shipped in the APK is tried first (offline, no prompt); the network fetch is the last
+ * resort. An existing file is never overwritten: a matching one is kept, a mismatching one is
+ * reported and left alone (the pack's own voices still speak).
  */
-export async function ensureKokoroVoice(voiceId: string): Promise<boolean> {
-  const extra = EXTRA_VOICES[voiceId];
+export async function ensureKokoroVoice(
+  voiceId: string,
+  options?: { network?: boolean },
+): Promise<boolean> {
+  const id = normalizeKokoroVoiceId(voiceId);
+  const extra = EXTRA_VOICES[id];
   if (!extra) return true;
   const dir = companionVoicesDir();
-  const localPath = `${dir}/${voiceId}.bin`;
+  const localPath = `${dir}/${id}.bin`;
 
   if (await RNFS.exists(localPath)) {
     const hash = (await RNFS.hash(localPath, 'sha256')).toLowerCase();
     if (hash === extra.sha256) return true;
-    logger.warn(`[Kokoro] ${voiceId} does not match its hash; downloading it again`);
-    await RNFS.unlink(localPath).catch(() => undefined);
+    logger.warn(`[Kokoro] ${id} on disk does not match its pinned hash; keeping it untouched`);
+    return false;
   }
 
-  downloadPrompt?.(voiceId);
+  // 1. The pinned asset inside the APK: verified before it is copied, so it works offline.
+  const bundledTemp = `${RNFS.CachesDirectoryPath}/${id}-bundled-${Date.now()}.bin`;
+  try {
+    await RNFS.copyFileAssets(extra.asset, bundledTemp);
+    const hash = (await RNFS.hash(bundledTemp, 'sha256')).toLowerCase();
+    if (hash !== extra.sha256) throw new Error('SHA-256 mismatch');
+    await RNFS.mkdir(dir).catch(() => undefined);
+    await RNFS.moveFile(bundledTemp, localPath);
+    logger.log(`[Kokoro] ${id} copied from the app's bundled asset`);
+    return true;
+  } catch (error) {
+    await RNFS.unlink(bundledTemp).catch(() => undefined);
+    logger.log(`[Kokoro] no usable bundled ${id} asset:`, error);
+  }
+
+  // 2. Last resort: the published file, still checked against the same hash. A caller that
+  // already has usable voices from the pack opts out, so playback never waits on a fetch.
+  if (options?.network === false) return false;
+  downloadPrompt?.(id);
   await RNFS.mkdir(dir).catch(() => undefined);
-  const temp = `${RNFS.CachesDirectoryPath}/${voiceId}-${Date.now()}.bin`;
+  const temp = `${RNFS.CachesDirectoryPath}/${id}-${Date.now()}.bin`;
   try {
     const { statusCode } = await RNFS.downloadFile({ fromUrl: extra.url, toFile: temp }).promise;
     if (statusCode !== 200) throw new Error(`download answered ${statusCode}`);
     const hash = (await RNFS.hash(temp, 'sha256')).toLowerCase();
     if (hash !== extra.sha256) throw new Error('SHA-256 mismatch');
     await RNFS.moveFile(temp, localPath);
-    logger.log(`[Kokoro] ${voiceId} is ready`);
+    logger.log(`[Kokoro] ${id} is ready`);
     return true;
   } catch (error) {
     await RNFS.unlink(temp).catch(() => undefined);
-    logger.warn(`[Kokoro] could not get ${voiceId}:`, error);
+    logger.warn(`[Kokoro] could not get ${id}:`, error);
     return false;
   }
 }
@@ -393,15 +484,12 @@ export async function isKokoroAvailable(): Promise<boolean> {
 }
 
 /**
- * True only when the selected voice is genuinely absent: the companion `.bin` for a companion
- * voice, or the language pack's recorded weights otherwise. A phonemizer asset that has not
- * settled yet must not flash "not downloaded" over a voice that is already on disk.
+ * True only when the language pack itself is genuinely absent. Once its files are recorded on
+ * disk, a missing companion `.bin` or a not-yet-settled phonemizer asset must not flash
+ * "not downloaded" or start a second download: the pack's own voices can speak.
  */
 export async function isKokoroVoiceMissing(voiceId: string = runtime.currentVoice): Promise<boolean> {
-  if (EXTRA_VOICES[voiceId]) {
-    return !(await RNFS.exists(`${companionVoicesDir()}/${voiceId}.bin`));
-  }
-  const registryId = registryModelIdForVoice(voiceId);
+  const registryId = registryModelIdForVoice(normalizeKokoroVoiceId(voiceId));
   const downloaded = await downloadedVoiceModels();
   const record = downloaded[registryId];
   return !record || record.paths.length === 0;
@@ -411,18 +499,32 @@ export async function isKokoroVoiceMissing(voiceId: string = runtime.currentVoic
 async function loadPipeline(voiceId: string): Promise<boolean> {
   const requestedVoice = voiceKeyForOption(voiceId);
   if (runtime.pipeline && runtime.loadedVoice === requestedVoice) return true;
-  if (!(await ensureKokoroVoice(voiceId))) {
-    lastInitError = `The ${voiceDisplayName(voiceId)} voice could not be downloaded.`;
+  // The companion voice never blocks playback: without it the pack's own voices still speak.
+  // Only the offline bundled copy is tried here; the network fetch waits until nothing can speak.
+  const companionReady = await ensureKokoroVoice(voiceId, { network: false });
+  let files = await modelFiles(voiceId);
+  if (!files) {
+    const missing = getLastMissingKokoroAsset();
+    lastInitError = missing
+      ? `The Kokoro voice file ${missing} is missing. Open Models → Voice to download it.`
+      : 'The Kokoro voice is not downloaded. Open Models → Voice to download it.';
     return false;
   }
-  const files = await modelFiles(voiceId);
-  if (!files) {
-    lastInitError = 'The Kokoro voice is not downloaded. Open Models → Voice to download it.';
-    return false;
+  let usableVoice = resolveKokoroVoiceKey(voiceId, files.voices);
+  // Last resort: fetch the requested companion voice only because nothing else can speak.
+  if (
+    !usableVoice &&
+    EXTRA_VOICES[voiceKeyForOption(voiceId)] &&
+    (await ensureKokoroVoice(voiceId, { network: true }))
+  ) {
+    files = (await modelFiles(voiceId)) ?? files;
+    usableVoice = resolveKokoroVoiceKey(voiceId, files.voices);
+  }
+  if (!companionReady && usableVoice) {
+    logger.warn(`[Kokoro] ${voiceDisplayName(voiceId)} is unavailable; using a voice from the downloaded pack`);
   }
   // The pack is installed: speak with any downloaded voice rather than abandoning Kokoro for
   // Android's own TTS. The selected option's own key is preferred; otherwise the first on the phone.
-  const usableVoice = resolveKokoroVoiceKey(voiceId, files.voices);
   if (!usableVoice) {
     lastInitError = 'No Kokoro voice is on the phone. Open Models → Voice to download one.';
     return false;

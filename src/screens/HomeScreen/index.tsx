@@ -39,7 +39,8 @@ import { useWhisperStore } from '../../stores/whisperStore';
 import { WHISPER_MODELS } from '../../services';
 import { transcriptionModelName } from '../../services/whisperModels';
 import { useWithRemoteCatalog } from '../../stores/modelCatalogStore';
-import { useUiModeStore } from '../../stores/uiModeStore';
+import { useTtsPlayerStore } from '../../stores/ttsPlayerStore';
+import { voiceDisplayName } from '../../services/kokoroTts';
 import { useActiveRemoteModelLabels } from '../../hooks/useActiveRemoteModelLabels';
 import { openSupportEmail } from '../../utils/supportEmail';
 import { SCROLL_DEPTH_PROPS } from '../../constants/scrollDepth';
@@ -72,7 +73,7 @@ function homeModelLabels(input: {
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const focusTrigger = useFocusTrigger();
   const scrollRef = useAliveScrollRef();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { wide, portrait } = useWideLayout();
   // An upright iPad's columns are tall and narrow: your picks move beside what you can do, so the two
   // columns end near the same line instead of one running on past a blank half.
@@ -128,7 +129,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const whisperPresentCount = useWhisperStore(
     s => s.presentModelIds?.length ?? 0,
   );
-  const voiceSummary = useUiModeStore(s => s.voiceSummary);
+  // Same source as the Models sheet's checkmark: the voice the read-aloud player holds.
+  const voiceLabel = useTtsPlayerStore(s => voiceDisplayName(s.voice));
   const remoteLabels = useActiveRemoteModelLabels();
 
   const videoLabel = useAppStore(s => {
@@ -143,7 +145,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     image: activeImageModel?.name,
     voice: remoteLabels.voice,
     transcription: remoteLabels.transcription,
-    localVoice: voiceSummary,
+    localVoice: voiceLabel,
     localTranscription: whisperModelId ? transcriptionModelName(whisperModelId) : undefined,
   });
 
@@ -153,7 +155,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     text: downloadedModels.length,
     image: downloadedImageModels.length,
     speech: whisperPresentCount,
-    voice: voiceSummary ? 1 : 0,
+    voice: voiceLabel ? 1 : 0,
   };
 
   const showcase = showcaseFeatures(

@@ -7,6 +7,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import logger from '../utils/logger';
+import { normalizeKokoroVoiceId } from './kokoroTts';
 
 const STORAGE_KEY = 'tts-preferences';
 
@@ -75,9 +76,14 @@ export function loadTtsPreferences(): Promise<TtsPreferences> {
   if (loaded) return Promise.resolve(cached);
   if (!loading) {
     loading = AsyncStorage.getItem(STORAGE_KEY)
-      .then(raw => {
+      .then(async raw => {
         const stored = raw ? (JSON.parse(raw) as Partial<TtsPreferences>) : {};
         cached = { ...DEFAULT_TTS_PREFERENCES, ...stored, ...pendingPatch };
+        // A voice saved by an older build (Nicole) migrates to its replacement on read.
+        cached = { ...cached, voice: normalizeKokoroVoiceId(cached.voice) };
+        if (stored.voice !== undefined && stored.voice !== cached.voice) {
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
+        }
         return cached;
       })
       .catch(error => {
@@ -94,8 +100,10 @@ export function loadTtsPreferences(): Promise<TtsPreferences> {
 
 /** Change some choices, keep them in the cache, and write them through to storage. */
 export async function saveTtsPreferences(patch: Partial<TtsPreferences>): Promise<TtsPreferences> {
-  if (!loaded) pendingPatch = { ...pendingPatch, ...patch };
-  cached = { ...cached, ...patch };
+  // A removed voice can never be written back, even if an old caller still names it.
+  const next = patch.voice === undefined ? patch : { ...patch, voice: normalizeKokoroVoiceId(patch.voice) };
+  if (!loaded) pendingPatch = { ...pendingPatch, ...next };
+  cached = { ...cached, ...next };
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
   } catch (error) {

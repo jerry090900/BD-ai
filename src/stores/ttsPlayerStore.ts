@@ -25,6 +25,7 @@ import {
   addVisemeListener,
   getLastKokoroError,
   isKokoroVoiceMissing,
+  normalizeKokoroVoiceId,
   registryModelIdForVoice,
   setKokoroDownloadPrompt,
   setKokoroVoice,
@@ -222,9 +223,10 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
 
   // Read the stored choices once; the defaults hold until they arrive.
   loadTtsPreferences().then(preferences => {
-    if (!get().visible) setKokoroVoice(preferences.voice);
+    const voice = normalizeKokoroVoiceId(preferences.voice);
+    if (!get().visible) setKokoroVoice(voice);
     set({
-      ...(get().visible ? {} : { voice: preferences.voice }),
+      ...(get().visible ? {} : { voice }),
       wordHighlight: preferences.wordHighlight,
       highlightColor: preferences.highlightColor,
       speed: normalizeSpeed(preferences.speed),
@@ -366,7 +368,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     ...IDLE_PLAYER_STATE,
     speed: normalizeSpeed(getTtsPreferences().speed),
     controllerStyle: getTtsPreferences().controllerStyle,
-    voice: getTtsPreferences().voice,
+    voice: normalizeKokoroVoiceId(getTtsPreferences().voice),
     wordHighlight: getTtsPreferences().wordHighlight,
     highlightColor: getTtsPreferences().highlightColor,
     start: (messageId, text) => {
@@ -494,9 +496,11 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       saveTtsPreferences({ controllerStyle: style }).catch(() => undefined);
     },
     setVoice: (voiceId: string) => {
-      setKokoroVoice(voiceId);
-      set({ voice: voiceId, downloadNotice: null, errorNotice: null });
-      saveTtsPreferences({ voice: voiceId }).catch(() => undefined);
+      // The player and the saved choice both hold the migrated id, never a removed voice.
+      const voice = normalizeKokoroVoiceId(voiceId);
+      setKokoroVoice(voice);
+      set({ voice, downloadNotice: null, errorNotice: null });
+      saveTtsPreferences({ voice }).catch(() => undefined);
     },
     setWordHighlight: (enabled: boolean, color?: string | null) => {
       const highlightColor = color === undefined ? get().highlightColor : color;

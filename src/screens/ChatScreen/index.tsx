@@ -8,6 +8,8 @@ import { FlatList, Keyboard, Platform } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { scrollToContentEnd } from './scrollToContentEnd';
 import { useUiModeStore } from '../../stores/uiModeStore';
+import { useTtsPlayerStore } from '../../stores/ttsPlayerStore';
+import { voiceDisplayName } from '../../services/kokoroTts';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -100,7 +102,8 @@ export const ChatScreen: React.FC = () => {
     returnToModelsRef.current = false;
     setModelsManagerOpen(true);
   };
-  const voiceSummary = useUiModeStore(s => s.voiceSummary);
+  // The VOICE row and the picker's checkmark read one source: the player's active voice.
+  const voiceLabel = useTtsPlayerStore(s => voiceDisplayName(s.voice));
   const whisperModelId = useWhisperStore(s => s.downloadedModelId);
   // Re-render when the remote catalog renames a speech model.
   useWithRemoteCatalog('transcription', WHISPER_MODELS);
@@ -117,7 +120,7 @@ export const ChatScreen: React.FC = () => {
     video: remoteLabels.video ?? videoLabel,
     text: chat.activeModelName || chat.activeModel?.name || '—',
     image: remoteLabels.image ?? chat.activeImageModel?.name ?? '—',
-    voice: remoteLabels.voice ?? voiceSummary ?? '—',
+    voice: remoteLabels.voice ?? voiceLabel,
     speech:
       remoteLabels.transcription ??
       (whisperModelId ? transcriptionModelName(whisperModelId) : undefined) ??
