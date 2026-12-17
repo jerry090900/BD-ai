@@ -40,6 +40,7 @@ import { startNetworkReconnectWatcher, stopNetworkReconnectWatcher } from './src
 import { registerCoreDownloadProviders } from './src/services/modelDownloadService/registerProviders';
 import { registerCorePanels } from './src/bootstrap/corePanels';
 import { registerCapabilityWiring } from './src/bootstrap/capabilityWiring';
+import { installTtsMemoryProbe } from './src/bootstrap/ttsMemoryProbe';
 import { useDownloadListeners } from './src/hooks/useDownloads';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSlot, SLOTS } from './src/bootstrap/slotRegistry';
@@ -352,6 +353,8 @@ function App() {
       logger.log('[BOOT] device info');
       const deviceInfo = await hardwareService.getDeviceInfo();
       setDeviceInfo(deviceInfo);
+      // TTS warns on tight RAM through this probe, without importing hardware into TTS.
+      installTtsMemoryProbe();
 
       const recommendation = hardwareService.getModelRecommendation();
       setModelRecommendation(recommendation);

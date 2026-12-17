@@ -54,3 +54,5 @@ Slug resolution: from context (the assessment in the "star ⭐" chat; no assessm
 ## Phase 2 follow-up: low-RAM warning
 
 The low-RAM gate was deferred out of Batch 2 by explicit agreement and landed as the immediate follow-up commit: an injected `getAvailableMemoryGB` probe in `kokoroTts` (no `hardwareService` import), a non-blocking warning in the player bar, and a test proving a low value warns without blocking or swapping to Android.
+
+The TTS low-RAM probe is injected at boot from `src/bootstrap/ttsMemoryProbe.ts` (the only place that reads `hardwareService.getAvailableMemoryGB()`), so `kokoroTts`/`ttsService` stay free of the hardware import graph. A unit test pins that wiring.
