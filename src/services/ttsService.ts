@@ -1,10 +1,10 @@
 /**
  * Speaking a message aloud.
  *
- * ONE engine speaks read-aloud: Kokoro when its weights are on the phone, else a registered
- * offline voice pack. Android's own TextToSpeech is never a fallback. The player
- * (stores/ttsPlayerStore) owns the bar's state; this file only turns text into speech and reports
- * progress back as a fraction of the text.
+ * Android's own TextToSpeech is the default engine: it works immediately, offline, with no
+ * download. Kokoro is used only when the person explicitly selects a Kokoro voice, and an
+ * offline voice pack can register itself. A failed Kokoro selection surfaces one error and
+ * stays stopped; it never swaps to Android behind the person's pick.
  *
  * `ttsEngine()` stays synchronous on purpose: the player can hand it an already registered engine
  * (an offline voice pack, or a test fake) without waiting a microtask. Preparing the neural engine
@@ -141,16 +141,22 @@ const kokoroEngine: TtsEngine = {
   speak: (text, handlers, options) => kokoroSpeak(text, handlers, options),
 };
 
-let activeEngine: TtsEngine | null | undefined;
-/** Someone other than Kokoro registered an engine (an offline voice pack, or a test fake). */
+let activeEngine: TtsEngine | null | undefined = systemTtsEngine();
+/** Someone other than the default registered an engine (an offline voice pack, or a test fake). */
 let externallyRegistered = false;
 
 /**
- * The engine that speaks a message: Kokoro once it loaded, or an offline voice pack registered
- * from outside. Null until then: Android's robotic TextToSpeech is never a silent fallback.
+ * The engine that speaks a message: by default Android's own TextToSpeech (when the phone has
+ * it), Kokoro once it loaded, or an offline voice pack registered from outside.
  */
 export function ttsEngine(): TtsEngine | null {
   return activeEngine ?? null;
+}
+
+/** Go back to Android's own engine (the default) after a Kokoro voice was selected. */
+export function selectSystemEngine(): void {
+  activeEngine = systemTtsEngine();
+  externallyRegistered = false;
 }
 
 /** Use `engine` for read aloud (null: none). The offline voice-pack layer registers its own. */

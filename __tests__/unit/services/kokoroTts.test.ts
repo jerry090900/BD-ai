@@ -54,12 +54,13 @@ describe('Kokoro voices', () => {
     setKokoroVoice(DEFAULT_KOKORO_VOICE);
   });
 
-  it('lists Bella as the picker row, then downloaded voices', () => {
+  it('lists Android (system) first, then Bella, then downloaded voices', () => {
     const options = readAloudVoiceOptions(['kokoro-en-us', 'af_bella']);
-    expect(options.map(option => option.id)).toEqual(['af_bella', 'kokoro-en-us']);
+    expect(options.map(option => option.id)).toEqual(['system', 'af_bella', 'kokoro-en-us']);
     expect(new Set(options.map(option => option.id)).size).toBe(options.length);
-    expect(options[0].name).toBe('Bella');
-    expect(options[1].name).toBe('Kokoro English (US)');
+    expect(options[0].name).toBe('Android (system)');
+    expect(options[1].name).toBe('Bella');
+    expect(options[2].name).toBe('Kokoro English (US)');
   });
 
   it('defaults to Bella', () => {

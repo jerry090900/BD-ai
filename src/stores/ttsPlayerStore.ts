@@ -17,6 +17,7 @@ import { create } from 'zustand';
 import {
   hasExternallyRegisteredEngine,
   prepareKokoroEngine,
+  selectSystemEngine,
   ttsEngine,
   type TtsPlayback,
   type WordBoundary,
@@ -30,6 +31,7 @@ import {
   registryModelIdForVoice,
   setKokoroDownloadPrompt,
   setKokoroVoice,
+  SYSTEM_VOICE_ID,
   voiceDisplayName,
   type VisemeFrame,
 } from '../services/kokoroTts';
@@ -402,6 +404,12 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         errorNotice: null,
       });
       if (hasExternallyRegisteredEngine()) {
+        speakFrom(0);
+        return;
+      }
+      if (get().voice === SYSTEM_VOICE_ID) {
+        // Android's own engine is the default: no pack, no download, no neural load.
+        selectSystemEngine();
         speakFrom(0);
         return;
       }

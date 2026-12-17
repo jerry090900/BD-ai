@@ -33,7 +33,7 @@ jest.mock('../../../src/services/kokoroTts', () => ({
 }));
 
 import { NativeEventEmitter, NativeModules } from 'react-native';
-import { systemTtsEngine } from '../../../src/services/ttsService';
+import { registerTtsEngine, selectSystemEngine, systemTtsEngine, ttsEngine } from '../../../src/services/ttsService';
 
 type Mocked = {
   __mockListeners: Record<string, Array<(...args: unknown[]) => void>>;
@@ -106,6 +106,17 @@ describe('systemTtsEngine timing', () => {
     const secondMax = Math.max(...secondOnTime.mock.calls.map(call => call[0] as number));
     // A short utterance cannot inherit the previous chunk's longer elapsed time.
     expect(secondMax).toBeLessThan(firstMax);
+  });
+
+  it('is the default engine at startup and can be taken back', () => {
+    // With the native module present, read aloud works with zero downloads.
+    expect(ttsEngine()).not.toBeNull();
+    const fake = { speak: jest.fn() };
+    registerTtsEngine(fake);
+    expect(ttsEngine()).toBe(fake);
+    selectSystemEngine();
+    expect(ttsEngine()).not.toBeNull();
+    expect(ttsEngine()).not.toBe(fake);
   });
 
   it('stops reporting after stop', () => {

@@ -39,6 +39,8 @@ export const KOKORO_MAX_CHUNK_LENGTH = 200;
 
 /** The voice used until the person picks another one. */
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
+/** The picker entry for Android's own TextToSpeech: the default engine, no download needed. */
+export const SYSTEM_VOICE_ID = 'system';
 
 /** The voices the read-aloud picker offers, with the label a person reads. */
 export const KOKORO_VOICE_OPTIONS = [{ id: 'af_bella', label: 'Bella' }] as const;
@@ -59,6 +61,7 @@ export function normalizeKokoroVoiceId(voiceId: string): string {
 /** A voice's human name ("Bella"), a pack's model name ("Kokoro English (UK)"), or its id. */
 export function voiceDisplayName(voiceId: string): string {
   const id = normalizeKokoroVoiceId(voiceId);
+  if (id === SYSTEM_VOICE_ID) return 'Android (system)';
   const option = KOKORO_VOICE_OPTIONS.find(item => item.id === id);
   if (option) return option.label;
   return findVoiceModel(id)?.name ?? id;
@@ -108,7 +111,12 @@ export function readAloudVoiceOptions(
   const registry = downloadedIds
     .filter(id => !KOKORO_VOICE_OPTIONS.some(option => option.id === id))
     .map(id => ({ id, name: findVoiceModel(id)?.name ?? id, hint: 'Downloaded voice' }));
-  return [...companion, ...registry];
+  return [
+    // Android's own engine first: it works immediately, offline, with no download.
+    { id: SYSTEM_VOICE_ID, name: 'Android (system)', hint: 'Speaks immediately, no download' },
+    ...companion,
+    ...registry,
+  ];
 }
 
 /**
