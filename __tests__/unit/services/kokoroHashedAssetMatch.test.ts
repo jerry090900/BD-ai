@@ -172,4 +172,19 @@ describe('hashed ExecuTorch cache names', () => {
     expect(executorch.createKokoroTextToSpeech).toHaveBeenCalledTimes(2);
     await dispose();
   });
+
+  it('waits for a pending release before creating the next pipeline on a switch', async () => {
+    const { initialize, dispose } = loadKokoro();
+    const executorch = require('react-native-executorch') as { createKokoroTextToSpeech: jest.Mock };
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    const first = await executorch.createKokoroTextToSpeech.mock.results[0].value;
+    // setVoice fires the release without awaiting it, then asks for the new voice.
+    void dispose();
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    expect(first.dispose).toHaveBeenCalled();
+    expect(first.dispose.mock.invocationCallOrder[0]).toBeLessThan(
+      executorch.createKokoroTextToSpeech.mock.invocationCallOrder[1],
+    );
+    await dispose();
+  });
 });

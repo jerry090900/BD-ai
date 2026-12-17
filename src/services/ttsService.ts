@@ -159,9 +159,9 @@ export function selectSystemEngine(): void {
   externallyRegistered = false;
 }
 
-/** Use `engine` for read aloud (null: none). The offline voice-pack layer registers its own. */
+/** Use `engine` for read aloud (null: go back to Android's own engine). Packs register their own. */
 export function registerTtsEngine(engine: TtsEngine | null): void {
-  activeEngine = engine;
+  activeEngine = engine ?? systemTtsEngine();
   externallyRegistered = engine !== null;
 }
 

@@ -127,10 +127,15 @@ describe('ttsPlayerStore seek and speed', () => {
     expect(state().progress).toBeGreaterThan(afterFirst);
   });
 
-  it('has no engine until one is registered: never Android system TTS', () => {
+  it('defaults to Android system TTS and returns to it when an offline pack is cleared', () => {
     registerTtsEngine(null);
+    // In Jest there is no native BdTts module, so the Android engine is null here...
     expect(ttsEngine()).toBeNull();
     registerTtsEngine(fakeEngine);
+    expect(ttsEngine()).toBe(fakeEngine);
+    // ...but clearing a pack must restore the default rather than kill read aloud.
+    registerTtsEngine(null);
+    expect(ttsEngine()).not.toBe(fakeEngine);
   });
 
   it('persists the controller style', () => {

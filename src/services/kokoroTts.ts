@@ -588,6 +588,10 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
   // The person's choice is never rewritten: the pipeline records which key it loaded, and
   // synthesis reads that, so picking another option always rebuilds with its own embedding.
 
+  // A voice switch may have fired a release that is still closing the old audio output; wait for
+  // it so the new pipeline gets a live context instead of racing the close.
+  if (disposing) await disposing;
+
   runtime.pipeline?.dispose();
   runtime.pipeline = null;
   runtime.loadedVoice = null;
@@ -869,14 +873,24 @@ export function kokoroSpeak(
   };
 }
 
+/** A disposal still in flight; a new pipeline waits for it so a fresh context is never dropped. */
+let disposing: Promise<void> | null = null;
+
 /** Release the pipeline and audio output (tests, or when the app frees memory). */
 export async function disposeKokoroEngine(): Promise<void> {
-  stopPlayback();
-  runtime.pipeline?.dispose();
-  runtime.pipeline = null;
-  runtime.loadedVoice = null;
-  if (runtime.audioContext) {
-    await runtime.audioContext.close().catch(() => undefined);
+  const work = (async (): Promise<void> => {
+    stopPlayback();
+    runtime.pipeline?.dispose();
+    runtime.pipeline = null;
+    runtime.loadedVoice = null;
+    // Take the context out of the runtime BEFORE closing it: a context created while the old
+    // close is pending must not be overwritten with null when the close resolves.
+    const context = runtime.audioContext;
     runtime.audioContext = null;
-  }
+    if (context) await context.close().catch(() => undefined);
+  })();
+  disposing = work.finally(() => {
+    if (disposing === work) disposing = null;
+  });
+  return disposing;
 }
