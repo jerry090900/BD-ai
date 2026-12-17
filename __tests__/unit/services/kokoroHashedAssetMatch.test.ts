@@ -120,7 +120,18 @@ describe('hashed ExecuTorch cache names', () => {
   });
 
   it('resolves a recorded hashed duration predictor (the real registry URL)', async () => {
-    expect(cacheName(DURATION_URL)).toMatch(/^\d+_duration_predictor_std_xnnpack_fp32\.pte$/);
+    // Pinned so a later "correction" can't drift from fetcher.ts's djb2.
+    expect(cacheName(DURATION_URL)).toBe('320016831_duration_predictor_std_xnnpack_fp32.pte');
+    const { initialize, dispose, warn } = loadKokoro();
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+    await dispose();
+  });
+
+  it('prefers the exact hash when a stale suffix file also exists, with no warning', async () => {
+    const stale = '/mock/cache/0123456789_duration_predictor_std_xnnpack_fp32.pte';
+    mockDiskFiles = [...allFiles(), stale];
+    mockRecordedPaths = mockDiskFiles;
     const { initialize, dispose, warn } = loadKokoro();
     await expect(initialize('af_bella')).resolves.toBe(true);
     expect(warn).not.toHaveBeenCalled();
