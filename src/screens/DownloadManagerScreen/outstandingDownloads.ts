@@ -55,7 +55,16 @@ export function outstandingDownloadItems(sources: OutstandingDownloadSources): D
   const queued = (sources.queued ?? []).filter(
     q => !startedKeys.has(q.modelKey) && notDownloaded(q),
   );
-  const voice = (sources.voice ?? []).filter(i => i.type === 'active' && notDownloaded(i));
+  // The store row and the voice service's own active row describe the same download. Keep the
+  // store row (it carries the measured rate) and drop the duplicate by uniform id.
+  const seenIds = new Set(started.map(downloadItemId));
+  const voice = (sources.voice ?? []).filter(i => {
+    if (i.type !== 'active' || !notDownloaded(i)) return false;
+    const id = downloadItemId(i);
+    if (seenIds.has(id)) return false;
+    seenIds.add(id);
+    return true;
+  });
   const search = (sources.search ?? []).filter(i => i.type === 'active');
 
   return [...started, ...queued, ...voice, ...search];

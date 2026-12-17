@@ -101,9 +101,7 @@ const loadKokoro = (): {
   warn: jest.Mock;
 } => {
   jest.resetModules();
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const kokoro = require('../../../src/services/kokoroTts') as typeof import('../../../src/services/kokoroTts');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const logger = require('../../../src/utils/logger').default as typeof import('../../../src/utils/logger').default;
   const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined) as jest.Mock;
   return {
@@ -159,6 +157,19 @@ describe('hashed ExecuTorch cache names', () => {
     expect(String(warn.mock.calls[0][0])).toContain('ambiguous');
     expect(String(warn.mock.calls[0][0])).toContain('1111111111_');
     expect(String(warn.mock.calls[0][0])).toContain('2222222222_');
+    await dispose();
+  });
+
+  it('disposes the pipeline on unload and rebuilds it for the next speak', async () => {
+    const { initialize, dispose } = loadKokoro();
+    const executorch = require('react-native-executorch') as { createKokoroTextToSpeech: jest.Mock };
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    expect(executorch.createKokoroTextToSpeech).toHaveBeenCalledTimes(1);
+    const first = await executorch.createKokoroTextToSpeech.mock.results[0].value;
+    await dispose();
+    expect(first.dispose).toHaveBeenCalled();
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    expect(executorch.createKokoroTextToSpeech).toHaveBeenCalledTimes(2);
     await dispose();
   });
 });

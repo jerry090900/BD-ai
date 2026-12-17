@@ -23,6 +23,7 @@ import {
 } from '../services/ttsService';
 import {
   addVisemeListener,
+  disposeKokoroEngine,
   getLastKokoroError,
   isKokoroVoiceMissing,
   normalizeKokoroVoiceId,
@@ -174,6 +175,14 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     playback = null;
   };
 
+  /**
+   * Free the neural pipeline (hundreds of MB) when nothing needs it any more: on stop/unload,
+   * on a voice switch, and when the message finishes. The next speak rebuilds it lazily.
+   */
+  const releaseKokoro = (): void => {
+    disposeKokoroEngine().catch(error => logger.warn('[TTS] releasing the neural voice failed:', error));
+  };
+
   /** The character the player is at now, from the timeline when it knows, else from progress. */
   const currentOffset = (): number => {
     const state = get();
@@ -314,6 +323,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
             elapsedSec: Math.max(lastKnownSec, state.elapsedSec),
             visemeFrame: { rms: 0, viseme: 'sil', voice: get().voice, speaking: false },
           }));
+          releaseKokoro();
         },
         onError: message => {
           playback = null;
@@ -322,6 +332,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
             errorNotice: message || 'The voice could not read this message.',
             visemeFrame: null,
           });
+          releaseKokoro();
         },
       },
       { speed: get().speed },
@@ -427,6 +438,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     },
     close: () => {
       stopPlayback();
+      releaseKokoro();
       stopDownloadWatch?.();
       stopDownloadWatch = null;
       timeline = [];
@@ -498,9 +510,12 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     setVoice: (voiceId: string) => {
       // The player and the saved choice both hold the migrated id, never a removed voice.
       const voice = normalizeKokoroVoiceId(voiceId);
+      const changed = voice !== get().voice;
       setKokoroVoice(voice);
       set({ voice, downloadNotice: null, errorNotice: null });
       saveTtsPreferences({ voice }).catch(() => undefined);
+      // A different voice means a different pipeline: free the old one before the next speak.
+      if (changed) releaseKokoro();
     },
     setWordHighlight: (enabled: boolean, color?: string | null) => {
       const highlightColor = color === undefined ? get().highlightColor : color;
