@@ -56,10 +56,12 @@ export function normalizeKokoroVoiceId(voiceId: string): string {
   return LEGACY_KOKORO_VOICES[voiceId] ?? voiceId;
 }
 
-/** A voice's human name ("Bella"), or its id when it is not one of the companion voices. */
+/** A voice's human name ("Bella"), a pack's model name ("Kokoro English (UK)"), or its id. */
 export function voiceDisplayName(voiceId: string): string {
   const id = normalizeKokoroVoiceId(voiceId);
-  return KOKORO_VOICE_OPTIONS.find(option => option.id === id)?.label ?? id;
+  const option = KOKORO_VOICE_OPTIONS.find(item => item.id === id);
+  if (option) return option.label;
+  return findVoiceModel(id)?.name ?? id;
 }
 
 /**
@@ -311,6 +313,23 @@ export function visemeFramesPerSecond(intervalMs: number = VISEME_INTERVAL_MS): 
 const basenameOf = (url: string): string => url.split('?')[0].split('/').pop() ?? '';
 
 /**
+ * djb2, mirrored from react-native-executorch's fetcher (`src/fetcher/fetcher.ts`). ExecuTorch
+ * caches every remote asset as `${djb2(urlWithoutQuery)}_${basename}`, so a record's paths carry
+ * a hash prefix and matching by bare basename finds nothing.
+ */
+const djb2 = (s: string): number => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h;
+};
+
+/** The exact file name ExecuTorch's fetcher gives a registry URL. */
+export function kokoroCacheName(url: string): string {
+  const urlWithoutQuery = url.split('?')[0];
+  return `${djb2(urlWithoutQuery)}_${basenameOf(urlWithoutQuery)}`;
+}
+
+/**
  * Basenames of every file in the directories a download recorded. A record written by an older
  * build may list fewer paths than the registry now expects (a phonemizer asset added later);
  * the files themselves are still on disk, so the pack must not look incomplete.
@@ -364,22 +383,48 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   for (const path of record.paths) byName.set(path.split('/').pop() ?? '', path);
   // Only read the pack directory when the record does not name a required file.
   let directory: Map<string, string> | null = null;
-  const findLocal = async (name: string): Promise<string | undefined> => {
-    const recorded = byName.get(name);
+  /**
+   * Resolve a registry URL to its file. The exact cached name wins silently. With no exact match,
+   * one `_basename` match is a stale hash and is used with one warning; several are ambiguous and
+   * treated as missing, with the directory listing logged so we never guess between versions.
+   */
+  const findLocal = async (url: string): Promise<string | undefined> => {
+    const base = basenameOf(url);
+    const exact = kokoroCacheName(url);
+    const recorded = byName.get(exact);
     if (recorded) return recorded;
+
     directory ??= await listRecordedDirectories(record.paths);
-    return directory.get(name);
+    const exactInDir = directory.get(exact);
+    if (exactInDir) return exactInDir;
+
+    const suffixMatches = [...directory.entries()].filter(([name]) => name.endsWith(`_${base}`));
+    if (suffixMatches.length === 1) {
+      const [name, path] = suffixMatches[0];
+      logger.warn(`[Kokoro] stale hash for ${base}: using ${name}`);
+      return path;
+    }
+    const listing = [...directory.keys()];
+    const detail = `${listing.length} file(s): ${listing.join(', ') || '(none)'}`;
+    if (suffixMatches.length > 1) {
+      logger.warn(`[Kokoro] ambiguous ${base}: ${suffixMatches.map(([name]) => name).join(', ')}; ${detail}`);
+    } else {
+      logger.warn(`[Kokoro] ${base} is not on disk; ${detail}`);
+    }
+    return undefined;
   };
 
   const modelPaths = registry.modelPaths as { durationPredictor?: string; synthesizer?: string } | undefined;
-  const durationPredictor = await findLocal(basenameOf(modelPaths?.durationPredictor ?? ''));
+  const durationPredictorUrl = modelPaths?.durationPredictor ?? '';
+  const durationPredictor = await findLocal(durationPredictorUrl);
   if (!durationPredictor) {
-    lastMissingModelAsset = basenameOf(modelPaths?.durationPredictor ?? 'duration predictor');
+    lastMissingModelAsset = basenameOf(durationPredictorUrl) || 'duration predictor';
     return null;
   }
-  const synthesizer = await findLocal(basenameOf(modelPaths?.synthesizer ?? ''));
+  const synthesizerUrl = modelPaths?.synthesizer ?? '';
+  const synthesizer = await findLocal(synthesizerUrl);
   if (!synthesizer) {
-    lastMissingModelAsset = basenameOf(modelPaths?.synthesizer ?? 'synthesizer');
+    lastMissingModelAsset = basenameOf(synthesizerUrl) || 'synthesizer';
     return null;
   }
 
@@ -387,7 +432,7 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   const registryPhonemizer = registry.phonemizer as Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(registryPhonemizer ?? {})) {
     if (typeof value === 'string' && /^https?:/i.test(value)) {
-      const local = await findLocal(basenameOf(value));
+      const local = await findLocal(value);
       if (!local) {
         lastMissingModelAsset = basenameOf(value); // every phonemizer asset is required
         return null;
@@ -401,7 +446,7 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   const voices: Record<string, string> = {};
   const registryVoices = registry.voices as Record<string, string> | undefined;
   for (const [id, url] of Object.entries(registryVoices ?? {})) {
-    const local = await findLocal(basenameOf(url));
+    const local = await findLocal(url);
     if (local) voices[id] = local;
   }
   for (const id of Object.keys(EXTRA_VOICES)) {

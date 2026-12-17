@@ -38,7 +38,8 @@ describe('Kokoro voices', () => {
 
   it('names the voice for its download notice', () => {
     expect(voiceDisplayName('af_bella')).toBe('Bella');
-    expect(voiceDisplayName('kokoro-en-us')).toBe('kokoro-en-us');
+    expect(voiceDisplayName('kokoro-en-us')).toBe('Kokoro English (US)');
+    expect(voiceDisplayName('kokoro-en-gb')).toBe('Kokoro English (UK)');
   });
 
   it('migrates the removed Nicole voice to Bella everywhere it is read', () => {
