@@ -355,6 +355,8 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         loading: false,
         speaking: false,
         downloadNotice: 'Kokoro voice is not downloaded yet. Downloading it now…',
+        // One clear reason beside the download progress: the pick failed, it did not swap.
+        errorNotice: 'The Kokoro voice is not downloaded. Open Models → Voice to download it.',
       });
       try {
         // Lazy: the download service pulls native modules this store does not need at rest.

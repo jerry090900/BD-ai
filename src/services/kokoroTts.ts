@@ -889,8 +889,9 @@ export async function disposeKokoroEngine(): Promise<void> {
     runtime.audioContext = null;
     if (context) await context.close().catch(() => undefined);
   })();
-  disposing = work.finally(() => {
-    if (disposing === work) disposing = null;
+  const pending = work.finally(() => {
+    if (disposing === pending) disposing = null;
   });
-  return disposing;
+  disposing = pending;
+  return pending;
 }

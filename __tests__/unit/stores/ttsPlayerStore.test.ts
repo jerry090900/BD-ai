@@ -8,10 +8,20 @@
 import { useTtsPlayerStore } from '../../../src/stores/ttsPlayerStore';
 import {
   registerTtsEngine,
+  setKokoroPrepareForTests,
   ttsEngine,
   type TtsEngine,
   type TtsHandlers,
 } from '../../../src/services/ttsService';
+
+// The download the failure path kicks off is a boundary: keep it out of the test.
+jest.mock('../../../src/services/modelDownloadService', () => ({
+  modelDownloadService: {
+    start: jest.fn(async () => undefined),
+    list: jest.fn(async () => []),
+    subscribe: jest.fn(() => () => undefined),
+  },
+}));
 
 const handlers: TtsHandlers[] = [];
 const speak = jest.fn((_text: string, next: TtsHandlers, _options?: { speed?: number }) => {
@@ -35,6 +45,11 @@ beforeEach(() => {
   useTtsPlayerStore.setState({ speed: 1, controllerStyle: 'bottom-pill' });
   handlers.length = 0;
   speak.mockClear();
+});
+
+afterEach(() => {
+  // The test seam never leaks into another test.
+  setKokoroPrepareForTests(null);
 });
 
 describe('ttsPlayerStore seek and speed', () => {
@@ -136,6 +151,28 @@ describe('ttsPlayerStore seek and speed', () => {
     // ...but clearing a pack must restore the default rather than kill read aloud.
     registerTtsEngine(null);
     expect(ttsEngine()).not.toBe(fakeEngine);
+  });
+
+  it('surfaces one error and stays stopped when an explicit Kokoro pick fails', async () => {
+    registerTtsEngine(null);
+    state().setVoice('af_bella');
+    setKokoroPrepareForTests(async () => false);
+    speak.mockClear();
+
+    state().start('m1', 'hello world');
+    // Let the async failure path (missing check + download kick-off) settle.
+    for (let i = 0; i < 5; i += 1) await new Promise(resolve => setTimeout(resolve, 0));
+
+    const settled = state();
+    expect(settled.errorNotice).toBeTruthy();
+    expect(settled.speaking).toBe(false);
+    expect(settled.paused).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+    // The Android default is still the engine; it was not used as a silent swap.
+    expect(ttsEngine()).toBeNull(); // null in Jest: no native BdTts module
+
+    setKokoroPrepareForTests(null);
+    registerTtsEngine(fakeEngine);
   });
 
   it('persists the controller style', () => {

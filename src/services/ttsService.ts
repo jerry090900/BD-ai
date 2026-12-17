@@ -144,6 +144,13 @@ const kokoroEngine: TtsEngine = {
 let activeEngine: TtsEngine | null | undefined = systemTtsEngine();
 /** Someone other than the default registered an engine (an offline voice pack, or a test fake). */
 let externallyRegistered = false;
+/** Test seam (like resetTtsPreferencesForTests): never set in production. */
+let kokoroPrepareOverride: (() => Promise<boolean>) | null = null;
+
+/** Test seam: replace Kokoro preparation; null restores the real path. */
+export function setKokoroPrepareForTests(prepare: (() => Promise<boolean>) | null): void {
+  kokoroPrepareOverride = prepare;
+}
 
 /**
  * The engine that speaks a message: by default Android's own TextToSpeech (when the phone has
@@ -177,6 +184,7 @@ export function hasExternallyRegisteredEngine(): boolean {
  * successful load is remembered.
  */
 export async function prepareKokoroEngine(): Promise<boolean> {
+  if (kokoroPrepareOverride) return kokoroPrepareOverride();
   if (activeEngine === kokoroEngine) return true;
   const ready = await initializeKokoroEngine(getCurrentKokoroVoice());
   if (!ready) return false;
