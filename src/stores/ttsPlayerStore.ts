@@ -25,6 +25,7 @@ import {
 import {
   addVisemeListener,
   disposeKokoroEngine,
+  getKokoroRamWarning,
   getLastKokoroError,
   isKokoroVoiceMissing,
   normalizeKokoroVoiceId,
@@ -88,6 +89,8 @@ interface TtsPlayerState {
   highlightColor: string | null;
   /** A short line while a missing voice downloads, else null. */
   downloadNotice: string | null;
+  /** A non-blocking warning (tight RAM), else null. */
+  ramNotice: string | null;
   /** Why read aloud could not speak (a native engine error), else null. */
   errorNotice: string | null;
   start: (messageId: string, text: string) => void;
@@ -134,6 +137,7 @@ const SETTLED_PLAYER_STATE = {
   speaking: false,
   paused: false,
   downloadNotice: null,
+  ramNotice: null,
   spokenWord: null,
   spokenRange: null,
 };
@@ -152,6 +156,7 @@ const IDLE_PLAYER_STATE = {
   spokenWord: null,
   spokenRange: null,
   downloadNotice: null,
+  ramNotice: null,
   errorNotice: null,
 };
 
@@ -403,6 +408,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         spokenWord: null,
         spokenRange: null,
         downloadNotice: null,
+        ramNotice: null,
         errorNotice: null,
       });
       if (hasExternallyRegisteredEngine()) {
@@ -418,6 +424,8 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
       prepareKokoroEngine()
         .then(ready => {
           if (ready) {
+            // A tight-RAM warning is shown, but playback still proceeds.
+            set({ ramNotice: getKokoroRamWarning() });
             speakFrom(0);
             return;
           }

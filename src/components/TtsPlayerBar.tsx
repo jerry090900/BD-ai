@@ -61,6 +61,7 @@ export const TtsPlayerBar: React.FC = () => {
   const elapsedSec = useTtsPlayerStore(state => state.elapsedSec);
   const speed = useTtsPlayerStore(state => state.speed);
   const downloadNotice = useTtsPlayerStore(state => state.downloadNotice);
+  const ramNotice = useTtsPlayerStore(state => state.ramNotice);
   const errorNotice = useTtsPlayerStore(state => state.errorNotice);
   const toggle = useTtsPlayerStore(state => state.toggle);
   const seekBy = useTtsPlayerStore(state => state.seekBy);
@@ -69,7 +70,7 @@ export const TtsPlayerBar: React.FC = () => {
 
   if (!visible) return null;
   const percent = Math.round(progress * 100);
-  const notice = errorNotice ?? downloadNotice;
+  const notice = errorNotice ?? ramNotice ?? downloadNotice;
   return (
     <View>
       {/* Notices live outside the pill: a long status string in the timer slot hid the controls. */}
@@ -77,7 +78,7 @@ export const TtsPlayerBar: React.FC = () => {
         <Text
           style={[themed.notice, errorNotice ? themed.noticeError : null]}
           numberOfLines={2}
-          testID={errorNotice ? 'tts-player-error' : 'tts-player-download'}
+          testID={errorNotice ? 'tts-player-error' : ramNotice ? 'tts-player-ram' : 'tts-player-download'}
           accessibilityRole={errorNotice ? 'alert' : undefined}
         >
           {notice}

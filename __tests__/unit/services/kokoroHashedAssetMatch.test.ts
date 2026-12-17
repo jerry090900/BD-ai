@@ -187,4 +187,18 @@ describe('hashed ExecuTorch cache names', () => {
     );
     await dispose();
   });
+
+  it('warns on tight RAM without blocking Kokoro or swapping engines', async () => {
+    const { initialize, dispose } = loadKokoro();
+    // The same module instance (no further reset): inject a lightweight probe.
+    const kokoro = require('../../../src/services/kokoroTts') as typeof import('../../../src/services/kokoroTts');
+    const executorch = require('react-native-executorch') as { createKokoroTextToSpeech: jest.Mock };
+    kokoro.setAvailableMemoryProbe(() => 0.25);
+    await expect(initialize('af_bella')).resolves.toBe(true);
+    expect(kokoro.getKokoroRamWarning()).toContain('Low memory');
+    // Warned, but still loaded Kokoro: it neither blocked nor swapped to Android.
+    expect(executorch.createKokoroTextToSpeech).toHaveBeenCalledTimes(1);
+    kokoro.setAvailableMemoryProbe(null);
+    await dispose();
+  });
 });

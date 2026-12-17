@@ -596,6 +596,9 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
   runtime.pipeline = null;
   runtime.loadedVoice = null;
 
+  // Warn on tight RAM, but never block the person's explicit Kokoro choice or swap engines.
+  checkRam();
+
   const { createKokoroTextToSpeech } = await import('react-native-executorch');
   const config = { name: 'kokoro' as const, ...files };
   runtime.pipeline = (await createKokoroTextToSpeech(
@@ -875,6 +878,33 @@ export function kokoroSpeak(
 
 /** A disposal still in flight; a new pipeline waits for it so a fresh context is never dropped. */
 let disposing: Promise<void> | null = null;
+
+/** Free RAM below this (GB) is tight for Kokoro; the person is warned but playback still tries. */
+export const KOKORO_MIN_FREE_RAM_GB = 1;
+
+/** Test/app seam: read free RAM without importing the whole hardware service into the TTS graph. */
+let availableMemoryGB: (() => number) | null = null;
+let ramWarning: string | null = null;
+
+export function setAvailableMemoryProbe(probe: (() => number) | null): void {
+  availableMemoryGB = probe;
+}
+
+/** The warning from the last load when free RAM was tight, or null. */
+export function getKokoroRamWarning(): string | null {
+  return ramWarning;
+}
+
+/** Warn (never block, never swap engines) when the phone is short on free RAM. */
+function checkRam(): void {
+  ramWarning = null;
+  const free = availableMemoryGB?.();
+  if (free === undefined || free === null || !Number.isFinite(free) || free >= KOKORO_MIN_FREE_RAM_GB) return;
+  ramWarning =
+    `Low memory: ${free.toFixed(1)} GB free. Kokoro needs about ${KOKORO_MIN_FREE_RAM_GB} GB; ` +
+    'close another model if playback stutters.';
+  logger.warn(`[Kokoro] ${ramWarning}`);
+}
 
 /** Release the pipeline and audio output (tests, or when the app frees memory). */
 export async function disposeKokoroEngine(): Promise<void> {

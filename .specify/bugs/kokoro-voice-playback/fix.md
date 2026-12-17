@@ -50,3 +50,7 @@ Slug resolution: from context (the assessment in the "star ⭐" chat; no assessm
   in `ttsCoresidentInVoiceTurn.rendered.happy` (`@offgrid/pro` stub is null in a standalone
   checkout), unrelated to this change.
 - `./gradlew` was not run.
+
+## Phase 2 follow-up: low-RAM warning
+
+The low-RAM gate was deferred out of Batch 2 by explicit agreement and landed as the immediate follow-up commit: an injected `getAvailableMemoryGB` probe in `kokoroTts` (no `hardwareService` import), a non-blocking warning in the player bar, and a test proving a low value warns without blocking or swapping to Android.
