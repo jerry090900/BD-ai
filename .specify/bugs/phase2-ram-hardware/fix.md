@@ -31,6 +31,9 @@ does not model. The behaviour is covered by:
   (background, denied notifications) resolves `false` and never interrupts generation.
 - JS: `generationKeepAlive.ts` with unit tests (off by default, starts/stops with the
   lifecycle, never from the background, survives refused/failed starts).
+- Tradeoff (non-blocking): returning to the foreground stops the service, and it is not
+  restarted if the same generation is backgrounded again (an FGS cannot legally start from
+  the background).
 
 ## Environment notes
 
