@@ -2,6 +2,7 @@ import React from 'react';
 import { useTextGenerationSettings } from '../../hooks/useTextGenerationSettings';
 import {
   BackendSelector,
+  KeepGenerationAliveToggle,
   LiteRTBackendSelector,
   ModelLoadingModeSelector,
   ShowGenerationDetailsToggle,
@@ -16,6 +17,7 @@ export const GeneralGenerationControls: React.FC = () => {
       {isLiteRT ? <LiteRTBackendSelector /> : <BackendSelector />}
       <ModelLoadingModeSelector />
       <ShowGenerationDetailsToggle />
+      <KeepGenerationAliveToggle />
     </>
   );
 };

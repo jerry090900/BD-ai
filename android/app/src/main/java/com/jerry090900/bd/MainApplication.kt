@@ -54,6 +54,7 @@ class MainApplication : Application(), ReactApplication {
           add(com.jerry090900.bd.bundledmodel.BundledModelPackage())
           add(com.jerry090900.bd.reinstall.ReinstallStorePackage())
           add(com.jerry090900.bd.tts.BdTtsPackage())
+          add(com.jerry090900.bd.keepalive.GenerationKeepAlivePackage())
         },
       // A fatal JS error still crashes the app, as React Native's default does, but with its JS
       // stack as frames so Play Console can show and group it.

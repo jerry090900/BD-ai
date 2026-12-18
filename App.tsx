@@ -42,6 +42,7 @@ import { registerCorePanels } from './src/bootstrap/corePanels';
 import { registerCapabilityWiring } from './src/bootstrap/capabilityWiring';
 import { installTtsMemoryProbe } from './src/bootstrap/ttsMemoryProbe';
 import { installLlmThreadProbe } from './src/bootstrap/llmThreadProbe';
+import { installGenerationKeepAlive } from './src/services/generationKeepAlive';
 import { useDownloadListeners } from './src/hooks/useDownloads';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSlot, SLOTS } from './src/bootstrap/slotRegistry';
@@ -358,6 +359,8 @@ function App() {
       installTtsMemoryProbe();
       // Same probe pattern for the thread default: resolved once here, no hardware import in llmHelpers.
       await installLlmThreadProbe();
+      // Optional foreground keep-alive for long generations (off unless the person turns it on).
+      installGenerationKeepAlive();
 
       const recommendation = hardwareService.getModelRecommendation();
       setModelRecommendation(recommendation);
