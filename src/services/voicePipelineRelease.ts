@@ -17,6 +17,8 @@ export async function releaseVoicePipelineForModelLoad(): Promise<void> {
   try {
     const player = useTtsPlayerStore.getState();
     // Only touch playback when it is actually in use: closing an idle bar would hide it.
+    // This stops read-aloud on ANY engine on purpose: a model load is heavy, and leaving a
+    // voice running next to it is what gets the app killed on an 8 GB phone.
     if (player.speaking || player.paused) player.close();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

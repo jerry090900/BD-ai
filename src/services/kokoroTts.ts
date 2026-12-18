@@ -908,6 +908,9 @@ function checkRam(): void {
 
 /** Release the pipeline and audio output (tests, or when the app frees memory). */
 export async function disposeKokoroEngine(): Promise<void> {
+  // Join an in-flight release instead of starting a second one: a caller that awaits this
+  // (a model load) must wait for the REAL audio-context close, not an immediately-resolved copy.
+  if (disposing) return disposing;
   const work = (async (): Promise<void> => {
     stopPlayback();
     runtime.pipeline?.dispose();

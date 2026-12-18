@@ -341,13 +341,6 @@ describe('buildModelParams', () => {
       setRecommendedThreadCountProbe(() => 6);
       expect(buildModelParams('/model.gguf', { nThreads: 8 }).nThreads).toBe(8);
     });
-
-    it.each([2, 4, 6, 8])('maps %i cores through the performance clamp', cores => {
-      const { clampPerformanceThreads } = require('../../../src/services/hardware');
-      const clamped = clampPerformanceThreads(cores, cores);
-      setRecommendedThreadCountProbe(() => clamped);
-      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(clamped);
-    });
   });
   it('uses provided nThreads and nBatch over defaults', () => {
     const params = buildModelParams('/model.gguf', { nThreads: 8, nBatch: 256 });
@@ -392,11 +385,19 @@ describe('buildModelParams', () => {
 });
 
 describe('captureGpuInfo', () => {
-  it('returns gpuEnabled=false when gpuAttemptFailed=true', () => {
-    const ctx = { gpu: true, reasonNoGPU: '', devices: [] } as any;
-    const info = captureGpuInfo(ctx, true, 32);
-    expect(info.gpuEnabled).toBe(false);
-    expect(info.activeGpuLayers).toBe(0);
+  it('reports the layers the context actually loaded, even after a failed first attempt', () => {
+    // The NPU attempt failed but the secondary GPU attempt served the load: those layers are real.
+    const gpuCtx = { gpu: true, reasonNoGPU: '', devices: ['OpenCL'] } as any;
+    const info = captureGpuInfo(gpuCtx, true, 32);
+    expect(info.gpuEnabled).toBe(true);
+    expect(info.activeGpuLayers).toBe(32);
+    expect(info.gpuAttemptFailed).toBe(true);
+
+    // A context that really is on CPU reports no active GPU layers.
+    const cpuCtx = { gpu: false, reasonNoGPU: 'No GPU', devices: [] } as any;
+    const cpu = captureGpuInfo(cpuCtx, true, 32);
+    expect(cpu.gpuEnabled).toBe(false);
+    expect(cpu.activeGpuLayers).toBe(0);
   });
 
   it('returns gpuEnabled=true when gpu available and layers > 0', () => {

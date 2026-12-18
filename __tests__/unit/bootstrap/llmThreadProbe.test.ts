@@ -22,4 +22,11 @@ describe('installLlmThreadProbe', () => {
     expect(probe()).toBe(6);
     expect(hardwareService.getRecommendedThreadCount).toHaveBeenCalled();
   });
+
+  it('leaves the probe null when the hardware read fails instead of aborting boot', async () => {
+    (hardwareService.getRecommendedThreadCount as jest.Mock).mockRejectedValueOnce(new Error('no sysfs'));
+    const spy = jest.spyOn(llmHelpers, 'setRecommendedThreadCountProbe').mockImplementation(() => undefined);
+    await expect(installLlmThreadProbe()).resolves.toBeUndefined();
+    expect(spy).toHaveBeenLastCalledWith(null);
+  });
 });

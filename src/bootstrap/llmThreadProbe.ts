@@ -9,8 +9,15 @@
  */
 import { hardwareService } from '../services';
 import { setRecommendedThreadCountProbe } from '../services/llmHelpers';
+import logger from '../utils/logger';
 
 export async function installLlmThreadProbe(): Promise<void> {
-  const threads = await hardwareService.getRecommendedThreadCount();
-  setRecommendedThreadCountProbe(() => threads);
+  try {
+    const threads = await hardwareService.getRecommendedThreadCount();
+    setRecommendedThreadCountProbe(() => threads);
+  } catch (error) {
+    // A hardware read must never abort the boot sequence: leave the probe null (default 4).
+    setRecommendedThreadCountProbe(null);
+    logger.warn('[LLM] thread recommendation unavailable; keeping the default:', error);
+  }
 }

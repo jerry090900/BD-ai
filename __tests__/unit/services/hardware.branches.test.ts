@@ -198,6 +198,15 @@ describe('HardwareService — branch coverage', () => {
       // 8 cores → floor(6.4) = 6
       expect(await hardwareService.getRecommendedThreadCount()).toBe(6);
     });
+
+    it('threads the performance cluster on a big.LITTLE phone (4 of 8 cores → 4)', async () => {
+      Platform.OS = 'android';
+      mockedRNFS.readFile.mockResolvedValueOnce(
+        Array.from({ length: 8 }, (_, i) => `processor\t: ${i}`).join('\n') as any,
+      );
+      jest.spyOn(hardwareService, 'getPerformanceCoreCount').mockResolvedValueOnce(4);
+      expect(await hardwareService.getRecommendedThreadCount()).toBe(4);
+    });
   });
 
   describe('clampPerformanceThreads (4–6, bounded by the phone)', () => {

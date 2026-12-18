@@ -323,7 +323,9 @@ export function captureGpuInfo(
   const nativeGpuAvailable = context.gpu ?? false;
   const gpuReason = (context as any).reasonNoGPU ?? '';
   const gpuDevices = (context as any).devices ?? [];
-  const activeGpuLayers = gpuAttemptFailed ? 0 : nGpuLayers;
+  // What the context ACTUALLY has, not what the first attempt did: when the NPU fails but the
+  // secondary GPU attempt serves the load, the GPU layers are real and must be reported as such.
+  const activeGpuLayers = nativeGpuAvailable ? nGpuLayers : 0;
   const gpuEnabled = nativeGpuAvailable && activeGpuLayers > 0;
   return { gpuEnabled, gpuReason, gpuDevices, activeGpuLayers, gpuAttemptFailed };
 }
