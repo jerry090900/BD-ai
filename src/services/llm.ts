@@ -259,9 +259,13 @@ class LLMService {
       const requested = useAppStore.getState().settings.inferenceBackend;
       if (requested && requested !== INFERENCE_BACKENDS.CPU) {
         const reason = gpuInfo.gpuReason || acceleratorError || 'The accelerator did not start.';
-        logger.warn(`[LLM] ${requested} fell back to CPU; saving the CPU backend. Reason: ${reason}`);
+        // The reason to stop retrying is the ACCELERATOR that failed (the NPU), not the backend
+        // that actually served the load: a successful secondary GPU attempt must not be saved
+        // as CPU, or the phone loses the GPU it just proved works.
+        const landedBackend = nGpuLayers > 0 ? INFERENCE_BACKENDS.OPENCL : INFERENCE_BACKENDS.CPU;
+        logger.warn(`[LLM] ${requested} fell back to ${landedBackend}; saving it. Reason: ${reason}`);
         useAppStore.getState().updateSettings({
-          inferenceBackend: INFERENCE_BACKENDS.CPU,
+          inferenceBackend: landedBackend,
           acceleratorFallback: {
             requestedBackend: requested,
             reason,

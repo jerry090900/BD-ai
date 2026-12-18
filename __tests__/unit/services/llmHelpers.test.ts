@@ -14,6 +14,7 @@ import {
   logContextMetadata,
   initContextWithFallback,
   completionEnd,
+  setRecommendedThreadCountProbe,
 } from '../../../src/services/llmHelpers';
 import { Platform } from 'react-native';
 import { INFERENCE_BACKENDS } from '../../../src/types';
@@ -324,6 +325,30 @@ describe('getModelMaxContext — alternative metadata keys', () => {
 });
 
 describe('buildModelParams', () => {
+  describe('thread default', () => {
+    afterEach(() => setRecommendedThreadCountProbe(null));
+
+    it('falls back to 4 when no probe is installed', () => {
+      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(4);
+    });
+
+    it('uses the boot probe as the default', () => {
+      setRecommendedThreadCountProbe(() => 6);
+      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(6);
+    });
+
+    it('keeps a user-chosen nThreads over the probe', () => {
+      setRecommendedThreadCountProbe(() => 6);
+      expect(buildModelParams('/model.gguf', { nThreads: 8 }).nThreads).toBe(8);
+    });
+
+    it.each([2, 4, 6, 8])('maps %i cores through the performance clamp', cores => {
+      const { clampPerformanceThreads } = require('../../../src/services/hardware');
+      const clamped = clampPerformanceThreads(cores, cores);
+      setRecommendedThreadCountProbe(() => clamped);
+      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(clamped);
+    });
+  });
   it('uses provided nThreads and nBatch over defaults', () => {
     const params = buildModelParams('/model.gguf', { nThreads: 8, nBatch: 256 });
     expect(params.nThreads).toBe(8);
@@ -525,7 +550,21 @@ describe('initContextWithFallback — HTP device stripping and timeout', () => {
 
     const cpuCall = mockedInitLlama.mock.calls[1][0] as Record<string, unknown>;
     expect(cpuCall.devices).toBeUndefined();
+    expect(cpuCall.no_gpu_devices).toBe(true);
     expect(cpuCall.n_gpu_layers).toBe(0);
+  });
+
+  it('reports the NPU failure when the secondary GPU fallback succeeds', async () => {
+    mockedInitLlama.mockRejectedValueOnce(new Error('NPU init timed out'));
+    mockedInitLlama.mockResolvedValueOnce({ gpu: true, release: jest.fn() } as any);
+
+    const result = await initContextWithFallback(baseParams, 2048, 99, 33);
+
+    // The GPU context works, but the NPU attempt DID fail: without this the next prompt
+    // retries the NPU and times out again.
+    expect(result.gpuAttemptFailed).toBe(true);
+    expect(result.attemptedGpuLayers).toBe(33);
+    expect(result.acceleratorError).toMatch(/NPU/);
   });
 
   it('does not retry at a smaller context when both backends fail', async () => {

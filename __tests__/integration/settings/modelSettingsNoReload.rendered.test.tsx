@@ -56,6 +56,13 @@ it('opening and leaving Model settings without edits changes no setting and relo
 
   const view = render(withNavigator(React.createElement(ModelSettingsScreen)));
   fireEvent.press(view.getByTestId('model-settings-tab-text'));
+  // The model loader and the chat's queue are the only paths that could reload or re-send
+  // anything from here: watch them explicitly rather than trusting the absence of a call.
+  const { activeModelService } = require('../../../src/services');
+  const { generationService } = require('../../../src/services/generationService');
+  const loadTextModel = jest.spyOn(activeModelService, 'loadTextModel');
+  const unloadTextModel = jest.spyOn(activeModelService, 'unloadTextModel');
+  const drainQueue = jest.spyOn(generationService, 'drainQueue');
   // The header is read: the slider now shows the model's real ceiling …
   await waitFor(() =>
     expect(view.getByTestId('llama-context-length-slider').props.maximumValue).toBe(4096),
@@ -65,5 +72,8 @@ it('opening and leaving Model settings without edits changes no setting and relo
 
   expect(useAppStore.getState().settings).toEqual(before);
   expect(boundary.llama!.module.initLlama).not.toHaveBeenCalled();
+  expect(loadTextModel).not.toHaveBeenCalled();
+  expect(unloadTextModel).not.toHaveBeenCalled();
+  expect(drainQueue).not.toHaveBeenCalled();
   expect(useAppStore.getState().loadedTextModelId).toBeNull();
 });

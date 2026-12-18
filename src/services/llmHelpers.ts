@@ -35,7 +35,18 @@ function contextUsesHtp(context: LlamaContext): boolean {
 export const CONTEXT_PROMPT_BUDGET_RATIO = 0.55;
 const DEFAULT_THREADS = 4; // targets performance cores only; over-threading onto efficiency cores (A520) hurts
 const DEFAULT_GPU_LAYERS = Platform.OS === 'ios' ? 99 : 0;
-function getOptimalThreadCount(): number { return DEFAULT_THREADS; }
+/**
+ * The phone's recommended thread count, injected at boot (hardwareService is async and heavy:
+ * importing it here would drag device-info and the model catalog into the load path).
+ * Null keeps the conservative default; a user-chosen nThreads always wins over both.
+ */
+let recommendedThreadCountProbe: (() => number) | null = null;
+export function setRecommendedThreadCountProbe(probe: (() => number) | null): void {
+  recommendedThreadCountProbe = probe;
+}
+function getOptimalThreadCount(): number {
+  return recommendedThreadCountProbe?.() ?? DEFAULT_THREADS;
+}
 /** nBatch 0 is "auto": the shared backend row's batch (128 on HTP, 512 on CPU, OpenCL, Metal). */
 export function batchForBackend(nBatch: number | undefined, backend: string | undefined): number {
   if (nBatch) return nBatch;
@@ -267,7 +278,9 @@ export async function initContextWithFallback(
       try {
         logger.warn('[LLM] NPU initialization failed; trying the supported GPU backend');
         const context = await tryGpuInit(initLlama({ ...gpuParams, n_ctx: contextLength, n_gpu_layers: fallbackGpuLayers } as any), fallbackGpuLayers);
-        return { context, gpuAttemptFailed: false, actualLength: contextLength, attemptedGpuLayers: fallbackGpuLayers };
+        // The NPU attempt DID fail even though this one succeeded: report it, so the caller can
+        // stop retrying the NPU (and timing out) on every prompt. The GPU context itself is fine.
+        return { context, gpuAttemptFailed: true, actualLength: contextLength, attemptedGpuLayers: fallbackGpuLayers, acceleratorError: 'NPU initialization failed; using the GPU backend.' };
       } catch (fallbackError) {
         logger.warn('[LLM] GPU fallback failed:', fallbackError);
       }
@@ -277,6 +290,9 @@ export async function initContextWithFallback(
       // Strip devices — HTP requires n_gpu_layers > 0; CPU fallback must not request it
       const cpuParams = { ...(params as Record<string, unknown>) };
       delete cpuParams.devices;
+      // …and say so explicitly: llama.rn then forces n_gpu_layers = 0 instead of resolving a
+      // device list that could still pick an accelerator.
+      cpuParams.no_gpu_devices = true;
       const context = await initLlama({ ...cpuParams, n_ctx: contextLength, n_gpu_layers: 0 } as any);
       logger.log('[LLM] CPU init succeeded');
       return { context, gpuAttemptFailed, actualLength: contextLength, attemptedGpuLayers: 0, acceleratorError: gpuAttemptFailed ? gpuMsg : undefined };
