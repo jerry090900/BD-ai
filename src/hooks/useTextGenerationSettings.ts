@@ -80,7 +80,6 @@ export function useTextGenerationSettings() {
 
   const temperature = settings.temperature ?? DEFAULT_SETTINGS.temperature;
   const maxTokens = settings.maxTokens ?? DEFAULT_SETTINGS.maxTokens;
-  const reasoningBudget = settings.reasoningBudget ?? 0;
   const maxToolCalls = settings.maxToolCalls ?? DEFAULT_SETTINGS.maxToolCalls;
   const contextLength =
     settings.contextLength ?? DEFAULT_SETTINGS.contextLength;
@@ -93,20 +92,11 @@ export function useTextGenerationSettings() {
       : headerContext?.path === selectedPath ? headerContext.max : null
     : modelMaxContext;
   const llamaModelLimit = selectedModelLimit ?? Math.max(maxTokens, contextLength, 512);
-
-  useEffect(() => {
-    if (isLiteRT) return;
-    const nextContext = selectedModelLimit ? Math.min(contextLength, selectedModelLimit) : contextLength;
-    const nextMaxTokens = Math.min(maxTokens, nextContext);
-    const nextBudget = reasoningBudget > 0 ? Math.min(reasoningBudget, nextMaxTokens) : reasoningBudget;
-    if (nextContext !== contextLength || nextMaxTokens !== maxTokens || nextBudget !== reasoningBudget) {
-      updateSettings({
-        ...(nextContext !== contextLength ? { contextLength: nextContext } : {}),
-        ...(nextMaxTokens !== maxTokens ? { maxTokens: nextMaxTokens } : {}),
-        ...(nextBudget !== reasoningBudget ? { reasoningBudget: nextBudget } : {}),
-      });
-    }
-  }, [isLiteRT, selectedModelLimit, contextLength, maxTokens, reasoningBudget, updateSettings]);
+  // The stored context can be above what this model supports (an older build, or a model picked
+  // after the value was set). Clamp for DISPLAY and for writes the person makes here, but never
+  // persist it on mount: a silent write turns opening Model settings into a settings change, and
+  // the chat then treats it as pending and may reload or re-run the previous prompt.
+  const effectiveContextLength = Math.min(contextLength, llamaModelLimit);
 
   const liteRTTemperature =
     settings.liteRTTemperature ?? DEFAULT_SETTINGS.liteRTTemperature;
@@ -120,12 +110,6 @@ export function useTextGenerationSettings() {
     ? liteRTService.getContextUsage().max : null;
   const liteRTLimitDescription = liteRTKnownLimit ? `Model limit: ${liteRTKnownLimit} tokens.` : 'Model limit unavailable.';
   const liteRTLoadedDescription = liteRTLoadedContext ? ` Loaded context: ${liteRTLoadedContext} tokens.` : '';
-
-  useEffect(() => {
-    if (isLiteRT && liteRTKnownLimit && liteRTMaxTokens > liteRTKnownLimit) {
-      updateSettings({ liteRTMaxTokens: liteRTKnownLimit });
-    }
-  }, [isLiteRT, liteRTKnownLimit, liteRTMaxTokens, updateSettings]);
 
   const toolCalls = {
     key: 'maxToolCalls',
@@ -158,23 +142,23 @@ export function useTextGenerationSettings() {
       description: 'How long one reply can get.',
       // Clamped for DISPLAY too: a value stored by an older build (or before the context came
       // down) must not render past the end of its own slider.
-      value: Math.min(maxTokens, maxTokensCeiling(contextLength)),
+      value: Math.min(maxTokens, maxTokensCeiling(effectiveContextLength)),
       min: MIN_MAX_TOKENS,
-      max: Math.min(llamaModelLimit, maxTokensCeiling(contextLength)),
+      max: Math.min(llamaModelLimit, maxTokensCeiling(effectiveContextLength)),
       step: 64,
       formatValue: formatMaxTokens,
       // Clamped on WRITE as well as on display: the slider cannot reach an illegal value, but
       // nothing else should be able to store one either.
       onChange: (value: number) =>
         updateSettings({
-          maxTokens: Math.min(value, maxTokensCeiling(contextLength)),
+          maxTokens: Math.min(value, maxTokensCeiling(effectiveContextLength)),
         }),
     },
     contextLength: {
       key: 'contextLength',
       label: 'Context length',
       description: 'How much of the chat it remembers. More uses more memory and reloads the model.',
-      value: Math.min(contextLength, llamaModelLimit),
+      value: effectiveContextLength,
       min: 512,
       max: llamaModelLimit,
       step: 1024,
