@@ -28,6 +28,7 @@ import { saveKvSession, loadKvSession } from './kvSessionStore';
 import { readModelFileType } from './modelHeader';
 import { installedMtpHeadPath } from './mtpHeads';
 import { resolveSpeculative } from './mtpDetection';
+import { releaseVoicePipelineForModelLoad } from './voicePipelineRelease';
 import { copiedLoadEnded, copiedLoadStarted, startsInLowMemory } from './lowMemoryLoads';
 import type { StreamToken } from './llmStreamTypes';
 export type { StreamToken };
@@ -284,6 +285,9 @@ class LLMService {
       await mutex.ready;
       // Re-check after acquiring mutex — another call may have loaded the same model
       if (this.context && this.currentModelPath === modelPath && !this.contextUnusable) return;
+      // Free the voice pipeline (and its audio context) BEFORE the memory check: the check must
+      // see the RAM this actually frees. Bounded inside, so a stuck TTS close cannot hang a load.
+      await releaseVoicePipelineForModelLoad();
       // Check the new model fits BEFORE releasing the current one: a refused switch must leave the
       // chat on the model it had, not on nothing. The current model's memory is counted as coming
       // back, since a switch that goes ahead releases it first. A context that stopped answering is

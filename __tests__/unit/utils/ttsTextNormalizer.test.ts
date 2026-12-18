@@ -112,7 +112,11 @@ describe('normalizeTtsText', () => {
   });
 
   it('never reads list markers, checkboxes or horizontal rules aloud', () => {
-    expect(normalizeTtsText('- one\n* two\n+ three')).toBe('one\ntwo\nthree');
+    // A bullet is a spoken sentence: a missing full stop is added so adjacent bullets do not
+    // run together ("in projects make images") …
+    expect(normalizeTtsText('- one\n* two\n+ three')).toBe('one.\ntwo.\nthree.');
+    // … but an already-terminated bullet and a bare number are left as they are.
+    expect(normalizeTtsText('- one.\n- 42\n- three:')).toBe('one.\n42\nthree:');
     expect(normalizeTtsText('[x] done\n[ ] todo')).toBe('done\ntodo');
     expect(normalizeTtsText('above\n\n---\n\nbelow')).toBe('above\n\nbelow');
   });
