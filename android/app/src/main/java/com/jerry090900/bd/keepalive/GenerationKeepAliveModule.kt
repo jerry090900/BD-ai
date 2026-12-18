@@ -30,6 +30,8 @@ class GenerationKeepAliveModule(private val context: ReactApplicationContext) :
             promise.resolve(true)
         } catch (error: RuntimeException) {
             val denied = error is SecurityException ||
+                // API 26-30 report a refused start as a plain IllegalStateException.
+                error is IllegalStateException ||
                 (Build.VERSION.SDK_INT >= 31 && error is ForegroundServiceStartNotAllowedException)
             if (!denied) {
                 promise.reject("keepalive_failed", error)

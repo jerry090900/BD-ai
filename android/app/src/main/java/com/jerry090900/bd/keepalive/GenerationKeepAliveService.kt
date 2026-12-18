@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
@@ -70,7 +71,13 @@ class GenerationKeepAliveService : Service() {
             .setContentText("BD keeps generating while you are away.")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, android.R.drawable.ic_media_pause),
+                    "Stop",
+                    stopIntent,
+                ).build(),
+            )
             .build()
         val type = if (Build.VERSION.SDK_INT >= 34) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING

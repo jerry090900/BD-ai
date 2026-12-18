@@ -1,11 +1,14 @@
 jest.mock('react-native', () => ({
-  AppState: { currentState: 'active' },
+  AppState: {
+    currentState: 'active',
+    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
   NativeModules: {
     GenerationKeepAlive: { start: jest.fn(async () => true), stop: jest.fn(async () => true) },
   },
 }));
 jest.mock('../../../src/stores/appStore', () => ({
-  useAppStore: { getState: jest.fn() },
+  useAppStore: { getState: jest.fn(), subscribe: jest.fn() },
 }));
 jest.mock('../../../src/services/generationService', () => ({
   generationService: { subscribe: jest.fn() },
@@ -26,16 +29,34 @@ const native = NativeModules.GenerationKeepAlive as unknown as {
 };
 const getState = useAppStore.getState as jest.Mock;
 const subscribe = generationService.subscribe as jest.Mock;
+const subscribeSettings = useAppStore.subscribe as jest.Mock;
 
-/** Install the lifecycle listener the app installs at boot and return its emitter. */
-const install = (): ((state: { isGenerating: boolean }) => void) => {
+type SettingsListener = (
+  state: { settings: { keepGenerationAlive?: boolean } },
+  previous: { settings: { keepGenerationAlive?: boolean } },
+) => void;
+
+/** Install the listeners the app installs at boot and hand them back. */
+const install = () => {
   let emit: ((state: { isGenerating: boolean }) => void) | null = null;
+  let emitSettings: SettingsListener | null = null;
   subscribe.mockImplementation((listener: (state: { isGenerating: boolean }) => void) => {
     emit = listener;
     return jest.fn();
   });
+  subscribeSettings.mockImplementation((listener: SettingsListener) => {
+    emitSettings = listener;
+    return jest.fn();
+  });
   installGenerationKeepAlive();
-  return emit!;
+  const appStateListener = (AppState.addEventListener as jest.Mock).mock.calls.at(-1)?.[1] as
+    | ((next: string) => void)
+    | undefined;
+  return {
+    emit: emit!,
+    emitSettings: emitSettings!,
+    appState: appStateListener!,
+  };
 };
 
 describe('generation keep-alive', () => {
@@ -47,14 +68,14 @@ describe('generation keep-alive', () => {
   });
 
   it('does nothing while the option is off (the default)', () => {
-    const emit = install();
+    const { emit } = install();
     emit({ isGenerating: true });
     expect(native.start).not.toHaveBeenCalled();
   });
 
   it('starts for a visible generation and stops when it ends', async () => {
     getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
-    const emit = install();
+    const { emit } = install();
 
     emit({ isGenerating: true });
     await Promise.resolve();
@@ -68,7 +89,7 @@ describe('generation keep-alive', () => {
   it('never starts from the background', async () => {
     getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
     (AppState as { currentState: string }).currentState = 'background';
-    const emit = install();
+    const { emit } = install();
 
     emit({ isGenerating: true });
     await Promise.resolve();
@@ -78,7 +99,7 @@ describe('generation keep-alive', () => {
   it('survives a refused start (background start or denied notifications)', async () => {
     getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
     native.start.mockResolvedValueOnce(false);
-    const emit = install();
+    const { emit } = install();
 
     emit({ isGenerating: true });
     await Promise.resolve();
@@ -91,10 +112,36 @@ describe('generation keep-alive', () => {
   it('survives a native start error without touching generation', async () => {
     getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
     native.start.mockRejectedValueOnce(new Error('boom'));
-    const emit = install();
+    const { emit } = install();
 
     expect(() => emit({ isGenerating: true })).not.toThrow();
     await Promise.resolve();
     await expect(stopGenerationKeepAlive()).resolves.toBeUndefined();
+  });
+
+  it('stops a running service when the option is turned off mid-generation', async () => {
+    getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
+    const { emit, emitSettings } = install();
+    emit({ isGenerating: true });
+    await Promise.resolve();
+
+    getState.mockReturnValue({ settings: { keepGenerationAlive: false } });
+    emitSettings(
+      { settings: { keepGenerationAlive: false } },
+      { settings: { keepGenerationAlive: true } },
+    );
+    await Promise.resolve();
+    expect(native.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops on returning to the foreground (also after an Android timeout)', async () => {
+    getState.mockReturnValue({ settings: { keepGenerationAlive: true } });
+    const { emit, appState } = install();
+    emit({ isGenerating: true });
+    await Promise.resolve();
+
+    appState('active');
+    await Promise.resolve();
+    expect(native.stop).toHaveBeenCalledTimes(1);
   });
 });
