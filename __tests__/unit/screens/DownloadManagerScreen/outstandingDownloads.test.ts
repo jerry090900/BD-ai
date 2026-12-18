@@ -36,6 +36,23 @@ describe('outstandingDownloadItems', () => {
     expect(ids(items)).toEqual(['text:o/run/a.gguf', 'text:o/pause/b.gguf', 'text:o/fail/c.gguf']);
   });
 
+  it('keeps one row when the store and the voice service report the same download', () => {
+    const items = outstandingDownloadItems({
+      downloads: {
+        'voice/kokoro/pack': entry('voice/kokoro/pack', 'running', {
+          modelType: 'tts',
+          modelId: 'kokoro-en-us',
+          bytesPerSecond: 5,
+        }),
+      },
+      completed: [],
+      voice: [row({ modelType: 'tts', modelId: 'kokoro-en-us', status: 'downloading' })],
+    });
+    expect(items).toHaveLength(1);
+    // The store row wins: it is the one that carries the measured rate.
+    expect(items[0].bytesPerSecond).toBe(5);
+  });
+
   it('adds queued, voice and search rows once per model, never one already started or downloaded', () => {
     const items = outstandingDownloadItems({
       downloads: { 'o/run/a.gguf': entry('o/run/a.gguf', 'running') },

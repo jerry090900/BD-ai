@@ -318,3 +318,31 @@ describe('remove', () => {
     expect(useDownloadStore.getState().downloads).toBe(before);
   });
 });
+
+describe('download speed sampling', () => {
+  const MAX = 200 * 1024 * 1024;
+  const speed = () => useDownloadStore.getState().downloads['author/model/model.gguf'].bytesPerSecond;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('keeps the last speed for a burst inside the minimum window (no GB/s spike)', () => {
+    let now = 1_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    useDownloadStore.getState().add(makeEntry({ status: 'running' }));
+    useDownloadStore.getState().updateProgress('dl-1', 1_000, 1000);
+    now = 1_050;
+    // A late totalBytes HEAD / flushed buffer: 500 MB in 50 ms.
+    useDownloadStore.getState().updateProgress('dl-1', 500_000_000, 1000);
+    expect(speed() ?? 0).toBeLessThanOrEqual(MAX);
+  });
+
+  it('clamps a real but implausible rate to the ceiling', () => {
+    let now = 1_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    useDownloadStore.getState().add(makeEntry({ status: 'running' }));
+    useDownloadStore.getState().updateProgress('dl-1', 0, 1000);
+    now = 2_000;
+    useDownloadStore.getState().updateProgress('dl-1', 500_000_000, 1000);
+    expect(speed()).toBe(MAX);
+  });
+});

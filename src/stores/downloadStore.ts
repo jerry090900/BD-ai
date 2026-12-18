@@ -34,20 +34,36 @@ interface DownloadStoreState {
   remove: (modelKey: ModelKey) => void
 }
 
+/** A phone link cannot deliver more than this; anything faster is a sampling artefact. */
+const MAX_RATE_BYTES_PER_SECOND = 200 * 1024 * 1024;
+/** Below this window a delta is a buffered burst, not a rate; keep the last good sample. */
+const MIN_RATE_WINDOW_MS = 250;
+
 function rateFields(
   entry: DownloadEntry,
   currentBytes: number,
   sampledAtMs = Date.now(),
 ): Pick<DownloadEntry, 'rateSample' | 'bytesPerSecond'> {
-  const measured = sampleProgressRate(entry.rateSample, {
+  const previous = entry.rateSample;
+  const elapsedMs = previous ? sampledAtMs - previous.sampledAtMs : Number.POSITIVE_INFINITY;
+  // A late totalBytes HEAD or a flushed buffer can deliver a huge delta in a few milliseconds.
+  // Waiting for a real window (and keeping the old sample) stops the bogus GB/s spike.
+  if (previous && elapsedMs < MIN_RATE_WINDOW_MS) {
+    return { rateSample: previous, bytesPerSecond: entry.bytesPerSecond };
+  }
+  const measured = sampleProgressRate(previous, {
     currentBytes,
     sampledAtMs,
   });
+  const clamped =
+    measured.bytesPerSecond === undefined
+      ? undefined
+      : Math.min(measured.bytesPerSecond, MAX_RATE_BYTES_PER_SECOND);
   return {
     rateSample: measured.sample,
     // A burst of updates in the same millisecond cannot measure a rate; keep the last one
     // instead of blanking the speed to nothing (which read as a stuck "0 B/s").
-    bytesPerSecond: measured.bytesPerSecond ?? entry.bytesPerSecond,
+    bytesPerSecond: clamped ?? entry.bytesPerSecond,
   };
 }
 

@@ -7,7 +7,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import logger from '../utils/logger';
-import { normalizeKokoroVoiceId } from './kokoroTts';
+import { normalizeKokoroVoiceId, SYSTEM_VOICE_ID } from './kokoroTts';
 
 const STORAGE_KEY = 'tts-preferences';
 
@@ -21,8 +21,10 @@ const STORAGE_KEY = 'tts-preferences';
 export type TtsControllerStyle = 'bottom-pill' | 'top-bar' | 'button-only' | 'floating';
 
 export interface TtsPreferences {
-  /** The active Kokoro voice id (e.g. 'af_bella'). */
+  /** The active read-aloud choice: `system` (Android's own TTS) or a Kokoro voice id. */
   voice: string;
+  /** 0 until the one-time `af_bella` → `system` upgrade ran; then 1, so it never runs again. */
+  voiceMigration: number;
   /** Show the word being spoken highlighted inside the message. */
   wordHighlight: boolean;
   /** Highlight color; null means "match the UI" (the theme's accent). */
@@ -38,7 +40,9 @@ export interface TtsPreferences {
 }
 
 export const DEFAULT_TTS_PREFERENCES: TtsPreferences = {
-  voice: 'af_bella',
+  // Android's own engine is the default: read aloud works immediately, offline, no download.
+  voice: SYSTEM_VOICE_ID,
+  voiceMigration: 1,
   wordHighlight: false,
   highlightColor: null,
   askedHighlight: false,
@@ -79,9 +83,20 @@ export function loadTtsPreferences(): Promise<TtsPreferences> {
       .then(async raw => {
         const stored = raw ? (JSON.parse(raw) as Partial<TtsPreferences>) : {};
         cached = { ...DEFAULT_TTS_PREFERENCES, ...stored, ...pendingPatch };
+        const storedVoice = stored.voice;
         // A voice saved by an older build (Nicole) migrates to its replacement on read.
         cached = { ...cached, voice: normalizeKokoroVoiceId(cached.voice) };
-        if (stored.voice !== undefined && stored.voice !== cached.voice) {
+        // One-time upgrade: an install that had Kokoro's Bella saved moves to Android's own TTS.
+        // The flag makes it one-time: picking Bella afterwards persists as Bella.
+        const needsMigration =
+          storedVoice !== undefined &&
+          (stored.voiceMigration ?? 0) < 1 &&
+          pendingPatch.voice === undefined;
+        if (needsMigration) {
+          if (storedVoice === 'af_bella') cached = { ...cached, voice: SYSTEM_VOICE_ID };
+          cached = { ...cached, voiceMigration: 1 };
+        }
+        if ((storedVoice !== undefined && storedVoice !== cached.voice) || needsMigration) {
           await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
         }
         return cached;

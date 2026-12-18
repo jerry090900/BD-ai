@@ -1,50 +1,68 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# BD-ai Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Offline First (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Every feature keeps working with the radio off. Local inference stays on-device (llama.rn,
+whisper.rn, LiteRT, Kokoro TTS, q8_0 KV cache, Flash Attention) and automatic offline fallback is
+never removed. No mandatory cloud server, no hardcoded personal or service URL, no telemetry that
+gates a feature. API keys live only in the OS keychain / Android Keystore.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Read Aloud defaults to Android system TTS
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Android's own TextToSpeech (`BdTtsModule`) is the default read-aloud engine: it works immediately
+on a fresh install, offline, with low RAM and zero downloads. Kokoro TTS packs stay optional and
+selectable. When the user explicitly selects a Kokoro pack it must genuinely load and play; the app
+must never silently swap back to Android TTS behind that choice. It may explain the failure and
+offer the download, but it must not pretend the pack spoke.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Permissive licences only
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Dependencies and bundled assets are MIT, Apache-2.0, BSD or ISC (Kokoro-82M is Apache-2.0). No
+copyleft, no unknown-licence binaries. No circular imports.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Red test first, then the fix
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+A bug fix starts with a test that fails for the right reason (not a constructor error, not a mock
+that cannot fail), then the smallest change that makes it pass. Verify with `npx tsc --noEmit`,
+`eslint .` and targeted Jest with `--runInBand` before review.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Builds happen on CI, never on the phone
+
+`./gradlew` is never run locally: this phone has 8 GB of RAM and a build takes the app down. APKs
+come from GitHub Actions — `build-debug-apk.yml` (display name "Build Release APK") — not
+`release.yml`.
+
+### VI. Branch, review, then `main`
+
+Work happens on a branch (`fix/…`, `feat/…`). `main` only receives reviewed, verified work after
+the Reviewer signs off and the user approves. Nothing is pushed, published or merged on a
+colleague's say-so.
+
+## Technical Constraints
+
+- **Memory budget**: target 8 GB total device RAM. Unload models when switching, release audio
+  buffers on `onEnded`/`dispose`, and warn plainly when RAM is tight instead of crashing.
+- **One engine at a time**: the active TTS engine is explicit state (`ttsEngine()`), never an
+  implicit fallback chain. Kokoro and Android TTS never speak over each other.
+- **Downloads**: files are pinned by SHA-256 where possible, verified before use, and never
+  overwrite a newer on-disk copy. A failure names the exact missing asset.
+- **UI**: colours come from `palettes.ts` tokens; no per-component hex. Light and Dark Mode both
+  meet WCAG AA.
+
+## Development Workflow
+
+1. Spec Kit: `/speckit.bug.assess` → plan → `/speckit.bug.fix` → `/speckit.bug.test`.
+2. Small tasks, one owner at a time; the Lead splits work, the Developer implements, the Reviewer
+   verifies independently.
+3. Quality gates: `npx tsc --noEmit`, `eslint .`, targeted Jest `--runInBand`, reviewer signoff.
+4. Ship: push the branch, open it for review, then build the APK on CI and post the run number.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes habits and older docs. Amendments need a written reason, the
+Reviewer's signoff and the user's approval, and bump the version below. Reviews must check
+compliance with Principles I–VI explicitly; a violation blocks signoff.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

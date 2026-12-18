@@ -39,6 +39,8 @@ export const KOKORO_MAX_CHUNK_LENGTH = 200;
 
 /** The voice used until the person picks another one. */
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
+/** The picker entry for Android's own TextToSpeech: the default engine, no download needed. */
+export const SYSTEM_VOICE_ID = 'system';
 
 /** The voices the read-aloud picker offers, with the label a person reads. */
 export const KOKORO_VOICE_OPTIONS = [{ id: 'af_bella', label: 'Bella' }] as const;
@@ -56,10 +58,13 @@ export function normalizeKokoroVoiceId(voiceId: string): string {
   return LEGACY_KOKORO_VOICES[voiceId] ?? voiceId;
 }
 
-/** A voice's human name ("Bella"), or its id when it is not one of the companion voices. */
+/** A voice's human name ("Bella"), a pack's model name ("Kokoro English (UK)"), or its id. */
 export function voiceDisplayName(voiceId: string): string {
   const id = normalizeKokoroVoiceId(voiceId);
-  return KOKORO_VOICE_OPTIONS.find(option => option.id === id)?.label ?? id;
+  if (id === SYSTEM_VOICE_ID) return 'Android (system)';
+  const option = KOKORO_VOICE_OPTIONS.find(item => item.id === id);
+  if (option) return option.label;
+  return findVoiceModel(id)?.name ?? id;
 }
 
 /**
@@ -106,7 +111,12 @@ export function readAloudVoiceOptions(
   const registry = downloadedIds
     .filter(id => !KOKORO_VOICE_OPTIONS.some(option => option.id === id))
     .map(id => ({ id, name: findVoiceModel(id)?.name ?? id, hint: 'Downloaded voice' }));
-  return [...companion, ...registry];
+  return [
+    // Android's own engine first: it works immediately, offline, with no download.
+    { id: SYSTEM_VOICE_ID, name: 'Android (system)', hint: 'Speaks immediately, no download' },
+    ...companion,
+    ...registry,
+  ];
 }
 
 /**
@@ -311,6 +321,23 @@ export function visemeFramesPerSecond(intervalMs: number = VISEME_INTERVAL_MS): 
 const basenameOf = (url: string): string => url.split('?')[0].split('/').pop() ?? '';
 
 /**
+ * djb2, mirrored from react-native-executorch's fetcher (`src/fetcher/fetcher.ts`). ExecuTorch
+ * caches every remote asset as `${djb2(urlWithoutQuery)}_${basename}`, so a record's paths carry
+ * a hash prefix and matching by bare basename finds nothing.
+ */
+const djb2 = (s: string): number => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h;
+};
+
+/** The exact file name ExecuTorch's fetcher gives a registry URL. */
+export function kokoroCacheName(url: string): string {
+  const urlWithoutQuery = url.split('?')[0];
+  return `${djb2(urlWithoutQuery)}_${basenameOf(urlWithoutQuery)}`;
+}
+
+/**
  * Basenames of every file in the directories a download recorded. A record written by an older
  * build may list fewer paths than the registry now expects (a phonemizer asset added later);
  * the files themselves are still on disk, so the pack must not look incomplete.
@@ -364,22 +391,48 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   for (const path of record.paths) byName.set(path.split('/').pop() ?? '', path);
   // Only read the pack directory when the record does not name a required file.
   let directory: Map<string, string> | null = null;
-  const findLocal = async (name: string): Promise<string | undefined> => {
-    const recorded = byName.get(name);
+  /**
+   * Resolve a registry URL to its file. The exact cached name wins silently. With no exact match,
+   * one `_basename` match is a stale hash and is used with one warning; several are ambiguous and
+   * treated as missing, with the directory listing logged so we never guess between versions.
+   */
+  const findLocal = async (url: string): Promise<string | undefined> => {
+    const base = basenameOf(url);
+    const exact = kokoroCacheName(url);
+    const recorded = byName.get(exact);
     if (recorded) return recorded;
+
     directory ??= await listRecordedDirectories(record.paths);
-    return directory.get(name);
+    const exactInDir = directory.get(exact);
+    if (exactInDir) return exactInDir;
+
+    const suffixMatches = [...directory.entries()].filter(([name]) => name.endsWith(`_${base}`));
+    if (suffixMatches.length === 1) {
+      const [name, path] = suffixMatches[0];
+      logger.warn(`[Kokoro] stale hash for ${base}: using ${name}`);
+      return path;
+    }
+    const listing = [...directory.keys()];
+    const detail = `${listing.length} file(s): ${listing.join(', ') || '(none)'}`;
+    if (suffixMatches.length > 1) {
+      logger.warn(`[Kokoro] ambiguous ${base}: ${suffixMatches.map(([name]) => name).join(', ')}; ${detail}`);
+    } else {
+      logger.warn(`[Kokoro] ${base} is not on disk; ${detail}`);
+    }
+    return undefined;
   };
 
   const modelPaths = registry.modelPaths as { durationPredictor?: string; synthesizer?: string } | undefined;
-  const durationPredictor = await findLocal(basenameOf(modelPaths?.durationPredictor ?? ''));
+  const durationPredictorUrl = modelPaths?.durationPredictor ?? '';
+  const durationPredictor = await findLocal(durationPredictorUrl);
   if (!durationPredictor) {
-    lastMissingModelAsset = basenameOf(modelPaths?.durationPredictor ?? 'duration predictor');
+    lastMissingModelAsset = basenameOf(durationPredictorUrl) || 'duration predictor';
     return null;
   }
-  const synthesizer = await findLocal(basenameOf(modelPaths?.synthesizer ?? ''));
+  const synthesizerUrl = modelPaths?.synthesizer ?? '';
+  const synthesizer = await findLocal(synthesizerUrl);
   if (!synthesizer) {
-    lastMissingModelAsset = basenameOf(modelPaths?.synthesizer ?? 'synthesizer');
+    lastMissingModelAsset = basenameOf(synthesizerUrl) || 'synthesizer';
     return null;
   }
 
@@ -387,7 +440,7 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   const registryPhonemizer = registry.phonemizer as Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(registryPhonemizer ?? {})) {
     if (typeof value === 'string' && /^https?:/i.test(value)) {
-      const local = await findLocal(basenameOf(value));
+      const local = await findLocal(value);
       if (!local) {
         lastMissingModelAsset = basenameOf(value); // every phonemizer asset is required
         return null;
@@ -401,7 +454,7 @@ async function modelFiles(voiceId: string = runtime.currentVoice): Promise<Kokor
   const voices: Record<string, string> = {};
   const registryVoices = registry.voices as Record<string, string> | undefined;
   for (const [id, url] of Object.entries(registryVoices ?? {})) {
-    const local = await findLocal(basenameOf(url));
+    const local = await findLocal(url);
     if (local) voices[id] = local;
   }
   for (const id of Object.keys(EXTRA_VOICES)) {
@@ -535,9 +588,16 @@ async function loadPipeline(voiceId: string): Promise<boolean> {
   // The person's choice is never rewritten: the pipeline records which key it loaded, and
   // synthesis reads that, so picking another option always rebuilds with its own embedding.
 
+  // A voice switch may have fired a release that is still closing the old audio output; wait for
+  // it so the new pipeline gets a live context instead of racing the close.
+  if (disposing) await disposing;
+
   runtime.pipeline?.dispose();
   runtime.pipeline = null;
   runtime.loadedVoice = null;
+
+  // Warn on tight RAM, but never block the person's explicit Kokoro choice or swap engines.
+  checkRam();
 
   const { createKokoroTextToSpeech } = await import('react-native-executorch');
   const config = { name: 'kokoro' as const, ...files };
@@ -816,14 +876,52 @@ export function kokoroSpeak(
   };
 }
 
+/** A disposal still in flight; a new pipeline waits for it so a fresh context is never dropped. */
+let disposing: Promise<void> | null = null;
+
+/** Free RAM below this (GB) is tight for Kokoro; the person is warned but playback still tries. */
+export const KOKORO_MIN_FREE_RAM_GB = 1;
+
+/** Test/app seam: read free RAM without importing the whole hardware service into the TTS graph. */
+let availableMemoryGB: (() => number) | null = null;
+let ramWarning: string | null = null;
+
+export function setAvailableMemoryProbe(probe: (() => number) | null): void {
+  availableMemoryGB = probe;
+}
+
+/** The warning from the last load when free RAM was tight, or null. */
+export function getKokoroRamWarning(): string | null {
+  return ramWarning;
+}
+
+/** Warn (never block, never swap engines) when the phone is short on free RAM. */
+function checkRam(): void {
+  ramWarning = null;
+  const free = availableMemoryGB?.();
+  if (free === undefined || free === null || !Number.isFinite(free) || free >= KOKORO_MIN_FREE_RAM_GB) return;
+  ramWarning =
+    `Low memory: ${free.toFixed(1)} GB free. Kokoro needs about ${KOKORO_MIN_FREE_RAM_GB} GB; ` +
+    'close another model if playback stutters.';
+  logger.warn(`[Kokoro] ${ramWarning}`);
+}
+
 /** Release the pipeline and audio output (tests, or when the app frees memory). */
 export async function disposeKokoroEngine(): Promise<void> {
-  stopPlayback();
-  runtime.pipeline?.dispose();
-  runtime.pipeline = null;
-  runtime.loadedVoice = null;
-  if (runtime.audioContext) {
-    await runtime.audioContext.close().catch(() => undefined);
+  const work = (async (): Promise<void> => {
+    stopPlayback();
+    runtime.pipeline?.dispose();
+    runtime.pipeline = null;
+    runtime.loadedVoice = null;
+    // Take the context out of the runtime BEFORE closing it: a context created while the old
+    // close is pending must not be overwritten with null when the close resolves.
+    const context = runtime.audioContext;
     runtime.audioContext = null;
-  }
+    if (context) await context.close().catch(() => undefined);
+  })();
+  const pending = work.finally(() => {
+    if (disposing === pending) disposing = null;
+  });
+  disposing = pending;
+  return pending;
 }

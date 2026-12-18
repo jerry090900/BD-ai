@@ -32,31 +32,39 @@ jest.mock('react-native-fs', () => ({
   },
 }));
 
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  __esModule: true,
-  default: {
-    getItem: jest.fn(async (key: string) =>
-      key === 'voice-models-downloaded'
-        ? JSON.stringify({
-            'kokoro-en-us': {
-              id: 'kokoro-en-us',
-              paths: [
-                '/mock/cache/duration_predictor.pte',
-                '/mock/cache/synthesizer.pte',
-                '/mock/cache/tagger.pt',
-                '/mock/cache/lexicon.json',
-                '/mock/cache/phonemizer.pte',
-                '/mock/cache/af_heart.bin',
-              ],
-              sizeBytes: 1,
-              downloadedAt: '2026-01-01T00:00:00.000Z',
-            },
-          })
-        : null,
-    ),
-    setItem: jest.fn(async () => undefined),
-  },
-}));
+jest.mock('@react-native-async-storage/async-storage', () => {
+  // ExecuTorch caches assets as `${djb2(url)}_${basename}`.
+  const cached = (url: string): string => {
+    let h = 5381;
+    for (let i = 0; i < url.length; i++) h = (((h << 5) + h) ^ url.charCodeAt(i)) >>> 0;
+    return `${h}_${url.split('/').pop()}`;
+  };
+  return {
+    __esModule: true,
+    default: {
+      getItem: jest.fn(async (key: string) =>
+        key === 'voice-models-downloaded'
+          ? JSON.stringify({
+              'kokoro-en-us': {
+                id: 'kokoro-en-us',
+                paths: [
+                  `/mock/cache/${cached('https://example.test/duration_predictor.pte')}`,
+                  `/mock/cache/${cached('https://example.test/synthesizer.pte')}`,
+                  `/mock/cache/${cached('https://example.test/tagger.pt')}`,
+                  `/mock/cache/${cached('https://example.test/lexicon.json')}`,
+                  `/mock/cache/${cached('https://example.test/phonemizer.pte')}`,
+                  `/mock/cache/${cached('https://example.test/voices/af_heart.bin')}`,
+                ],
+                sizeBytes: 1,
+                downloadedAt: '2026-01-01T00:00:00.000Z',
+              },
+            })
+          : null,
+      ),
+      setItem: jest.fn(async () => undefined),
+    },
+  };
+});
 
 jest.mock('react-native-executorch', () => {
   const enUs = {

@@ -1,10 +1,10 @@
 /**
  * Speaking a message aloud.
  *
- * ONE engine speaks read-aloud: Kokoro when its weights are on the phone, else a registered
- * offline voice pack. Android's own TextToSpeech is never a fallback. The player
- * (stores/ttsPlayerStore) owns the bar's state; this file only turns text into speech and reports
- * progress back as a fraction of the text.
+ * Android's own TextToSpeech is the default engine: it works immediately, offline, with no
+ * download. Kokoro is used only when the person explicitly selects a Kokoro voice, and an
+ * offline voice pack can register itself. A failed Kokoro selection surfaces one error and
+ * stays stopped; it never swaps to Android behind the person's pick.
  *
  * `ttsEngine()` stays synchronous on purpose: the player can hand it an already registered engine
  * (an offline voice pack, or a test fake) without waiting a microtask. Preparing the neural engine
@@ -76,15 +76,36 @@ export function systemTtsEngine(): TtsEngine | null {
   if (!native) return null;
   const emitter = new NativeEventEmitter(NativeModules.BdTts as never);
   return {
-    speak(text, handlers) {
-      const total = Math.max(1, text.length);
+    speak(text, handlers, options) {
       const normalized = normalizeTtsText(text);
+      const total = Math.max(1, normalized.length);
+      const rate = Math.max(0.5, options?.speed ?? 1);
+      const startedAt = Date.now();
+      // Rough speaking pace at rate 1, only used to turn a character range into seconds.
+      const expectedSec = total / (14 * rate);
+      let lastSec = 0;
+      /**
+       * Elapsed seconds for a reported character range. The range is the truth; the wall clock may
+       * lead it by at most a quarter second so the timer still moves between sparse events. It never
+       * goes backwards, never passes the utterance length, and a new utterance starts from zero.
+       */
+      const reportTime = (charEnd: number) => {
+        if (!handlers.onTime) return;
+        const byRange = (Math.min(total, Math.max(0, charEnd)) / total) * expectedSec;
+        const byClock = Math.min(expectedSec, (Date.now() - startedAt) / 1000);
+        const seconds = Math.min(expectedSec, Math.max(lastSec, byRange, Math.min(byClock, byRange + 0.25)));
+        if (seconds <= lastSec) return;
+        lastSec = seconds;
+        handlers.onTime(seconds);
+      };
       const subscriptions = [
         emitter.addListener('BdTtsProgress', (event?: { start?: number; end?: number }) => {
-          handlers.onProgress(Math.min(1, Math.max(0, (event?.end ?? 0) / total)));
+          const end = event?.end ?? 0;
+          handlers.onProgress(Math.min(1, Math.max(0, end / total)));
+          reportTime(end);
           if (handlers.onWord) {
             try {
-              handlers.onWord(wordBoundaryAt(normalized, event?.start ?? 0, event?.end ?? 0));
+              handlers.onWord(wordBoundaryAt(normalized, event?.start ?? 0, end));
             } catch (error) {
               logger.warn('[TTS] word boundary failed:', error);
             }
@@ -92,6 +113,7 @@ export function systemTtsEngine(): TtsEngine | null {
         }),
         emitter.addListener('BdTtsDone', () => {
           cleanup();
+          reportTime(total);
           handlers.onDone();
         }),
         emitter.addListener('BdTtsError', () => {
@@ -100,7 +122,7 @@ export function systemTtsEngine(): TtsEngine | null {
         }),
       ];
       const cleanup = () => subscriptions.forEach(subscription => subscription.remove());
-      native.speak(normalized, 1).catch((error: Error) => {
+      native.speak(normalized, rate).catch((error: Error) => {
         cleanup();
         handlers.onError(error?.message || 'Text to speech failed.');
       });
@@ -119,21 +141,34 @@ const kokoroEngine: TtsEngine = {
   speak: (text, handlers, options) => kokoroSpeak(text, handlers, options),
 };
 
-let activeEngine: TtsEngine | null | undefined;
-/** Someone other than Kokoro registered an engine (an offline voice pack, or a test fake). */
+let activeEngine: TtsEngine | null | undefined = systemTtsEngine();
+/** Someone other than the default registered an engine (an offline voice pack, or a test fake). */
 let externallyRegistered = false;
+/** Test seam (like resetTtsPreferencesForTests): never set in production. */
+let kokoroPrepareOverride: (() => Promise<boolean>) | null = null;
+
+/** Test seam: replace Kokoro preparation; null restores the real path. */
+export function setKokoroPrepareForTests(prepare: (() => Promise<boolean>) | null): void {
+  kokoroPrepareOverride = prepare;
+}
 
 /**
- * The engine that speaks a message: Kokoro once it loaded, or an offline voice pack registered
- * from outside. Null until then: Android's robotic TextToSpeech is never a silent fallback.
+ * The engine that speaks a message: by default Android's own TextToSpeech (when the phone has
+ * it), Kokoro once it loaded, or an offline voice pack registered from outside.
  */
 export function ttsEngine(): TtsEngine | null {
   return activeEngine ?? null;
 }
 
-/** Use `engine` for read aloud (null: none). The offline voice-pack layer registers its own. */
+/** Go back to Android's own engine (the default) after a Kokoro voice was selected. */
+export function selectSystemEngine(): void {
+  activeEngine = systemTtsEngine();
+  externallyRegistered = false;
+}
+
+/** Use `engine` for read aloud (null: go back to Android's own engine). Packs register their own. */
 export function registerTtsEngine(engine: TtsEngine | null): void {
-  activeEngine = engine;
+  activeEngine = engine ?? systemTtsEngine();
   externallyRegistered = engine !== null;
 }
 
@@ -149,6 +184,7 @@ export function hasExternallyRegisteredEngine(): boolean {
  * successful load is remembered.
  */
 export async function prepareKokoroEngine(): Promise<boolean> {
+  if (kokoroPrepareOverride) return kokoroPrepareOverride();
   if (activeEngine === kokoroEngine) return true;
   const ready = await initializeKokoroEngine(getCurrentKokoroVoice());
   if (!ready) return false;

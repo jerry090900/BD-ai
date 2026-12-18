@@ -17,18 +17,22 @@ import { create } from 'zustand';
 import {
   hasExternallyRegisteredEngine,
   prepareKokoroEngine,
+  selectSystemEngine,
   ttsEngine,
   type TtsPlayback,
   type WordBoundary,
 } from '../services/ttsService';
 import {
   addVisemeListener,
+  disposeKokoroEngine,
+  getKokoroRamWarning,
   getLastKokoroError,
   isKokoroVoiceMissing,
   normalizeKokoroVoiceId,
   registryModelIdForVoice,
   setKokoroDownloadPrompt,
   setKokoroVoice,
+  SYSTEM_VOICE_ID,
   voiceDisplayName,
   type VisemeFrame,
 } from '../services/kokoroTts';
@@ -85,6 +89,8 @@ interface TtsPlayerState {
   highlightColor: string | null;
   /** A short line while a missing voice downloads, else null. */
   downloadNotice: string | null;
+  /** A non-blocking warning (tight RAM), else null. */
+  ramNotice: string | null;
   /** Why read aloud could not speak (a native engine error), else null. */
   errorNotice: string | null;
   start: (messageId: string, text: string) => void;
@@ -131,6 +137,7 @@ const SETTLED_PLAYER_STATE = {
   speaking: false,
   paused: false,
   downloadNotice: null,
+  ramNotice: null,
   spokenWord: null,
   spokenRange: null,
 };
@@ -149,6 +156,7 @@ const IDLE_PLAYER_STATE = {
   spokenWord: null,
   spokenRange: null,
   downloadNotice: null,
+  ramNotice: null,
   errorNotice: null,
 };
 
@@ -172,6 +180,14 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
   const stopPlayback = () => {
     playback?.stop();
     playback = null;
+  };
+
+  /**
+   * Free the neural pipeline (hundreds of MB) when nothing needs it any more: on stop/unload,
+   * on a voice switch, and when the message finishes. The next speak rebuilds it lazily.
+   */
+  const releaseKokoro = (): void => {
+    disposeKokoroEngine().catch(error => logger.warn('[TTS] releasing the neural voice failed:', error));
   };
 
   /** The character the player is at now, from the timeline when it knows, else from progress. */
@@ -314,6 +330,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
             elapsedSec: Math.max(lastKnownSec, state.elapsedSec),
             visemeFrame: { rms: 0, viseme: 'sil', voice: get().voice, speaking: false },
           }));
+          releaseKokoro();
         },
         onError: message => {
           playback = null;
@@ -322,6 +339,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
             errorNotice: message || 'The voice could not read this message.',
             visemeFrame: null,
           });
+          releaseKokoro();
         },
       },
       { speed: get().speed },
@@ -342,6 +360,8 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         loading: false,
         speaking: false,
         downloadNotice: 'Kokoro voice is not downloaded yet. Downloading it now…',
+        // One clear reason beside the download progress: the pick failed, it did not swap.
+        errorNotice: 'The Kokoro voice is not downloaded. Open Models → Voice to download it.',
       });
       try {
         // Lazy: the download service pulls native modules this store does not need at rest.
@@ -388,15 +408,24 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
         spokenWord: null,
         spokenRange: null,
         downloadNotice: null,
+        ramNotice: null,
         errorNotice: null,
       });
       if (hasExternallyRegisteredEngine()) {
         speakFrom(0);
         return;
       }
+      if (get().voice === SYSTEM_VOICE_ID) {
+        // Android's own engine is the default: no pack, no download, no neural load.
+        selectSystemEngine();
+        speakFrom(0);
+        return;
+      }
       prepareKokoroEngine()
         .then(ready => {
           if (ready) {
+            // A tight-RAM warning is shown, but playback still proceeds.
+            set({ ramNotice: getKokoroRamWarning() });
             speakFrom(0);
             return;
           }
@@ -427,6 +456,7 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     },
     close: () => {
       stopPlayback();
+      releaseKokoro();
       stopDownloadWatch?.();
       stopDownloadWatch = null;
       timeline = [];
@@ -498,9 +528,12 @@ export const useTtsPlayerStore = create<TtsPlayerState>()((set, get) => {
     setVoice: (voiceId: string) => {
       // The player and the saved choice both hold the migrated id, never a removed voice.
       const voice = normalizeKokoroVoiceId(voiceId);
+      const changed = voice !== get().voice;
       setKokoroVoice(voice);
       set({ voice, downloadNotice: null, errorNotice: null });
       saveTtsPreferences({ voice }).catch(() => undefined);
+      // A different voice means a different pipeline: free the old one before the next speak.
+      if (changed) releaseKokoro();
     },
     setWordHighlight: (enabled: boolean, color?: string | null) => {
       const highlightColor = color === undefined ? get().highlightColor : color;

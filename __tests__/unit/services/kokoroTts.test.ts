@@ -38,7 +38,8 @@ describe('Kokoro voices', () => {
 
   it('names the voice for its download notice', () => {
     expect(voiceDisplayName('af_bella')).toBe('Bella');
-    expect(voiceDisplayName('kokoro-en-us')).toBe('kokoro-en-us');
+    expect(voiceDisplayName('kokoro-en-us')).toBe('Kokoro English (US)');
+    expect(voiceDisplayName('kokoro-en-gb')).toBe('Kokoro English (UK)');
   });
 
   it('migrates the removed Nicole voice to Bella everywhere it is read', () => {
@@ -53,12 +54,13 @@ describe('Kokoro voices', () => {
     setKokoroVoice(DEFAULT_KOKORO_VOICE);
   });
 
-  it('lists Bella as the picker row, then downloaded voices', () => {
+  it('lists Android (system) first, then Bella, then downloaded voices', () => {
     const options = readAloudVoiceOptions(['kokoro-en-us', 'af_bella']);
-    expect(options.map(option => option.id)).toEqual(['af_bella', 'kokoro-en-us']);
+    expect(options.map(option => option.id)).toEqual(['system', 'af_bella', 'kokoro-en-us']);
     expect(new Set(options.map(option => option.id)).size).toBe(options.length);
-    expect(options[0].name).toBe('Bella');
-    expect(options[1].name).toBe('Kokoro English (US)');
+    expect(options[0].name).toBe('Android (system)');
+    expect(options[1].name).toBe('Bella');
+    expect(options[2].name).toBe('Kokoro English (US)');
   });
 
   it('defaults to Bella', () => {
