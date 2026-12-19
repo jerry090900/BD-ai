@@ -226,6 +226,9 @@ const runtime: KokoroRuntime = {
   visemeTimer: null,
 };
 
+/** The utterance whose audio is currently streaming, so its prefetch can be dropped on a switch. */
+let activePlayback: KokoroPlayback | null = null;
+
 /** Where companion voices live, beside the ExecuTorch cache but owned by this app. */
 const companionVoicesDir = (): string => `${RNFS.DocumentDirectoryPath}/kokoro-voices`;
 
@@ -257,7 +260,12 @@ export function getCurrentKokoroVoice(): string {
 
 /** Pick the voice for the next utterance; the pipeline rebuilds lazily if it lacks it. */
 export function setKokoroVoice(voiceId: string): void {
-  runtime.currentVoice = normalizeKokoroVoiceId(voiceId);
+  const next = normalizeKokoroVoiceId(voiceId);
+  if (next !== runtime.currentVoice) {
+    // Switching voice abandons the utterance of the old one, including any prefetched chunk.
+    activePlayback?.stop();
+  }
+  runtime.currentVoice = next;
 }
 
 /** Subscribe to viseme frames; returns the unsubscribe function. */
@@ -807,8 +815,18 @@ export async function playKokoroChunk(options: {
 }
 
 /**
+ * How many chunks kokoroSpeak may hold ahead of the one playing: the next synthesized chunk
+ * plus the one after it being synthesized. Bounded so a long reply never fills memory.
+ */
+const CHUNK_PREFETCH_LIMIT = 2;
+
+/**
  * Speak text through Kokoro. The returned handle stops synthesis and playback; errors come back
  * through `handlers.onError` so the caller can decide whether to retry with another engine.
+ *
+ * Chunks stream from one `synthesize()` generator: a producer pulls the next chunk while the
+ * current one plays (one `next()` in flight at a time, at most {@link CHUNK_PREFETCH_LIMIT}
+ * buffered), empty chunks are skipped, and a stop drops whatever was prefetched.
  */
 export function kokoroSpeak(
   text: string,
@@ -819,25 +837,106 @@ export function kokoroSpeak(
   const voice = runtime.currentVoice;
   const speed = options?.speed && options.speed > 0 ? options.speed : 1;
   let stopped = false;
+  let wakeProducer: (() => void) | null = null;
+  let wakeConsumer: (() => void) | null = null;
+
+  const wakeAll = (): void => {
+    const producer = wakeProducer;
+    wakeProducer = null;
+    const consumer = wakeConsumer;
+    wakeConsumer = null;
+    producer?.();
+    consumer?.();
+  };
+
+  const playback: KokoroPlayback = {
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      wakeAll();
+      try {
+        runtime.pipeline?.synthesizeStop();
+      } catch {
+        // nothing in flight
+      }
+      if (activePlayback === playback) activePlayback = null;
+      stopPlayback();
+    },
+  };
+  activePlayback = playback;
 
   const run = async (): Promise<void> => {
     try {
       const ready = await initializeKokoroEngine(voice);
+      if (stopped) return;
       if (!ready || !runtime.pipeline) {
         handlers.onError('Kokoro is not available');
         return;
       }
       const pipeline = runtime.pipeline;
+      type ReadyChunk = { chunk: KokoroChunk };
+      const queue: ReadyChunk[] = [];
+      let streamDone = false;
+      let streamError: unknown = null;
+
+      const notifyConsumer = (): void => {
+        const wake = wakeConsumer;
+        wakeConsumer = null;
+        wake?.();
+      };
+
+      // Producer: calls the generator's next() strictly one at a time (two synthesize() runs
+      // never overlap) and keeps at most CHUNK_PREFETCH_LIMIT chunks ready for playback.
+      void (async () => {
+        try {
+          const iterator = pipeline.synthesize(normalized, {
+            // The key the pipeline actually loaded for this option, never a model pack id.
+            voice: runtime.loadedVoice ?? voiceKeyForOption(voice),
+            speed,
+            maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
+          })[Symbol.asyncIterator]();
+          while (!stopped) {
+            while (queue.length >= CHUNK_PREFETCH_LIMIT && !stopped) {
+              await new Promise<void>(resolve => {
+                wakeProducer = resolve;
+              });
+            }
+            if (stopped) return;
+            const next = await iterator.next();
+            if (stopped || next.done) return;
+            const chunk = next.value;
+            // An empty/silent chunk cannot play (playKokoroChunk throws) and must not end the
+            // utterance while later chunks still carry speech: skip it and pull the next one.
+            if (!chunk || !chunk.audio || chunk.audio.length === 0) continue;
+            queue.push({ chunk });
+            notifyConsumer();
+          }
+        } catch (error) {
+          streamError = error;
+        } finally {
+          streamDone = true;
+          notifyConsumer();
+        }
+      })();
+
       let progress = 0;
       let secondsBeforeChunk = 0;
       let wordIndex = 0;
-      for await (const chunk of pipeline.synthesize(normalized, {
-        // The key the pipeline actually loaded for this option, never a model pack id.
-        voice: runtime.loadedVoice ?? voiceKeyForOption(voice),
-        speed,
-        maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
-      })) {
-        if (stopped) break;
+      while (!stopped && !streamError) {
+        if (queue.length === 0) {
+          if (streamDone) break;
+          await new Promise<void>(resolve => {
+            wakeConsumer = resolve;
+          });
+          continue;
+        }
+        const nextReady = queue.shift();
+        if (!nextReady || stopped) break;
+        // A slot is free now: the next chunk synthesizes while this one plays.
+        const producer = wakeProducer;
+        wakeProducer = null;
+        producer?.();
+        const chunk = nextReady.chunk;
         progress = chunk.totalChunks > 0 ? (chunk.chunkIndex + 1) / chunk.totalChunks : 1;
         handlers.onProgress(Math.min(1, progress));
         const words = chunk.words ?? [];
@@ -850,30 +949,32 @@ export function kokoroSpeak(
           onWord: handlers.onWord,
           onTime: handlers.onTime,
         });
+        if (stopped) return;
         secondsBeforeChunk += chunk.duration || chunk.audio.length / (chunk.sampleRate || KOKORO_SAMPLE_RATE);
         wordIndex += words.length;
       }
-      if (!stopped) handlers.onDone();
+      if (stopped) return;
+      if (streamError) throw streamError;
+      handlers.onDone();
     } catch (error) {
       if (!stopped) {
+        stopped = true;
+        wakeAll();
+        try {
+          runtime.pipeline?.synthesizeStop();
+        } catch {
+          // nothing in flight
+        }
         logger.warn('[Kokoro] synthesis failed:', error);
         handlers.onError(error instanceof Error ? error.message : 'Kokoro synthesis failed');
       }
+    } finally {
+      if (activePlayback === playback) activePlayback = null;
     }
   };
   run().catch(error => logger.warn('[Kokoro] unexpected failure:', error));
 
-  return {
-    stop: () => {
-      stopped = true;
-      try {
-        runtime.pipeline?.synthesizeStop();
-      } catch {
-        // nothing in flight
-      }
-      stopPlayback();
-    },
-  };
+  return playback;
 }
 
 /** A disposal still in flight; a new pipeline waits for it so a fresh context is never dropped. */
@@ -912,6 +1013,7 @@ export async function disposeKokoroEngine(): Promise<void> {
   // (a model load) must wait for the REAL audio-context close, not an immediately-resolved copy.
   if (disposing) return disposing;
   const work = (async (): Promise<void> => {
+    activePlayback?.stop();
     stopPlayback();
     runtime.pipeline?.dispose();
     runtime.pipeline = null;

@@ -10,16 +10,31 @@ Branch `fix/phase2-ram-hardware`, cut from `main` at `2bc5c9685`. No push until 
 - `a945ac796` GPU layers reported from the context that loaded; thread probe pinned; dispose join.
 - Keep-alive (this commit): optional `mediaProcessing` foreground service.
 
-## Known test gap (documented, not forced)
+## Accelerator fallback persistence (closed)
 
-`applyLoadedContext` saving `inferenceBackend = OPENCL` + `acceleratorFallback` on the
-NPU-failed/GPU-served path has no direct `llm.ts` test. Reaching it needs a harness seam that
-makes the HTP attempt fail while the secondary GPU attempt succeeds, which the native boundary
-does not model. The behaviour is covered by:
+`applyLoadedContext` saves `inferenceBackend` + `acceleratorFallback` when an accelerator was
+requested (backend not CPU, `requestedGpuLayers > 0`), the layers were not RAM-capped, and the
+loaded context did not serve on GPU (`gpuAttemptFailed || !gpuEnabled`). It saves `OPENCL`
+when the GPU served (an NPU failure followed by a GPU fallback keeps the GPU) and `CPU`
+otherwise, with the reason `capabilityReason || gpuReason || acceleratorError`. A RAM-capped
+load and a 0-layer request save nothing. Re-test clears both the record and reason (pinned in
+`ModelSettingsScreen.test.tsx`). `__tests__/unit/services/llmAcceleratorFallback.test.ts`
+covers all four sub-paths through the real `loadModel` plus the 0-layer request.
 
-- `initContextWithFallback` unit test: NPU failure + GPU success returns `gpuAttemptFailed: true`
-  with the GPU layer count and an NPU reason.
-- `captureGpuInfo` unit test: the loaded context keeps its layers, so no CPU notice is shown.
+## Device-test follow-up (Issues 1 & 3; Issue 2 log-gated)
+
+- **Issue 1 (missing reason / Re-test):** fixed by the persistence gate above. Both refusal
+  sub-paths (OpenCL capability refusal, init succeeded with native `gpu:false`) now save the
+  reason instead of only logging it.
+- **Issue 3 (Kokoro pauses/stops):** `kokoroSpeak` prefetches the next chunk while the
+  current one plays (one `next()` in flight at a time, at most 2 chunks buffered), skips
+  empty chunks instead of letting `playKokoroChunk` throw, and drops prefetched audio on
+  stop, voice switch and dispose. Normalizer adds `,` to the bullet guard and collapses
+  accidental `..` while keeping `...`. Tests: `kokoroChunkStream.test.ts` and
+  `ttsTextNormalizer.test.ts`.
+- **Issue 2 (LLM reload every turn):** frozen until the two-turn `[LLM]`/`[GEN-SM]`/
+  `[ModelLoad]` device log (with `threads=` and `loadKvSession`) decides the `ended-early`
+  vs vision-repair path.
 
 ## Background keep-alive
 

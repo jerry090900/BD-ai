@@ -120,4 +120,13 @@ describe('normalizeTtsText', () => {
     expect(normalizeTtsText('[x] done\n[ ] todo')).toBe('done\ntodo');
     expect(normalizeTtsText('above\n\n---\n\nbelow')).toBe('above\n\nbelow');
   });
+
+  it('does not stack punctuation: a bullet ending in a comma, or a period before <br>', () => {
+    // A comma already ends the spoken phrase; adding a full stop made "- hello," read "hello,."
+    expect(normalizeTtsText('- hello,\n- world')).toBe('hello,\nworld.');
+    // <br> after a full stop used to make "First sentence.. Second one" (a double period).
+    expect(normalizeTtsText('First sentence.<br>Second one')).toBe('First sentence. Second one');
+    // An ellipsis is intentional and stays an ellipsis.
+    expect(normalizeTtsText('Wait... then go')).toBe('Wait... then go');
+  });
 });
