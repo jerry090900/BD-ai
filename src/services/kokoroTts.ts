@@ -965,6 +965,9 @@ export function kokoroSpeak(
         } catch {
           // nothing in flight
         }
+        // Defence in depth: an error path must never leave an audio source running. `stopped` is
+        // already true here, so playback.stop() would return early — release the source directly.
+        stopPlayback();
         logger.warn('[Kokoro] synthesis failed:', error);
         handlers.onError(error instanceof Error ? error.message : 'Kokoro synthesis failed');
       }
