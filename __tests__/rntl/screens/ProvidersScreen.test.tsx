@@ -3,7 +3,7 @@
  * The real screen, store, router and codec; navigation is the only fake.
  */
 import React from 'react';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { ProvidersScreen } from '../../../src/screens/ProvidersScreen';
 import {
   LOCAL_PROFILES,
@@ -76,4 +76,24 @@ it('imports a configuration pasted as JSON', async () => {
   });
   expect(view.getByTestId('provider-transfer-status').props.children).toMatch(/1 added/);
   expect(useProviderStore.getState().profiles.some(p => p.name === 'Imported PC')).toBe(true);
+});
+
+it('keeps the status-bar inset at the top so the header is never clipped', () => {
+  const view = render(<ProvidersScreen />);
+  const root = view.getByTestId('providers-screen');
+  // SafeAreaView normalizes the edges list to a map ('additive' = inset applied).
+  expect(root.props.edges.top).not.toBe('off');
+  expect(root.props.edges.bottom).toBe('off');
+});
+
+it('renders a long provider name on one line in the capability trigger', async () => {
+  const profile = await useProviderStore.getState().addProfile({
+    name: 'APINex',
+    baseUrl: 'https://api.nex.test/v1',
+  });
+  useProviderStore.getState().setRoute('chat', { providerId: profile.id, modelId: '' });
+  const view = render(<ProvidersScreen />);
+  const value = within(view.getByTestId('capability-chat')).getByText('APINex');
+  expect(value.props.numberOfLines).toBe(1);
+  expect(value.props.ellipsizeMode).toBe('tail');
 });

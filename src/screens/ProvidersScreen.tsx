@@ -11,6 +11,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView } from '../components/ScrollView';
 import { TouchableOpacity } from '../components/Touchable';
 import { Button } from '../components/Button';
@@ -111,7 +112,7 @@ export const ProvidersScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top']} testID="providers-screen">
       <ScreenHeader title="Providers" onBack={() => navigation.goBack()} />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View style={styles.section} testID="capability-routes">
@@ -129,9 +130,11 @@ export const ProvidersScreen: React.FC = () => {
                 onPress={() => setPicking(current => (current === capability ? null : capability))}
                 testID={`capability-${capability}`}
               >
-                <Text style={styles.capabilityName}>{CAPABILITY_LABELS[capability]}</Text>
-                <View style={styles.rowActions}>
-                  <Text style={styles.capabilityValue}>{nameFor(capability)}</Text>
+                <Text style={styles.capabilityName} numberOfLines={1}>{CAPABILITY_LABELS[capability]}</Text>
+                <View style={styles.capabilityTrigger}>
+                  <Text style={styles.capabilityValue} numberOfLines={1} ellipsizeMode="tail">
+                    {nameFor(capability)}
+                  </Text>
                   <Icon name="chevron-down" size={14} color={colors.textMuted} />
                 </View>
               </TouchableOpacity>
@@ -242,6 +245,6 @@ export const ProvidersScreen: React.FC = () => {
 
         <ProviderTransferSection styles={styles} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };

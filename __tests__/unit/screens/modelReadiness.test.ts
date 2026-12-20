@@ -229,3 +229,29 @@ describe('ensureReadyOrAlert', () => {
     expect(visible[0].message).toMatch(/^Failed to load model: /);
   });
 });
+
+describe('[DIAG] readiness and unload traces (Issue 2, phone-only debug)', () => {
+  it('logs the four readiness values before a turn and names the unload caller', async () => {
+    const d = await launchGeneration();
+    const logger = require('../../../src/utils/logger').default;
+    const logSpy = jest.spyOn(logger, 'log');
+    const { deps, ensureModelReady } = chatReadiness(d);
+    try {
+      expect(await ensureModelReady(deps as any)).toEqual({ ok: true });
+      const lines = logSpy.mock.calls.map(c => String(c[0]));
+      const readyLine = lines.find(l => l.startsWith('[DIAG] ready?'));
+      expect(readyLine).toContain('loadedTextModelId=m');
+      expect(readyLine).toContain('ctxUsable=true');
+      expect(readyLine).toContain(`loadedPath=${deps.activeModel.filePath}`);
+      expect(readyLine).toContain(`modelPath=${deps.activeModel.filePath}`);
+
+      await d.activeModelService.unloadTextModel(true);
+      const unloadLine = logSpy.mock.calls.map(c => String(c[0])).find(l => l.startsWith('[DIAG] unloadText'));
+      expect(unloadLine).toContain('keepSelection=true');
+      expect(unloadLine).toContain('stack=');
+      expect(unloadLine).not.toContain('\n');
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+});

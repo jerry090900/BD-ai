@@ -11,6 +11,7 @@ import { validateImageModelDir } from '../imageModelIntegrity';
 import { remoteServerManager } from '../remoteServerManager';
 import { useAppStore, useRemoteServerStore } from '../../stores';
 import logger from '../../utils/logger';
+import { compactStack } from '../../utils/diagStack';
 import {
   createSelectedTextModelResolver,
   selectedTextModelIdOf,
@@ -325,6 +326,11 @@ class ActiveModelService {
    * model" and thrash. A user-initiated unload passes false to fully deselect.
    */
   private async doUnloadTextModelLocked(keepSelection = false): Promise<void> {
+    // Diagnostic: names the caller that released the chat model between turns (the only silent
+    // unload site). One line with the top frames so it fits the 500-entry Debug Logs ring.
+    logger.log(
+      `[DIAG] unloadText keepSelection=${keepSelection} loadedId=${this.loadedTextModelId ?? 'none'} stack=${compactStack(8)}`,
+    );
     if (this.textLoadPromise !== null) {
       await this.textLoadPromise;
     }

@@ -24,7 +24,7 @@ import type {
   OpenAIStreamState,
 } from './openAICompatibleTypes';
 import { remoteAuthorizationHeaders } from '../remoteTransportPolicy';
-import { checkProviderHealth, fetchProviderModels } from './providerEndpoint';
+import { chatCompletionsUrl, checkProviderHealth, fetchProviderModels } from './providerEndpoint';
 import type { ProviderHealth } from './types';
 
 export type { OpenAIChatMessage, OpenAIConfig } from './openAICompatibleTypes';
@@ -167,9 +167,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       };
       Object.assign(headers, remoteAuthorizationHeaders(this.config.endpoint, this.config.apiKey));
 
-      let baseUrl = this.config.endpoint;
-      while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
-      const url = `${baseUrl}${baseUrl.endsWith('/v1') ? '' : '/v1'}/chat/completions`;
+      const url = chatCompletionsUrl(this.config.endpoint);
 
       const state: OpenAIStreamState = {
         fullContent: '', fullReasoningContent: '',

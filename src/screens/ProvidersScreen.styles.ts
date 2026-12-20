@@ -43,8 +43,18 @@ export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderLight,
   },
-  capabilityName: { ...TYPOGRAPHY.body, color: colors.text, textTransform: 'capitalize' as const },
-  capabilityValue: { ...TYPOGRAPHY.meta, color: colors.textSecondary, maxWidth: '55%' as const, textAlign: 'right' as const },
+  capabilityName: { ...TYPOGRAPHY.body, color: colors.text, textTransform: 'capitalize' as const, flexShrink: 0 },
+  capabilityTrigger: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'flex-end' as const,
+    gap: SPACING.xs,
+    flexShrink: 1,
+    minWidth: 0,
+    maxWidth: '60%' as const,
+  },
+  // One line, ellipsized — a long provider name ("APINex") used to wrap into "APIN" / "ex".
+  capabilityValue: { ...TYPOGRAPHY.meta, color: colors.text, flexShrink: 1, textAlign: 'right' as const },
   pickList: { gap: SPACING.xs, paddingBottom: SPACING.sm },
   pickRow: {
     flexDirection: 'row' as const,

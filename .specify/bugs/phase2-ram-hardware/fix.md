@@ -34,7 +34,34 @@ covers all four sub-paths through the real `loadModel` plus the 0-layer request.
   `ttsTextNormalizer.test.ts`.
 - **Issue 2 (LLM reload every turn):** frozen until the two-turn `[LLM]`/`[GEN-SM]`/
   `[ModelLoad]` device log (with `threads=` and `loadKvSession`) decides the `ended-early`
-  vs vision-repair path.
+  vs vision-repair path. Full unfiltered Copy All confirmed the `19:01:27 → 19:06:31` gap
+  is empty, so the next build carries `[DIAG]` logging (below) to name the unloader.
+
+## `[DIAG]` reads for Issue 2 and Settings → Providers polish
+
+- **Three `[DIAG]` lines (no behaviour change, Issue 2 stays frozen):**
+  - `modelReadiness.ts` before `isModelReady`: `[DIAG] ready? loadedTextModelId=… ctxUsable=…
+    loadedPath=… modelPath=…` (via new `engines.textResidencyFor`).
+  - `activeModelService/index.ts` on entry to `doUnloadTextModelLocked`:
+    `[DIAG] unloadText keepSelection=… loadedId=… stack=…`.
+  - `llm.ts` outer `loadModel` catch: `[DIAG] loadModel catch: path=… err=… stack=…`.
+  - `src/utils/diagStack.ts`: `compactStack(limit)` keeps the top frames on ONE line (≤700
+    chars) so the 500-entry Debug Logs ring holds them; all lines go through `logger` (ring
+    + `offgrid-debug.log`), phone-only via Settings → Analytics → Report a problem.
+- **Providers URL normalization (`providerEndpoint.ts`):** `normalizeBaseUrl`, `apiUrl`,
+  `modelsUrl`, `chatCompletionsUrl`. Trailing slashes and an existing `/v1` suffix never
+  produce `/v1/v1/models` or `/v1/v1/chat/completions`; `openAICompatibleProvider` and the
+  LM Studio / server-type probes in `httpClientUtils` now use the shared helpers.
+  Tests: `__tests__/unit/services/providers/providerEndpoint.test.ts`.
+- **Providers screen layout:** root is a `SafeAreaView` with `edges={['top']}` (status bar
+  no longer clips the title); the capability trigger is a dedicated `capabilityTrigger`
+  (flex-shrink, maxWidth 60%, right-aligned) and the value `Text` is `numberOfLines={1}`
+  `ellipsizeMode="tail"` in `colors.text` (AA contrast token) so names like `APINex` stay
+  on one line. Tests in `ProvidersScreen.test.tsx`.
+- **Checks:** changed files `tsc --noEmit` — only pre-existing `llm.ts` implicit-any;
+  eslint 0 errors; targeted Jest `--runInBand` — issue suites, provider suites,
+  `modelReadiness`, `httpClient`: green (pre-existing 9 failures in
+  `openAICompatibleStream.test.ts` confirmed on `1ab81870b` with the working tree stashed).
 
 ## Background keep-alive
 

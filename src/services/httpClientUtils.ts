@@ -7,6 +7,7 @@ import {
   REMOTE_FETCH_REDIRECT_POLICY,
   remoteAuthorizationHeaders,
 } from './remoteTransportPolicy';
+import { modelsUrl, normalizeBaseUrl } from './providers/providerEndpoint';
 
 function mimeTypeFromExtension(ext: string | undefined): string {
   if (ext === 'png') return 'image/png';
@@ -137,8 +138,7 @@ export async function testEndpoint(
 
   try {
     // Normalize endpoint (remove trailing slashes)
-    let url = endpoint;
-    while (url.endsWith('/')) url = url.slice(0, -1);
+    const url = normalizeBaseUrl(endpoint);
 
     const authHeaders: Record<string, string> = {
       Accept: 'application/json',
@@ -149,7 +149,7 @@ export async function testEndpoint(
     const controller = new AbortController();
     timeoutId = setTimeout(() => controller.abort(), timeout);
 
-    const response = await fetch(`${url}${url.endsWith('/v1') ? '' : '/v1'}/models`, {
+    const response = await fetch(modelsUrl(endpoint), {
       method: 'GET',
       signal: controller.signal,
       headers: authHeaders,
@@ -249,7 +249,7 @@ async function checkLmStudioEndpoint(
     const controller = new AbortController();
     timeoutId = setTimeout(() => controller.abort(), timeout);
     const headers = remoteAuthorizationHeaders(url, apiKey);
-    const response = await fetch(`${url}/v1/models`, {
+    const response = await fetch(modelsUrl(url), {
       signal: controller.signal,
       headers,
       redirect: REMOTE_FETCH_REDIRECT_POLICY,
@@ -278,8 +278,7 @@ export async function detectServerType(
   apiKey?: string,
 ): Promise<{ type: string; version?: string } | null> {
   try {
-    let url = endpoint;
-    while (url.endsWith('/')) url = url.slice(0, -1);
+    const url = normalizeBaseUrl(endpoint);
 
     // Try OpenAI-style version endpoint
     const controller = new AbortController();
@@ -287,7 +286,7 @@ export async function detectServerType(
 
     try {
       const headers = remoteAuthorizationHeaders(url, apiKey);
-      const response = await fetch(`${url}/v1/models`, {
+      const response = await fetch(modelsUrl(url), {
         signal: controller.signal,
         headers,
         redirect: REMOTE_FETCH_REDIRECT_POLICY,
