@@ -16,8 +16,7 @@
  */
 
 import { AlertState, showAlert } from '../../components';
-import { isModelReady, textResidencyFor } from '../../services/engines';
-import { activeModelService } from '../../services/activeModelService';
+import { isModelReady } from '../../services/engines';
 import logger from '../../utils/logger';
 // The error→reason heuristic and reason→copy live in a UI-free module (so the
 // service layer can reuse them without dragging the components barrel in). Re-export
@@ -66,13 +65,6 @@ export async function ensureModelReady(deps: ReadinessDeps, onLoadedResume?: () 
   // ONE readiness predicate for BOTH engines (engines.isModelReady): LiteRT = engine loaded;
   // llama = the SELECTED model's path resident. The old llama fast-path skipped the isModelLoaded
   // check, so a path-set-but-not-resident desync generated against nothing — this closes that.
-  // Diagnostic (phone-only, no adb): says BEFORE any load whether the service and the selection
-  // already disagreed — who unloaded is named by the other two [DIAG] lines.
-  const residency = textResidencyFor(deps.activeModel);
-  logger.log(
-    `[DIAG] ready? loadedTextModelId=${activeModelService.getLoadedModelIds().textModelId ?? 'none'} ` +
-    `ctxUsable=${residency.usable} loadedPath=${residency.loadedPath ?? 'none'} modelPath=${deps.activeModel.filePath}`,
-  );
   if (isModelReady(deps.activeModel)) { logger.log('[GEN-SM] ensureModelReady → already loaded'); return { ok: true }; }
   // Thread onLoadedResume for BOTH engines. Without it, a "Load Anyway" force-loaded the model
   // but never resumed the turn (the user's message sat there and they had to hit resend).

@@ -158,16 +158,6 @@ export function isModelReady(model: { engine?: string; filePath?: string } | nul
 }
 
 /**
- * Residency facts for the per-turn `[DIAG]` readiness line: what the engine for this model holds
- * right now, so a reload can be pinned to a null context, a path mismatch or a dead context.
- */
-export function textResidencyFor(model: { engine?: string } | null | undefined): { loadedPath: string | null; usable: boolean } {
-  return model?.engine === 'litert'
-    ? { loadedPath: liteRTService.getLoadedModelPath(), usable: liteRTService.isModelLoaded() }
-    : { loadedPath: llmService.getLoadedModelPath(), usable: llmService.isContextUsable() };
-}
-
-/**
  * Whether a LOCAL model can accept an image RIGHT NOW — record-based, so it's valid BEFORE the model
  * loads (used to gate image sends). llama needs a present projector (mmProjPath); LiteRT carries vision in
  * the bundle (the liteRTVision flag). A missing/absent projector means the native completion would throw
