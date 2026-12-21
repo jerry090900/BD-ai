@@ -90,6 +90,8 @@ export interface ModelLoadParams {
   copiesWeights: boolean;
   /** Loaded in low-memory mode (see the `lowMemory` load fact). */
   lowMemory: boolean;
+  /** OpenCL loads force `kv_unified: true` so the Adreno backend can save/restore KV sessions. */
+  kvUnified: boolean;
 }
 
 /**
@@ -101,6 +103,34 @@ export interface ModelLoadParams {
  */
 export function backendForcesF16Cache(backend: string | undefined): boolean {
   return backend === INFERENCE_BACKENDS.OPENCL || (HTP_ENABLED && backend === INFERENCE_BACKENDS.HTP);
+}
+
+/** 8 GB RAM safety: Adreno OpenCL GPU offload is allowed only for GGUF models up to 3B params. */
+export const OPENCL_GPU_POLICY_MAX_PARAMS_B = 3;
+
+/**
+ * Sliding-window / heterogeneous-KV architectures whose per-arch KV layout must NOT be forced to
+ * kv_unified: forcing it hung gemma3n (gemma-4 E2B/E4B) while building the unified reuse map.
+ */
+export function isSwaGguf(modelPath: string, header?: Record<string, unknown> | null): boolean {
+  const arch = String(header?.['general.architecture'] ?? '').toLowerCase();
+  if (/gemma[234]/.test(arch)) return true;
+  const path = modelPath.toLowerCase();
+  return path.includes('gemma-4') || path.includes('gemma4') || path.includes('gemma3n');
+}
+
+/**
+ * Whether a loaded backend can save/restore KV sessions. OpenCL only works when this load forced
+ * `kv_unified: true` (an SWA/gemma carve-out keeps the per-arch default, so its sessions are off);
+ * HTP has no session save and MTP draft layers are reprocessed each turn anyway.
+ */
+export function canSaveKvSessions(
+  backend: MobileBackend,
+  opts: { openclKvUnified: boolean; loadedWithMtp: boolean },
+): boolean {
+  if (opts.loadedWithMtp) return false;
+  const row = MOBILE_BACKEND_ROWS[backend] ?? MOBILE_BACKEND_ROWS.cpu;
+  return Boolean(row.sessionSave) && (backend !== INFERENCE_BACKENDS.OPENCL || opts.openclKvUnified);
 }
 
 /** The KV cache type that will ACTUALLY be used, after backend coercion to f16. */
@@ -117,6 +147,8 @@ export function buildModelParams(
     /** Low-memory mode: map the weights from the file and skip the repack, so a model that would not
      *  fit as a copy still loads (slower) and the OS pages it instead of killing the app. */
     lowMemory?: boolean;
+    /** GGUF header (read once per path): architecture drives the SWA KV-layout carve-out. */
+    header?: Record<string, unknown> | null;
   } = {},
 ): ModelLoadParams {
   const nThreads = settings.nThreads || getOptimalThreadCount();
@@ -136,6 +168,9 @@ export function buildModelParams(
   // OpenCL init on affected Adreno devices can fail when cache_type_k/v are passed.
   // effectiveCacheType coerces OpenCL/HTP to f16 (single source shared with the UI).
   const cacheType = effectiveCacheType(backend, requestedCache);
+  // Adreno OpenCL cannot save/restore a KV session without a unified cache, so force it there —
+  // except on SWA/gemma models, where forcing kv_unified hangs the load (per-arch default wins).
+  const openclKvUnified = backend === INFERENCE_BACKENDS.OPENCL && !isSwaGguf(modelPath, load.header);
   const useMmap = load.lowMemory || mobileUseMmap(Platform.OS === 'android' ? 'android' : 'ios', load.fileType ?? null, load.totalRamGb);
   return {
     baseParams: {
@@ -144,11 +179,10 @@ export function buildModelParams(
       // the weights are copied into the repacked layout anyway.
       // Low-memory mode maps them and skips the repack instead (no_extra_bufts below).
       use_mmap: useMmap, vocab_only: false, flash_attn_type,
-      // Do NOT force kv_unified — let llama.cpp pick it per architecture. Forcing
-      // `true` (a marginal single-seq perf tweak) hung gemma3n (gemma-4 E2B/E4B):
-      // its interleaved sliding-window + heterogeneous KV layers froze building the
-      // unified KV-cache reuse map ("kv_cache: reusing layers"). The engine's
-      // per-arch default (false) handles SWA models correctly and keeps GPU/Metal.
+      // kv_unified is forced ONLY for OpenCL (session save/restore needs it). Everywhere else —
+      // CPU/Metal/HTP and the SWA/gemma carve-out — llama.cpp keeps its per-arch default:
+      // forcing `true` hung gemma3n (gemma-4 E2B/E4B) building the unified KV-cache reuse map.
+      ...(openclKvUnified ? { kv_unified: true } : {}),
       no_extra_bufts: !!load.lowMemory,
       // MTP speculative decoding, enabled at CONTEXT CREATION (llama.rn's NativeContextParams) —
       // it changes how the graph is built, so it cannot be toggled per completion. No draft model
@@ -172,6 +206,7 @@ export function buildModelParams(
     usesF16Cache: cacheType === 'f16',
     copiesWeights: !useMmap,
     lowMemory: !!load.lowMemory,
+    kvUnified: openclKvUnified,
   };
 }
 export interface ContextInitResult {

@@ -67,6 +67,31 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      # Adreno OpenCL: llama.rn ships the hexagon_opencl variant prebuilt (kernels embedded). If a
+      # dependency bump drops it, OpenCL would silently run on CPU — fail the build loudly here.
+      - name: Verify llama.rn OpenCL variant and 16 KB page alignment
+        run: |
+          JNI=node_modules/llama.rn/android/src/main/jniLibs/arm64-v8a
+          test -d "$JNI" || { echo "::error::llama.rn jniLibs missing ($JNI)."; exit 1; }
+          OPENCL=$(find "$JNI" -maxdepth 1 -name '*hexagon_opencl*.so' | head -1)
+          if [ -z "$OPENCL" ]; then
+            echo "::error::llama.rn OpenCL variant (librnllama_*_hexagon_opencl.so) is missing from $JNI — Adreno GPU offload would silently fall back to CPU. Re-check the llama.rn artifact, or build from source with -PrnllamaBuildFromSource=true -PrnllamaVariants=... ." >&2
+            exit 1
+          fi
+          echo "OpenCL variant: $OPENCL"
+          bad=0
+          for so in "$JNI"/*.so; do
+            [ -f "$so" ] || continue
+            while read -r align; do
+              if [ $((align)) -lt 16384 ]; then
+                echo "::error::$(basename "$so") has a LOAD segment aligned to $align (< 16 KB)."
+                bad=1
+              fi
+            done < <(readelf -lW "$so" | awk '$1 == "LOAD" {print $NF}')
+          done
+          [ "$bad" -eq 0 ] || exit 1
+          echo "All arm64 .so LOAD segments are 16 KB aligned."
+
       - name: Set up Java
         uses: actions/setup-java@v6
         with:

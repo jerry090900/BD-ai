@@ -13,7 +13,7 @@
  * c) NPU (HTP) fails, secondary GPU attempt serves → OPENCL + record saved, still reported on GPU;
  * d) a RAM cap zeroed the layers → nothing saved (the hardware simply cannot offload).
  */
-import { initLlama } from 'llama.rn';
+import { initLlama, loadLlamaModelInfo } from 'llama.rn';
 import { NativeModules, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import DeviceInfo from 'react-native-device-info';
@@ -176,5 +176,65 @@ describe('accelerator fallback record on load', () => {
     const { settings } = useAppStore.getState();
     expect(settings.acceleratorFallback).toBeUndefined();
     expect(settings.inferenceBackend).toBe('opencl');
+  });
+});
+
+describe('OpenCL ≤3B GPU policy cap (8 GB RAM safety)', () => {
+  const mockHeader = (parameterCount: number) => {
+    (loadLlamaModelInfo as jest.Mock).mockResolvedValue({ 'general.parameter_count': parameterCount });
+  };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    resetStores();
+    deviceRam({ total: 8 * GiB, used: 4 * GiB, available: 4 * GiB });
+    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValue(8 * GiB);
+    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValue(4 * GiB);
+    (DeviceInfo.getHardware as jest.Mock).mockResolvedValue('qcom');
+    delete NativeModules.LocalDreamModule;
+    (RNFS.exists as jest.Mock).mockResolvedValue(true);
+    (RNFS.stat as jest.Mock).mockResolvedValue({ size: 1000000, isFile: () => true } as any);
+    (hardwareService as any).cachedDeviceInfo = null;
+    (hardwareService as any).cachedSoCInfo = null;
+    (hardwareService as any).cachedOpenCLCapability = null;
+  });
+  afterEach(() => {
+    if (originalPlatformOS) Object.defineProperty(Platform, 'OS', originalPlatformOS);
+    (hardwareService as any).cachedDeviceInfo = null;
+    (hardwareService as any).cachedSoCInfo = null;
+    (hardwareService as any).cachedOpenCLCapability = null;
+  });
+
+  it('keeps Adreno GPU layers for a ≤3B model', async () => {
+    runOnAndroid();
+    mockHeader(1_500_000_000);
+    jest.spyOn(hardwareService, 'getOpenCLCapability').mockResolvedValue({ supported: true });
+    mockedInitLlama.mockResolvedValue(
+      createMockLlamaContext({ gpu: true, reasonNoGPU: '', devices: ['Adreno 730'] }) as any,
+    );
+    useAppStore.getState().updateSettings({ inferenceBackend: 'opencl', gpuLayers: 99 });
+
+    await llmService.loadModel('/models/small.gguf');
+
+    expect((mockedInitLlama.mock.calls[0][0] as any).n_gpu_layers).toBeGreaterThan(0);
+    expect(useAppStore.getState().settings.inferenceBackend).toBe('opencl');
+  });
+
+  it('caps a >3B model to CPU silently, with no accelerator fallback record', async () => {
+    runOnAndroid();
+    mockHeader(7_000_000_000);
+    jest.spyOn(hardwareService, 'getOpenCLCapability').mockResolvedValue({ supported: true });
+    mockedInitLlama.mockResolvedValue(
+      createMockLlamaContext({ gpu: false, reasonNoGPU: '', devices: [] }) as any,
+    );
+    useAppStore.getState().updateSettings({ inferenceBackend: 'opencl', gpuLayers: 99 });
+
+    await llmService.loadModel('/models/large.gguf');
+
+    expect((mockedInitLlama.mock.calls[0][0] as any).n_gpu_layers).toBe(0);
+    const { settings } = useAppStore.getState();
+    expect(settings.inferenceBackend).toBe('opencl');
+    expect(settings.acceleratorFallback).toBeUndefined();
+    expect(llmService.getBackendFallbackNotice()).toBeNull();
   });
 });

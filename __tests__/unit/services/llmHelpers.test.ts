@@ -7,6 +7,7 @@ import {
   fitMessagesInBudget,
   getStreamingDelta,
   buildModelParams,
+  canSaveKvSessions,
   effectiveCacheType,
   backendForcesF16Cache,
   buildCompletionParams,
@@ -381,6 +382,45 @@ describe('buildModelParams', () => {
     });
     expect((params.baseParams as any).cache_type_k).toBe('f16');
     expect((params.baseParams as any).cache_type_v).toBe('f16');
+  });
+});
+
+describe('OpenCL KV layout and session save', () => {
+  it('forces kv_unified and flash attention off for OPENCL', () => {
+    const params = buildModelParams(
+      '/models/qwen.gguf',
+      { inferenceBackend: INFERENCE_BACKENDS.OPENCL, gpuLayers: 20, flashAttn: true },
+    );
+    expect((params.baseParams as any).flash_attn_type).toBe('off');
+    expect((params.baseParams as any).kv_unified).toBe(true);
+    expect(params.kvUnified).toBe(true);
+  });
+
+  it('leaves kv_unified to llama.cpp on CPU', () => {
+    const params = buildModelParams('/models/qwen.gguf', { inferenceBackend: INFERENCE_BACKENDS.CPU });
+    expect((params.baseParams as any).kv_unified).toBeUndefined();
+    expect(params.kvUnified).toBe(false);
+  });
+
+  it('keeps the per-arch default for SWA/gemma models even on OPENCL', () => {
+    const params = buildModelParams(
+      '/models/gemma-4-e2b.gguf',
+      { inferenceBackend: INFERENCE_BACKENDS.OPENCL, gpuLayers: 20 },
+      { header: { 'general.architecture': 'gemma4' } },
+    );
+    expect((params.baseParams as any).kv_unified).toBeUndefined();
+    expect(params.kvUnified).toBe(false);
+  });
+
+  it('allows OpenCL session save only when kv_unified was forced', () => {
+    expect(canSaveKvSessions('opencl', { openclKvUnified: true, loadedWithMtp: false })).toBe(true);
+    expect(canSaveKvSessions('opencl', { openclKvUnified: false, loadedWithMtp: false })).toBe(false);
+  });
+
+  it('keeps CPU saves and refuses HTP/MTP as before', () => {
+    expect(canSaveKvSessions('cpu', { openclKvUnified: false, loadedWithMtp: false })).toBe(true);
+    expect(canSaveKvSessions('cpu', { openclKvUnified: false, loadedWithMtp: true })).toBe(false);
+    expect(canSaveKvSessions('htp', { openclKvUnified: false, loadedWithMtp: false })).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   initContextWithFallback, captureGpuInfo, logContextMetadata, getModelMaxContext,
   initMultimodal, checkContextMultimodal, recordGenerationStats, getStreamingDelta,
   hashString, ensureSessionCacheDir, getSessionPath, buildModelParams,
+  canSaveKvSessions, OPENCL_GPU_POLICY_MAX_PARAMS_B,
   buildCompletionParams, buildThinkingCompletionParams, supportsNativeThinking,
   getGpuLayersForDevice, BYTES_PER_GB,
   validateModelFile, checkMemoryForModel, safeCompletion, resolveSafeContext,
@@ -23,9 +24,9 @@ import { generateWithToolsImpl } from './llmToolGeneration';
 import type { ToolCall } from './tools/types';
 import type { MultimodalSupport, LLMPerformanceSettings, LLMPerformanceStats } from './llmTypes';
 import logger from '../utils/logger';
-import { stateCacheBudgetMb, MOBILE_BACKEND_ROWS, splitGgufPartNames, type MobileBackend } from '@offgrid/models';
+import { stateCacheBudgetMb, splitGgufPartNames, type MobileBackend } from '@offgrid/models';
 import { saveKvSession, loadKvSession } from './kvSessionStore';
-import { readModelFileType } from './modelHeader';
+import { readModelFileType, readModelHeader, readModelParameterCountB } from './modelHeader';
 import { installedMtpHeadPath } from './mtpHeads';
 import { resolveSpeculative } from './mtpDetection';
 import { releaseVoicePipelineForModelLoad } from './voicePipelineRelease';
@@ -52,6 +53,10 @@ class LLMService {
   private currentModelPath: string | null = null;
   private nativeConversationId: string | null = null; // owns native KV/recurrent state
   private loadedWithMtp: boolean = false;
+  /** This load forced `kv_unified: true` (OpenCL, non-SWA model) — required to save KV sessions. */
+  private loadedKvUnified: boolean = false;
+  /** The last load was kept on CPU by the OpenCL ≤3B policy: no fallback notice (deliberate). */
+  private loadedPolicyCapped: boolean = false;
   /** The model is loaded mapped because a copy would not fit in free RAM: slower, but loaded. */
   private loadedInLowMemory: boolean = false;
   private isGenerating: boolean = false;
@@ -155,14 +160,17 @@ class LLMService {
     // Any explicit user choice (1–12) is respected as-is.
     const effectiveNThreads = settings.nThreads === 0 ? recommendedThreads : settings.nThreads;
     const speculativeDecoding = await resolveSpeculative(modelPath, settings.speculativeDecoding);
-    const fileType = await readModelFileType(modelPath);
+    const header = await readModelHeader(modelPath);
+    const fileType = typeof header?.['general.file_type'] === 'number'
+      ? header['general.file_type'] as number
+      : await readModelFileType(modelPath);
     const memory = await hardwareService.getAppMemoryUsage();
     const freeRamMb = memory.available / (1024 * 1024);
     const mtpHeadPath = speculativeDecoding ? await installedMtpHeadPath(modelPath) : undefined;
     const paramsFor = (lowMemory: boolean) => buildModelParams(
       modelPath,
       { ...settings, nThreads: effectiveNThreads, speculativeDecoding },
-      { fileType, totalRamGb: memory.total / 1024 ** 3, stateCacheBudgetMb: stateCacheBudgetMb(freeRamMb), mtpHeadPath, lowMemory },
+      { fileType, totalRamGb: memory.total / 1024 ** 3, stateCacheBudgetMb: stateCacheBudgetMb(freeRamMb), mtpHeadPath, lowMemory, header },
     );
     // A model that died loading as a copy before starts mapped (lowMemoryLoads).
     let params = paramsFor(await startsInLowMemory(modelPath));
@@ -227,8 +235,9 @@ class LLMService {
     logger.log(`[LLM] Memory check: estimatedMB=${memCheck.estimatedMB.toFixed(0)}, availableMB=${memCheck.availableMB.toFixed(0)}, safe=${memCheck.safe}, ctx=${params.ctxLen}`);
     return { fileSize, memCheck, params };
   }
-  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; ramCapped: boolean; capabilityReason?: string; modelPath: string; mmProjPath?: string; acceleratorError?: string }): Promise<void> {
-    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, ramCapped, capabilityReason, modelPath, mmProjPath, acceleratorError } = opts;
+  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; ramCapped: boolean; policyCapped?: boolean; capabilityReason?: string; modelPath: string; mmProjPath?: string; acceleratorError?: string }): Promise<void> {
+    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, ramCapped, policyCapped, capabilityReason, modelPath, mmProjPath, acceleratorError } = opts;
+    this.loadedPolicyCapped = Boolean(policyCapped);
     logContextMetadata(context, actualLength);
     logger.log(`[LLM] Native lib: ${(context as any).androidLib || 'N/A'}`);
     // Derive EVERYTHING on the local context first; publish in one synchronous block at the end.
@@ -264,7 +273,9 @@ class LLMService {
     // to record (and its CPU load is deliberate, not a fallback).
     const acceleratorRequested = !!requested && requested !== INFERENCE_BACKENDS.CPU && requestedGpuLayers > 0;
     const served = gpuInfo.gpuEnabled;
-    if (acceleratorRequested && !ramCapped && (gpuAttemptFailed || !served)) {
+    // A policy cap (e.g. OpenCL ≤3B-only) is a deliberate choice, not an accelerator failure: it
+    // must not save a fallback record or flip the person's backend.
+    if (acceleratorRequested && !ramCapped && !policyCapped && (gpuAttemptFailed || !served)) {
       const reason = capabilityReason || gpuInfo.gpuReason || acceleratorError || 'The accelerator did not start.';
       // The reason to stop retrying is the ACCELERATOR that failed (the NPU), not the backend
       // that actually served the load: a successful secondary GPU attempt must not be saved
@@ -309,13 +320,14 @@ class LLMService {
       const { baseParams, nThreads, nBatch, ctxLen, nGpuLayers } = params;
       this.currentSettings = { nThreads, nBatch, contextLength: ctxLen };
       this.loadedWithMtp = Boolean((baseParams as { speculative?: unknown }).speculative);
+      this.loadedKvUnified = params.kvUnified;
       logger.log(`[LLM] Loading model: ctx=${ctxLen}, threads=${nThreads}, batch=${nBatch}, fileSize=${(fileSize / (1024 * 1024)).toFixed(0)}MB, availRAM=${memCheck.availableMB.toFixed(0)}MB`);
       try {
         // A copy that kills the app leaves this marker; that model then starts mapped (lowMemoryLoads).
         if (params.copiesWeights) await copiedLoadStarted(modelPath);
         let initResult: Awaited<ReturnType<LLMService['initConfiguredContext']>>;
         try {
-          initResult = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize })
+          initResult = await this.initConfiguredContext({ baseParams, ctxLen, nGpuLayers, fileSize, modelPath })
             .finally(() => params.copiesWeights ? copiedLoadEnded() : undefined);
         } catch (initError: any) {
           // A failed/corrupted model load surfaces here. Log and rethrow with a clear message so the
@@ -326,11 +338,11 @@ class LLMService {
             `This model could not be loaded. It may be corrupted or incompatible with this device. (${initMsg})`
           );
         }
-        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers, acceleratorError, ramCapped, capabilityReason } = initResult;
+        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers, acceleratorError, ramCapped, policyCapped, capabilityReason } = initResult;
         this.loadedInLowMemory = params.lowMemory;
         // attemptedGpuLayers (post device-cap/backend resolution) is what the init actually offered the
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.
-        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, ramCapped, capabilityReason, modelPath, mmProjPath, acceleratorError });
+        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, ramCapped, policyCapped, capabilityReason, modelPath, mmProjPath, acceleratorError });
       } catch (error: any) {
         this.context = null; this.currentModelPath = null; this.nativeConversationId = null; this.multimodalSupport = null;
         this.toolCallingSupported = false; this.thinkingSupported = false;
@@ -342,7 +354,7 @@ class LLMService {
       mutex.release();
     }
   }
-  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number; acceleratorError?: string; ramCapped: boolean; capabilityReason?: string }> {
+  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number; modelPath: string }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number; acceleratorError?: string; ramCapped: boolean; policyCapped: boolean; capabilityReason?: string }> {
     const deviceInfo = await hardwareService.getDeviceInfo();
     // Pass model size + free RAM so iOS Metal offload is capped to what fits (the
     // uncapped 99-layer offload was overflowing Metal → SIGSEGV on memory-tight devices).
@@ -355,6 +367,7 @@ class LLMService {
     // was no accelerator attempt to record (a partial cap like 99→12 still tries). Computed
     // before the backend branch overrides the count.
     const ramCapped = params.nGpuLayers > 0 && safeGpuLayers === 0;
+    let policyCapped = false;
     let capabilityReason: string | undefined;
     let fallbackGpuLayers = 0;
     let resolvedBaseParams: object = params.baseParams;
@@ -379,8 +392,17 @@ class LLMService {
           logger.warn(`[LLM] OpenCL requested but not supported (${capability.reason}), falling back to CPU`);
           safeGpuLayers = 0;
         } else {
-          // Respect the Adreno-specific RAM cap — safeGpuLayers already has it applied.
-          logger.log(`[LLM] OpenCL backend — offloading ${safeGpuLayers} layers to GPU`);
+          // 8 GB RAM safety policy: Adreno OpenCL only for ≤3B GGUF models; larger ones stay on CPU
+          // silently (deliberate policy, not an accelerator failure — no fallback record).
+          const paramsB = await readModelParameterCountB(params.modelPath);
+          if (paramsB !== null && paramsB > OPENCL_GPU_POLICY_MAX_PARAMS_B) {
+            policyCapped = true;
+            safeGpuLayers = 0;
+            logger.log(`[LLM] OpenCL policy cap: ${paramsB.toFixed(1)}B > ${OPENCL_GPU_POLICY_MAX_PARAMS_B}B → staying on CPU`);
+          } else {
+            // Respect the Adreno-specific RAM cap — safeGpuLayers already has it applied.
+            logger.log(`[LLM] OpenCL backend — offloading ${safeGpuLayers} layers to GPU`);
+          }
         }
       } else {
         safeGpuLayers = 0;
@@ -391,7 +413,7 @@ class LLMService {
     // second RAM-tier ceiling here. validateAndPrepareModel checks this exact
     // model + cache + selected context against live memory without changing it.
     const initResult = await initContextWithFallback(resolvedBaseParams, params.ctxLen, safeGpuLayers, fallbackGpuLayers);
-    return { ...initResult, ramCapped, capabilityReason };
+    return { ...initResult, ramCapped, policyCapped, capabilityReason };
   }
   /** Multimodal init on a NOT-YET-PUBLISHED context (the load pipeline) — no instance-state writes. */
   private async deriveMultimodalFromProjector(context: LlamaContext, modelPath: string, mmProjPath: string): Promise<{ initialized: boolean; support: MultimodalSupport }> {
@@ -702,12 +724,15 @@ class LLMService {
       }
     })());
   }
-  /** Saved KV state needs a backend llama.rn can save from (not OpenCL without kv_unified), and no
+  /** Saved KV state needs a backend llama.rn can save from (OpenCL only with kv_unified), and no
    *  MTP: the draft shares the KV cache and is reprocessed each turn anyway. */
   private canSaveSessions(): boolean {
     const configured = (useAppStore.getState().settings.inferenceBackend ?? 'cpu') as MobileBackend;
     const backend: MobileBackend = this.activeGpuLayers > 0 ? configured : 'cpu';
-    return (MOBILE_BACKEND_ROWS[backend] ?? MOBILE_BACKEND_ROWS.cpu).sessionSave && !this.loadedWithMtp;
+    return canSaveKvSessions(backend, {
+      openclKvUnified: this.loadedKvUnified,
+      loadedWithMtp: this.loadedWithMtp,
+    });
   }
   /** Save the active conversation's KV state (chat switch, app to background). A no-op mid-reply. */
   async saveConversationState(): Promise<void> {
@@ -738,6 +763,7 @@ class LLMService {
         devices: stored.devices,
       });
     }
+    if (this.loadedPolicyCapped) return null;
     return describeGpuFallback({
       requestedGpuLayers: this.requestedGpuLayers,
       activeGpuLayers: this.activeGpuLayers,
