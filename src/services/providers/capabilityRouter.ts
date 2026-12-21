@@ -5,9 +5,9 @@
  * only used when the endpoint answers. When it does not, the router falls back to the
  * on-device engine for that capability instead of failing the turn.
  *
- * 8 GB RAM protection: when chat or reasoning runs remotely, the heavy local GGUF model is
- * released (its selection is kept) so the memory stays free for Kokoro-82M neural speech and
- * a responsive UI. Nothing here loads a model; callers read the route.
+ * Pure route resolution: nothing here loads or unloads a model. Releasing the local GGUF's RAM
+ * when a turn actually answers remotely is the remote turn's job (generationService), never a
+ * side effect of reading a route — dispatch resolves routes on every send.
  */
 import type {
   CapabilityName,
@@ -19,7 +19,6 @@ import { CAPABILITY_NAMES } from './types';
 import { LOCAL_PROVIDER_FOR, useProviderStore } from './providerStore';
 import { checkProviderHealth } from './providerEndpoint';
 import { getProviderApiKey } from './providerKeychain';
-import { releaseLocalTextModel as releaseWiredLocalTextModel } from './capabilityMemory';
 import logger from '../../utils/logger';
 
 /** Where one capability is served, after the router had its say. */
@@ -43,8 +42,6 @@ export interface CapabilityRouterDeps {
   routes: CapabilityRoutes;
   /** Ping a remote profile (default: GET /v1/models with the saved key). */
   check?: (profile: ProviderProfile) => Promise<ProviderHealth>;
-  /** Free the local text model's RAM while a remote backend handles text. */
-  releaseLocalTextModel?: () => Promise<void>;
 }
 
 /** The live dependencies: the saved profiles and routes, right now. */
@@ -88,11 +85,6 @@ async function checkWithSavedKey(profile: ProviderProfile): Promise<ProviderHeal
   return checkProviderHealth(profile.baseUrl ?? '', apiKey);
 }
 
-/** Free the local text model (keeping the selection) so a remote turn leaves RAM to the UI. */
-async function releaseLocalTextModelDefault(): Promise<void> {
-  await releaseWiredLocalTextModel();
-}
-
 function localRoute(capability: CapabilityName, deps: CapabilityRouterDeps, reason?: string): CapabilityRoute {
   const localId = LOCAL_PROVIDER_FOR[capability];
   return {
@@ -108,7 +100,7 @@ function localRoute(capability: CapabilityName, deps: CapabilityRouterDeps, reas
 
 /**
  * Resolve one capability: keep the remote route only if it answers, otherwise fall back to the
- * phone. For chat and reasoning on a healthy remote backend, release the local text model first.
+ * phone. Pure read — callers that will actually answer remotely release the local model themselves.
  */
 export async function resolveCapability(
   capability: CapabilityName,
@@ -134,14 +126,6 @@ export async function resolveCapability(
     return localRoute(capability, deps, reason);
   }
 
-  if (capability === 'chat' || capability === 'reasoning') {
-    try {
-      await (deps.releaseLocalTextModel ?? releaseLocalTextModelDefault)();
-    } catch (error) {
-      // A model that will not unload must not turn a working remote route into a failure.
-      logger.warn('[Router] could not release the local text model:', error);
-    }
-  }
   return route;
 }
 

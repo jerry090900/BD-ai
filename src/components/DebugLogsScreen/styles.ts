@@ -30,6 +30,27 @@ export function createStyles(_colors: ThemeColors, _shadows: ThemeShadows) {
       width: 24,
       height: 24,
     },
+    filterBar: {
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      paddingBottom: 8,
+      gap: 6,
+    },
+    filterInput: {
+      fontSize: 13,
+      color: colors.text,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      fontFamily: FONTS.mono,
+    },
+    matchCount: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
     actionBar: {
       flexDirection: 'row' as const,
       flexWrap: 'wrap' as const,

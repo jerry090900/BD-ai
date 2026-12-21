@@ -1,6 +1,6 @@
 /**
  * Capability router: every job defaults to the phone, a remote route is kept only when the
- * endpoint answers, and a remote chat/reasoning turn releases the local GGUF's RAM.
+ * endpoint answers, and resolving a route never touches the local model (pure read).
  */
 import {
   resolveAllCapabilities,
@@ -14,6 +14,7 @@ import {
   defaultCapabilityRoutes,
 } from '../../../../src/services/providers/providerStore';
 import type { CapabilityRoutes, ProviderProfile } from '../../../../src/services/providers/types';
+import { setLocalTextModelRelease } from '../../../../src/services/providers/capabilityMemory';
 
 const remote: ProviderProfile = {
   id: 'provider-remote',
@@ -31,15 +32,12 @@ function routesWith(patch: Partial<CapabilityRoutes>): CapabilityRoutes {
   return { ...defaultCapabilityRoutes(), ...patch };
 }
 
-function deps(patch: Partial<CapabilityRouterDeps> = {}): CapabilityRouterDeps & { released: jest.Mock } {
-  const released = jest.fn().mockResolvedValue(undefined);
+function deps(patch: Partial<CapabilityRouterDeps> = {}): CapabilityRouterDeps {
   return {
     profiles,
     routes: defaultCapabilityRoutes(),
     check: jest.fn().mockResolvedValue({ ok: true, latencyMs: 5 }),
-    releaseLocalTextModel: released,
     ...patch,
-    released,
   };
 }
 
@@ -68,30 +66,49 @@ describe('routeFor (no network)', () => {
 });
 
 describe('resolveCapability', () => {
-  it('keeps a remote route that answers, and releases the local text model for chat', async () => {
-    const d = deps({ routes: routesWith({ chat: { providerId: remote.id, modelId: '' } }) });
-    const route = await resolveCapability('chat', d);
-    expect(route.isRemote).toBe(true);
-    expect(route.fellBack).toBe(false);
-    expect(d.released).toHaveBeenCalledTimes(1);
+  it('keeps a remote route that answers without releasing the local text model', async () => {
+    const release = jest.fn().mockResolvedValue(undefined);
+    setLocalTextModelRelease(release);
+    try {
+      const d = deps({ routes: routesWith({ chat: { providerId: remote.id, modelId: '' } }) });
+      const route = await resolveCapability('chat', d);
+      expect(route.isRemote).toBe(true);
+      expect(route.fellBack).toBe(false);
+      // Route resolution is a pure read: the local GGUF is released by the remote turn, not here.
+      expect(release).not.toHaveBeenCalled();
+    } finally {
+      setLocalTextModelRelease(null);
+    }
   });
 
-  it('releases the local model for reasoning too', async () => {
-    const d = deps({ routes: routesWith({ reasoning: { providerId: remote.id, modelId: '' } }) });
-    await resolveCapability('reasoning', d);
-    expect(d.released).toHaveBeenCalledTimes(1);
+  it('does not release the local model for a healthy remote reasoning route either', async () => {
+    const release = jest.fn().mockResolvedValue(undefined);
+    setLocalTextModelRelease(release);
+    try {
+      const d = deps({ routes: routesWith({ reasoning: { providerId: remote.id, modelId: '' } }) });
+      await resolveCapability('reasoning', d);
+      expect(release).not.toHaveBeenCalled();
+    } finally {
+      setLocalTextModelRelease(null);
+    }
   });
 
   it('does not release the text model for a remote voice or speech route', async () => {
-    const d = deps({
-      routes: routesWith({
-        tts: { providerId: remote.id, modelId: '' },
-        stt: { providerId: remote.id, modelId: '' },
-      }),
-    });
-    await resolveCapability('tts', d);
-    await resolveCapability('stt', d);
-    expect(d.released).not.toHaveBeenCalled();
+    const release = jest.fn().mockResolvedValue(undefined);
+    setLocalTextModelRelease(release);
+    try {
+      const d = deps({
+        routes: routesWith({
+          tts: { providerId: remote.id, modelId: '' },
+          stt: { providerId: remote.id, modelId: '' },
+        }),
+      });
+      await resolveCapability('tts', d);
+      await resolveCapability('stt', d);
+      expect(release).not.toHaveBeenCalled();
+    } finally {
+      setLocalTextModelRelease(null);
+    }
   });
 
   it('falls back to the local engine when the endpoint is unreachable', async () => {
@@ -106,8 +123,6 @@ describe('resolveCapability', () => {
       fellBack: true,
       reason: 'The server answered 500.',
     });
-    // The local model stays: it is what will answer.
-    expect(d.released).not.toHaveBeenCalled();
   });
 
   it('falls back when the check itself throws', async () => {
@@ -118,15 +133,6 @@ describe('resolveCapability', () => {
     const route = await resolveCapability('vision', d);
     expect(route.fellBack).toBe(true);
     expect(route.reason).toBe('network down');
-  });
-
-  it('stays remote when the local model refuses to unload', async () => {
-    const d = deps({
-      routes: routesWith({ chat: { providerId: remote.id, modelId: '' } }),
-      releaseLocalTextModel: jest.fn().mockRejectedValue(new Error('busy')),
-    });
-    const route = await resolveCapability('chat', d);
-    expect(route.isRemote).toBe(true);
   });
 
   it('never checks a local route', async () => {

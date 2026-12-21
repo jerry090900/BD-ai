@@ -7,6 +7,7 @@ import React from 'react';
 import {
   View,
   Text,
+  TextInput,
   FlatList,
   Clipboard,
   Share,
@@ -33,16 +34,24 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
   const styles = useThemedStyles(createStyles);
   const { logs, clearLogs } = useDebugLogsStore();
   const [syncFilter, setSyncFilter] = React.useState<'state' | 'files' | 'startup' | 'all'>('state');
-  const syncLogs = syncOnly
-    ? logs.filter(log => /\[(?:BOOT-SYNC|StateSync|SYNC_DIAGNOSTIC|REPAIR)\]/i.test(log.message))
-    : logs;
-  const visibleLogs = !syncOnly || syncFilter === 'all'
-    ? syncLogs
-    : syncLogs.filter(log => {
-        if (syncFilter === 'state') return /\[StateSync\]/i.test(log.message);
-        if (syncFilter === 'files') return /\[SYNC_DIAGNOSTIC\]/i.test(log.message);
-        return /\[(?:BOOT-SYNC|REPAIR)\]/i.test(log.message);
-      });
+  const [filter, setFilter] = React.useState('');
+  const syncLogs = React.useMemo(
+    () => (syncOnly
+      ? logs.filter(log => /\[(?:BOOT-SYNC|StateSync|SYNC_DIAGNOSTIC|REPAIR)\]/i.test(log.message))
+      : logs),
+    [logs, syncOnly],
+  );
+  const visibleLogs = React.useMemo(() => {
+    const scoped = !syncOnly || syncFilter === 'all'
+      ? syncLogs
+      : syncLogs.filter(log => {
+          if (syncFilter === 'state') return /\[StateSync\]/i.test(log.message);
+          if (syncFilter === 'files') return /\[SYNC_DIAGNOSTIC\]/i.test(log.message);
+          return /\[(?:BOOT-SYNC|REPAIR)\]/i.test(log.message);
+        });
+    const needle = filter.trim().toLowerCase();
+    return needle ? scoped.filter(log => log.message.toLowerCase().includes(needle)) : scoped;
+  }, [syncLogs, syncOnly, syncFilter, filter]);
 
   const formatTime = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -65,29 +74,33 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
     }
   };
 
-  const handleCopyAllLogs = async () => {
-    const logsText = visibleLogs
+  const logsAsText = (entries: typeof visibleLogs) =>
+    entries
       .map(
         (log: any) =>
           `[${formatTime(log.timestamp)}] ${log.level.toUpperCase()}: ${log.message}`
       )
       .join('\n');
 
+  const handleCopyAllLogs = async () => {
     try {
-      await Clipboard.setString(logsText);
-      // Show feedback (could use toast here)
+      await Clipboard.setString(logsAsText(visibleLogs));
+    } catch {
+      // Failed to copy
+    }
+  };
+
+  const handleCopyFiltered = async () => {
+    if (visibleLogs.length === 0) return;
+    try {
+      await Clipboard.setString(logsAsText(visibleLogs));
     } catch {
       // Failed to copy
     }
   };
 
   const handleShare = async () => {
-    const logsText = visibleLogs
-      .map(
-        (log: any) =>
-          `[${formatTime(log.timestamp)}] ${log.level.toUpperCase()}: ${log.message}`
-      )
-      .join('\n');
+    const logsText = logsAsText(visibleLogs);
 
     try {
       await Share.share({
@@ -115,16 +128,16 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
 
         {syncOnly && (
           <View style={styles.actionBar}>
-            {(['state', 'files', 'startup', 'all'] as const).map(filter => (
+            {(['state', 'files', 'startup', 'all'] as const).map(cap => (
               <TouchableOpacity
-                key={filter}
+                key={cap}
                 accessibilityRole="button"
-                accessibilityState={{ selected: syncFilter === filter }}
-                onPress={() => setSyncFilter(filter)}
-                style={[styles.actionButton, syncFilter === filter && styles.filterSelected]}
+                accessibilityState={{ selected: syncFilter === cap }}
+                onPress={() => setSyncFilter(cap)}
+                style={[styles.actionButton, syncFilter === cap && styles.filterSelected]}
               >
                 <Text style={styles.actionButtonText}>
-                  {{ state: 'State ops', files: 'Files', startup: 'Startup', all: 'All' }[filter]}
+                  {{ state: 'State ops', files: 'Files', startup: 'Startup', all: 'All' }[cap]}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -145,11 +158,42 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
           </View>
         )}
 
+        {/* Filter by tag/text so one log stream (e.g. [LLM]) can be copied in one tap */}
+        <View style={styles.filterBar}>
+          <TextInput
+            testID="debug-logs-filter"
+            style={styles.filterInput}
+            value={filter}
+            onChangeText={setFilter}
+            placeholder="Filter logs (e.g. [LLM])"
+            placeholderTextColor={theme.colors.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Filter logs"
+          />
+          {filter.trim().length > 0 && (
+            <Text testID="debug-logs-match-count" style={styles.matchCount}>
+              {`${visibleLogs.length} matching`}
+            </Text>
+          )}
+        </View>
+
         {/* Action Buttons */}
         <View style={styles.actionBar}>
           <TouchableOpacity style={styles.actionButton} onPress={handleCopyAllLogs}>
             <Icon name="copy" size={16} color={theme.colors.primary} style={styles.actionIcon} />
             <Text style={styles.actionButtonText}>Copy All</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="debug-logs-copy-filtered"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: visibleLogs.length === 0 }}
+            style={styles.actionButton}
+            onPress={handleCopyFiltered}
+          >
+            <Icon name="filter" size={16} color={theme.colors.primary} style={styles.actionIcon} />
+            <Text style={styles.actionButtonText}>Copy filtered</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.actionButton} onPress={handleShare}>

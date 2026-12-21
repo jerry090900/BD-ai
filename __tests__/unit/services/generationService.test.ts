@@ -726,6 +726,96 @@ describe('generateResponse on a capability-routed remote provider', () => {
   });
 });
 
+describe('local GGUF stays resident when a healthy remote chat route is configured', () => {
+  const wireRelease = () => {
+    const { setLocalTextModelRelease } =
+      require('../../../src/services/providers/capabilityMemory');
+    const release = jest.fn().mockResolvedValue(undefined);
+    setLocalTextModelRelease(release);
+    return { release, unwire: () => setLocalTextModelRelease(null) };
+  };
+  const healthyFetch = () => {
+    const original = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ id: 'qwen3-8b' }] }),
+    })) as any;
+    return () => { global.fetch = original; };
+  };
+
+  it('does not unload or reload the local model between two local turns', async () => {
+    d = await launchGeneration();
+    const { useProviderStore, LOCAL_PROFILES, defaultCapabilityRoutes } =
+      require('../../../src/services/providers/providerStore');
+    const { llmService } = require('../../../src/services/llm');
+    const { release, unwire } = wireRelease();
+    const restoreFetch = healthyFetch();
+    try {
+      const profile = await useProviderStore.getState().addProfile({
+        name: 'LAN capability route',
+        kind: 'openai-compatible',
+        baseUrl: 'http://192.168.1.20:1234',
+      });
+      // Healthy remote Chat route, but this device thinks → the turn answers on the LOCAL reasoning route.
+      useProviderStore.getState().setRoute('chat', { providerId: profile.id, modelId: 'qwen3-8b' });
+      d.useAppStore.getState().updateSettings({ thinkingEnabled: true });
+      const loadsAfterLaunch = d.boundary.llama!.calls.initLlama.length;
+      const systemBefore = d.useChatStore.getState().conversations
+        .flatMap((c: any) => c.messages)
+        .filter((m: any) => m.role === 'system' && /^Model loaded:/.test(m.content)).length;
+
+      d.boundary.llama!.scriptCompletion({ text: 'First local answer' });
+      await d.generationService.generateResponse(d.conversationId, d.ask('Hi'));
+      d.boundary.llama!.scriptCompletion({ text: 'Second local answer' });
+      await d.generationService.generateResponse(d.conversationId, d.ask('Again'));
+
+      expect(d.answers().map((m: any) => m.content)).toEqual(
+        expect.arrayContaining(['First local answer', 'Second local answer']),
+      );
+      // Resolving the healthy remote chat route on dispatch must not release the model the turn needs.
+      expect(release).not.toHaveBeenCalled();
+      // No second native GGUF load and no duplicate "Model loaded" system message.
+      expect(d.boundary.llama!.calls.initLlama).toHaveLength(loadsAfterLaunch);
+      expect(llmService.isContextUsable()).toBe(true);
+      const systemAfter = d.useChatStore.getState().conversations
+        .flatMap((c: any) => c.messages)
+        .filter((m: any) => m.role === 'system' && /^Model loaded:/.test(m.content)).length;
+      expect(systemAfter).toBe(systemBefore);
+    } finally {
+      restoreFetch();
+      unwire();
+      useProviderStore.setState({ profiles: LOCAL_PROFILES, routes: defaultCapabilityRoutes() });
+    }
+  });
+
+  it('releases the local text model only when a turn actually answers remotely', async () => {
+    d = await launchGeneration();
+    server = await connectServer(d, { select: false, register: true });
+    const { useProviderStore, LOCAL_PROFILES, defaultCapabilityRoutes } =
+      require('../../../src/services/providers/providerStore');
+    const { release, unwire } = wireRelease();
+    const restoreFetch = healthyFetch();
+    try {
+      const profile = await useProviderStore.getState().addProfile({
+        name: 'LAN capability route',
+        kind: 'openai-compatible',
+        baseUrl: 'http://192.168.1.20:1234',
+      });
+      useProviderStore.getState().setRoute('chat', { providerId: profile.id, modelId: server.modelId });
+      server.reply({ content: ['Remote answer'] });
+
+      await d.generationService.generateResponse(d.conversationId, d.ask('Hi'));
+
+      expect(d.answers().some((m: any) => m.content === 'Remote answer')).toBe(true);
+      expect(release).toHaveBeenCalledTimes(1);
+    } finally {
+      restoreFetch();
+      unwire();
+      useProviderStore.setState({ profiles: LOCAL_PROFILES, routes: defaultCapabilityRoutes() });
+    }
+  });
+});
+
 describe('capability route falling back mid-turn', () => {
   it('drops the routed provider and answers from the local GGUF', async () => {
     d = await launchGeneration();

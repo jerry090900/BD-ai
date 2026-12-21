@@ -16,6 +16,7 @@ import { providerRegistry } from './providers';
 import { liveCapabilityDeps, resolveCapability, routeFor, type CapabilityRoute } from './providers/capabilityRouter';
 import { createOpenAIProvider } from './providers/openAICompatibleProvider';
 import { getProviderApiKey } from './providers/providerKeychain';
+import { releaseLocalTextModel } from './providers/capabilityMemory';
 import type { LLMProvider } from './providers/types';
 import { contextCompactionService } from './contextCompaction';
 import logger from '../utils/logger';
@@ -287,6 +288,15 @@ class GenerationService {
   ): Promise<T | void> {
     const profile = route.provider;
     if (!profile?.baseUrl) return run();
+    // RAM intent (8 GB phone): this turn really answers remotely, so free the local GGUF first
+    // (selection kept). Done HERE, not in route resolution, so reading a route never unloads the
+    // model a local turn is about to use.
+    try {
+      await releaseLocalTextModel();
+    } catch (error) {
+      // A model that will not unload must not turn a working remote route into a failure.
+      logger.warn('[Router] could not release the local text model:', error);
+    }
     const apiKey = await getProviderApiKey(profile.id);
     this.capabilityRemote = {
       provider: createOpenAIProvider(profile.id, profile.baseUrl, {
