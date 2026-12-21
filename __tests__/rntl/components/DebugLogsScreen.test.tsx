@@ -54,4 +54,19 @@ describe('DebugLogsScreen', () => {
     fireEvent.press(getByTestId('debug-logs-copy-filtered'));
     expect(Clipboard.setString).not.toHaveBeenCalled();
   });
+
+  it('keeps Copy filtered disabled until a filter is typed', () => {
+    useDebugLogsStore.getState().addLog({ timestamp: 1, level: 'log', message: '[LLM] Loading model' });
+    const { getByTestId } = render(<DebugLogsScreen visible onClose={jest.fn()} />);
+    const button = getByTestId('debug-logs-copy-filtered');
+    expect(button.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    const { Clipboard } = require('react-native');
+    Clipboard.setString.mockClear?.();
+    fireEvent.press(button);
+    expect(Clipboard.setString).not.toHaveBeenCalled();
+
+    fireEvent.changeText(getByTestId('debug-logs-filter'), '[LLM]');
+    expect(getByTestId('debug-logs-copy-filtered').props.accessibilityState)
+      .toEqual(expect.objectContaining({ disabled: false }));
+  });
 });

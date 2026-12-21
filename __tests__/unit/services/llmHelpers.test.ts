@@ -412,6 +412,16 @@ describe('OpenCL KV layout and session save', () => {
     expect(params.kvUnified).toBe(false);
   });
 
+  it('trusts the GGUF architecture header over a gemma-looking file name', () => {
+    const params = buildModelParams(
+      '/models/gemma-4-e2b.gguf',
+      { inferenceBackend: INFERENCE_BACKENDS.OPENCL, gpuLayers: 20 },
+      { header: { 'general.architecture': 'llama' } },
+    );
+    expect((params.baseParams as any).kv_unified).toBe(true);
+    expect(params.kvUnified).toBe(true);
+  });
+
   it('allows OpenCL session save only when kv_unified was forced', () => {
     expect(canSaveKvSessions('opencl', { openclKvUnified: true, loadedWithMtp: false })).toBe(true);
     expect(canSaveKvSessions('opencl', { openclKvUnified: false, loadedWithMtp: false })).toBe(false);

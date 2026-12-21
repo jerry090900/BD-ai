@@ -236,5 +236,7 @@ describe('OpenCL ≤3B GPU policy cap (8 GB RAM safety)', () => {
     expect(settings.inferenceBackend).toBe('opencl');
     expect(settings.acceleratorFallback).toBeUndefined();
     expect(llmService.getBackendFallbackNotice()).toBeNull();
+    // The load did not serve OpenCL, so the kv_unified/session flag does not stay on.
+    expect((llmService as any).loadedKvUnified).toBe(false);
   });
 });

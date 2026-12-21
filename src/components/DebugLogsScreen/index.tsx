@@ -90,8 +90,11 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
     }
   };
 
+  // Only meaningful once a filter is typed; with no filter it would copy exactly Copy All.
+  const canCopyFiltered = filter.trim().length > 0 && visibleLogs.length > 0;
+
   const handleCopyFiltered = async () => {
-    if (visibleLogs.length === 0) return;
+    if (!canCopyFiltered) return;
     try {
       await Clipboard.setString(logsAsText(visibleLogs));
     } catch {
@@ -188,8 +191,9 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
           <TouchableOpacity
             testID="debug-logs-copy-filtered"
             accessibilityRole="button"
-            accessibilityState={{ disabled: visibleLogs.length === 0 }}
-            style={styles.actionButton}
+            accessibilityState={{ disabled: !canCopyFiltered }}
+            disabled={!canCopyFiltered}
+            style={[styles.actionButton, !canCopyFiltered && styles.actionButtonDisabled]}
             onPress={handleCopyFiltered}
           >
             <Icon name="filter" size={16} color={theme.colors.primary} style={styles.actionIcon} />

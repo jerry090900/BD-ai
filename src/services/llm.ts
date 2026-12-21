@@ -269,6 +269,11 @@ class LLMService {
     // A RAM cap zeroing the request (ramCapped) is the hardware saying no, not an accelerator
     // failure: it must not suppress the user's choice.
     const requested = useAppStore.getState().settings.inferenceBackend;
+    // kv_unified is an OpenCL-only contract: if the load did not actually serve OpenCL (policy cap,
+    // capability refusal, CPU fallback), session save must not rely on it.
+    this.loadedKvUnified = this.loadedKvUnified
+      && gpuInfo.gpuEnabled
+      && requested === INFERENCE_BACKENDS.OPENCL;
     // An accelerator backend with 0 requested layers attempts nothing, so there is no outcome
     // to record (and its CPU load is deliberate, not a fallback).
     const acceleratorRequested = !!requested && requested !== INFERENCE_BACKENDS.CPU && requestedGpuLayers > 0;
@@ -344,6 +349,7 @@ class LLMService {
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.
         await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, ramCapped, policyCapped, capabilityReason, modelPath, mmProjPath, acceleratorError });
       } catch (error: any) {
+        this.loadedKvUnified = false;
         this.context = null; this.currentModelPath = null; this.nativeConversationId = null; this.multimodalSupport = null;
         this.toolCallingSupported = false; this.thinkingSupported = false;
         Object.assign(this, { gpuEnabled: false, gpuReason: '', activeGpuLayers: 0, gpuDevices: [], requestedGpuLayers: 0, gpuAttemptFailed: false });

@@ -113,8 +113,10 @@ export const OPENCL_GPU_POLICY_MAX_PARAMS_B = 3;
  * kv_unified: forcing it hung gemma3n (gemma-4 E2B/E4B) while building the unified reuse map.
  */
 export function isSwaGguf(modelPath: string, header?: Record<string, unknown> | null): boolean {
-  const arch = String(header?.['general.architecture'] ?? '').toLowerCase();
-  if (/gemma[234]/.test(arch)) return true;
+  const arch = String(header?.['general.architecture'] ?? '').trim().toLowerCase();
+  // The header is authoritative: a gemma-looking file name must not override a non-SWA arch.
+  if (arch) return /gemma[234]/.test(arch);
+  // Only when the header is unreadable: fall back to the file name.
   const path = modelPath.toLowerCase();
   return path.includes('gemma-4') || path.includes('gemma4') || path.includes('gemma3n');
 }
@@ -170,6 +172,8 @@ export function buildModelParams(
   const cacheType = effectiveCacheType(backend, requestedCache);
   // Adreno OpenCL cannot save/restore a KV session without a unified cache, so force it there —
   // except on SWA/gemma models, where forcing kv_unified hangs the load (per-arch default wins).
+  // Keyed off the CONFIGURED backend here (the served backend is only known after init); the
+  // service clears its kvUnified flag when OpenCL did not actually serve the load.
   const openclKvUnified = backend === INFERENCE_BACKENDS.OPENCL && !isSwaGguf(modelPath, load.header);
   const useMmap = load.lowMemory || mobileUseMmap(Platform.OS === 'android' ? 'android' : 'ios', load.fileType ?? null, load.totalRamGb);
   return {

@@ -78,6 +78,9 @@ export function createStyles(_colors: ThemeColors, _shadows: ThemeShadows) {
     actionIcon: {
       marginRight: 4,
     },
+    actionButtonDisabled: {
+      opacity: 0.4,
+    },
     actionButtonText: {
       fontSize: 13,
       fontWeight: '500' as const,
