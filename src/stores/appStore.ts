@@ -127,6 +127,9 @@ export type AppSettings = {
   chatsSortBy?: ChatSortBy;
   cacheType: CacheType;
   showGenerationDetails: boolean;
+  /** Keep a long local generation alive while BD is backgrounded (Android foreground service).
+   *  Optional and off unless the person turns it on. */
+  keepGenerationAlive?: boolean;
   /**
    * How a voice turn begins and ends.
    *
@@ -391,6 +394,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   modelLoadingMode: 'balanced',
   cacheType: 'q8_0' as CacheType,
   showGenerationDetails: false,
+  // Off: the foreground service only runs for a long generation the person opted into.
+  keepGenerationAlive: false,
   // Ends on silence by default: a turn that waits for a tap is the thing people ask us to fix.
   // 'tap' is for anyone who pauses mid-thought and wants the recorder to keep waiting.
   voiceTurnMode: 'silence' as VoiceTurnMode,

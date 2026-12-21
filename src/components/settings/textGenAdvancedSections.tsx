@@ -297,6 +297,22 @@ export const ShowGenerationDetailsToggle: React.FC = () => {
   );
 };
 
+/** Keeps a long local generation running while BD is in the background (Android). */
+export const KeepGenerationAliveToggle: React.FC = () => {
+  const { settings, updateSettings } = useAppStore();
+  const on = !!settings.keepGenerationAlive;
+  return (
+    <SegmentedRow<'off' | 'on'>
+      label="Keep generating in the background"
+      description="Keeps a long reply running when you leave the app. Off by default; Android may still stop it."
+      options={BOOL_OPTIONS}
+      current={on ? 'on' : 'off'}
+      onSelect={(id) => updateSettings({ keepGenerationAlive: id === 'on' })}
+      testIdFor={(id) => `keep-gen-alive-${id}-button`}
+    />
+  );
+};
+
 // ─── CPU Threads & Batch Size ────────────────────────────────────────────────
 
 export const CpuThreadsSlider: React.FC = () => {

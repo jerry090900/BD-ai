@@ -85,8 +85,14 @@ export function normalizeTtsText(text: string): string {
   // Strip blockquotes (> text) - remove the > prefix but keep content
   result = result.replace(/^>\s?/gm, '');
 
-  // List markers (-, *, +) at the start of a line
-  result = result.replace(/^\s*[-*+]\s+/gm, '');
+  // List markers (-, *, +) at the start of a line. A bullet is a spoken sentence: without an
+  // ending punctuation the next bullet runs into it ("in projects make images"), so give it a
+  // full stop. A bare number stays a number, and an already-terminated line is left alone.
+  result = result.replace(/^\s*[-*+]\s+(.*)$/gm, (_line: string, content: string) => {
+    const trimmed = content.trim();
+    if (!trimmed || /[.!?…:;,]$/.test(trimmed) || /^\d+([.,]\d+)?$/.test(trimmed)) return content;
+    return `${content}.`;
+  });
 
   // Task-list checkboxes ([ ] / [x]) are not speech.
   result = result.replace(/\[[ xX]\]\s*/g, '');
@@ -154,6 +160,10 @@ export function normalizeTtsText(text: string): string {
 
   // Collapse multiple spaces into one
   result = result.replace(/  +/g, ' ');
+
+  // A line break after a full stop becomes "sentence.. Next": two dots are an accident, while
+  // three or more are an intentional ellipsis and stay.
+  result = result.replace(/\.{2,}/g, dots => (dots.length === 2 ? '.' : dots));
 
   // A removed token can leave a space before punctuation ("and ."): the voice should not
   // pause there.

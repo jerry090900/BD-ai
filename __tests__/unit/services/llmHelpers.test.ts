@@ -14,6 +14,7 @@ import {
   logContextMetadata,
   initContextWithFallback,
   completionEnd,
+  setRecommendedThreadCountProbe,
 } from '../../../src/services/llmHelpers';
 import { Platform } from 'react-native';
 import { INFERENCE_BACKENDS } from '../../../src/types';
@@ -324,6 +325,23 @@ describe('getModelMaxContext — alternative metadata keys', () => {
 });
 
 describe('buildModelParams', () => {
+  describe('thread default', () => {
+    afterEach(() => setRecommendedThreadCountProbe(null));
+
+    it('falls back to 4 when no probe is installed', () => {
+      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(4);
+    });
+
+    it('uses the boot probe as the default', () => {
+      setRecommendedThreadCountProbe(() => 6);
+      expect(buildModelParams('/model.gguf', {}).nThreads).toBe(6);
+    });
+
+    it('keeps a user-chosen nThreads over the probe', () => {
+      setRecommendedThreadCountProbe(() => 6);
+      expect(buildModelParams('/model.gguf', { nThreads: 8 }).nThreads).toBe(8);
+    });
+  });
   it('uses provided nThreads and nBatch over defaults', () => {
     const params = buildModelParams('/model.gguf', { nThreads: 8, nBatch: 256 });
     expect(params.nThreads).toBe(8);
@@ -367,11 +385,19 @@ describe('buildModelParams', () => {
 });
 
 describe('captureGpuInfo', () => {
-  it('returns gpuEnabled=false when gpuAttemptFailed=true', () => {
-    const ctx = { gpu: true, reasonNoGPU: '', devices: [] } as any;
-    const info = captureGpuInfo(ctx, true, 32);
-    expect(info.gpuEnabled).toBe(false);
-    expect(info.activeGpuLayers).toBe(0);
+  it('reports the layers the context actually loaded, even after a failed first attempt', () => {
+    // The NPU attempt failed but the secondary GPU attempt served the load: those layers are real.
+    const gpuCtx = { gpu: true, reasonNoGPU: '', devices: ['OpenCL'] } as any;
+    const info = captureGpuInfo(gpuCtx, true, 32);
+    expect(info.gpuEnabled).toBe(true);
+    expect(info.activeGpuLayers).toBe(32);
+    expect(info.gpuAttemptFailed).toBe(true);
+
+    // A context that really is on CPU reports no active GPU layers.
+    const cpuCtx = { gpu: false, reasonNoGPU: 'No GPU', devices: [] } as any;
+    const cpu = captureGpuInfo(cpuCtx, true, 32);
+    expect(cpu.gpuEnabled).toBe(false);
+    expect(cpu.activeGpuLayers).toBe(0);
   });
 
   it('returns gpuEnabled=true when gpu available and layers > 0', () => {
@@ -525,7 +551,21 @@ describe('initContextWithFallback — HTP device stripping and timeout', () => {
 
     const cpuCall = mockedInitLlama.mock.calls[1][0] as Record<string, unknown>;
     expect(cpuCall.devices).toBeUndefined();
+    expect(cpuCall.no_gpu_devices).toBe(true);
     expect(cpuCall.n_gpu_layers).toBe(0);
+  });
+
+  it('reports the NPU failure when the secondary GPU fallback succeeds', async () => {
+    mockedInitLlama.mockRejectedValueOnce(new Error('NPU init timed out'));
+    mockedInitLlama.mockResolvedValueOnce({ gpu: true, release: jest.fn() } as any);
+
+    const result = await initContextWithFallback(baseParams, 2048, 99, 33);
+
+    // The GPU context works, but the NPU attempt DID fail: without this the next prompt
+    // retries the NPU and times out again.
+    expect(result.gpuAttemptFailed).toBe(true);
+    expect(result.attemptedGpuLayers).toBe(33);
+    expect(result.acceleratorError).toMatch(/NPU/);
   });
 
   it('does not retry at a smaller context when both backends fail', async () => {

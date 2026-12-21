@@ -28,6 +28,7 @@ import { saveKvSession, loadKvSession } from './kvSessionStore';
 import { readModelFileType } from './modelHeader';
 import { installedMtpHeadPath } from './mtpHeads';
 import { resolveSpeculative } from './mtpDetection';
+import { releaseVoicePipelineForModelLoad } from './voicePipelineRelease';
 import { copiedLoadEnded, copiedLoadStarted, startsInLowMemory } from './lowMemoryLoads';
 import type { StreamToken } from './llmStreamTypes';
 export type { StreamToken };
@@ -226,8 +227,8 @@ class LLMService {
     logger.log(`[LLM] Memory check: estimatedMB=${memCheck.estimatedMB.toFixed(0)}, availableMB=${memCheck.availableMB.toFixed(0)}, safe=${memCheck.safe}, ctx=${params.ctxLen}`);
     return { fileSize, memCheck, params };
   }
-  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; modelPath: string; mmProjPath?: string; acceleratorError?: string }): Promise<void> {
-    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, modelPath, mmProjPath, acceleratorError } = opts;
+  private async applyLoadedContext(opts: { context: LlamaContext; actualLength: number; gpuAttemptFailed: boolean; nGpuLayers: number; requestedGpuLayers: number; ramCapped: boolean; capabilityReason?: string; modelPath: string; mmProjPath?: string; acceleratorError?: string }): Promise<void> {
+    const { context, actualLength, gpuAttemptFailed, nGpuLayers, requestedGpuLayers, ramCapped, capabilityReason, modelPath, mmProjPath, acceleratorError } = opts;
     logContextMetadata(context, actualLength);
     logger.log(`[LLM] Native lib: ${(context as any).androidLib || 'N/A'}`);
     // Derive EVERYTHING on the local context first; publish in one synchronous block at the end.
@@ -252,24 +253,33 @@ class LLMService {
     this.requestedGpuLayers = requestedGpuLayers;
     const gpuInfo = captureGpuInfo(context, gpuAttemptFailed, nGpuLayers);
     Object.assign(this, gpuInfo);
-    // Persist the CPU outcome once. Without this, every reload pays the same accelerator timeout
-    // (the loop) because the saved backend still says NPU/GPU. Only a real accelerator failure
-    // reaches here with gpuAttemptFailed: a RAM cap zeroes the layers before any attempt.
-    if (gpuAttemptFailed && requestedGpuLayers > 0) {
-      const requested = useAppStore.getState().settings.inferenceBackend;
-      if (requested && requested !== INFERENCE_BACKENDS.CPU) {
-        const reason = gpuInfo.gpuReason || acceleratorError || 'The accelerator did not start.';
-        logger.warn(`[LLM] ${requested} fell back to CPU; saving the CPU backend. Reason: ${reason}`);
-        useAppStore.getState().updateSettings({
-          inferenceBackend: INFERENCE_BACKENDS.CPU,
-          acceleratorFallback: {
-            requestedBackend: requested,
-            reason,
-            devices: gpuInfo.gpuDevices,
-            at: Date.now(),
-          },
-        });
-      }
+    // Persist the outcome once. Without this, every reload pays the same accelerator timeout
+    // (the loop) because the saved backend still says NPU/GPU. "Served" is what the context
+    // ACTUALLY loaded (native gpu:true + layers), not the first attempt: an NPU failure followed
+    // by a served GPU fallback is a working GPU and must be saved as OPENCL.
+    // A RAM cap zeroing the request (ramCapped) is the hardware saying no, not an accelerator
+    // failure: it must not suppress the user's choice.
+    const requested = useAppStore.getState().settings.inferenceBackend;
+    // An accelerator backend with 0 requested layers attempts nothing, so there is no outcome
+    // to record (and its CPU load is deliberate, not a fallback).
+    const acceleratorRequested = !!requested && requested !== INFERENCE_BACKENDS.CPU && requestedGpuLayers > 0;
+    const served = gpuInfo.gpuEnabled;
+    if (acceleratorRequested && !ramCapped && (gpuAttemptFailed || !served)) {
+      const reason = capabilityReason || gpuInfo.gpuReason || acceleratorError || 'The accelerator did not start.';
+      // The reason to stop retrying is the ACCELERATOR that failed (the NPU), not the backend
+      // that actually served the load: a successful secondary GPU attempt must not be saved
+      // as CPU, or the phone loses the GPU it just proved works.
+      const landedBackend = served ? INFERENCE_BACKENDS.OPENCL : INFERENCE_BACKENDS.CPU;
+      logger.warn(`[LLM] ${requested} did not serve the load; saving ${landedBackend}. Reason: ${reason}`);
+      useAppStore.getState().updateSettings({
+        inferenceBackend: landedBackend,
+        acceleratorFallback: {
+          requestedBackend: requested,
+          reason,
+          devices: gpuInfo.gpuDevices,
+          at: Date.now(),
+        },
+      });
     }
     useAppStore.getState().setModelMaxContext(getModelMaxContext(context));
     logger.log(`[LLM] Model loaded, vision: ${this.supportsVision()}, tools: ${this.toolCallingSupported}, thinking: ${this.thinkingSupported}`);
@@ -280,6 +290,9 @@ class LLMService {
       await mutex.ready;
       // Re-check after acquiring mutex — another call may have loaded the same model
       if (this.context && this.currentModelPath === modelPath && !this.contextUnusable) return;
+      // Free the voice pipeline (and its audio context) BEFORE the memory check: the check must
+      // see the RAM this actually frees. Bounded inside, so a stuck TTS close cannot hang a load.
+      await releaseVoicePipelineForModelLoad();
       // Check the new model fits BEFORE releasing the current one: a refused switch must leave the
       // chat on the model it had, not on nothing. The current model's memory is counted as coming
       // back, since a switch that goes ahead releases it first. A context that stopped answering is
@@ -313,11 +326,11 @@ class LLMService {
             `This model could not be loaded. It may be corrupted or incompatible with this device. (${initMsg})`
           );
         }
-        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers, acceleratorError } = initResult;
+        const { context, gpuAttemptFailed, actualLength, attemptedGpuLayers, acceleratorError, ramCapped, capabilityReason } = initResult;
         this.loadedInLowMemory = params.lowMemory;
         // attemptedGpuLayers (post device-cap/backend resolution) is what the init actually offered the
         // GPU — the truthful layer count for the meta; nGpuLayers is the raw settings request.
-        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, modelPath, mmProjPath, acceleratorError });
+        await this.applyLoadedContext({ context, actualLength, gpuAttemptFailed, nGpuLayers: attemptedGpuLayers, requestedGpuLayers: nGpuLayers, ramCapped, capabilityReason, modelPath, mmProjPath, acceleratorError });
       } catch (error: any) {
         this.context = null; this.currentModelPath = null; this.nativeConversationId = null; this.multimodalSupport = null;
         this.toolCallingSupported = false; this.thinkingSupported = false;
@@ -329,7 +342,7 @@ class LLMService {
       mutex.release();
     }
   }
-  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number; acceleratorError?: string }> {
+  private async initConfiguredContext(params: { baseParams: object; ctxLen: number; nGpuLayers: number; fileSize: number }): Promise<{ context: LlamaContext; gpuAttemptFailed: boolean; actualLength: number; attemptedGpuLayers: number; acceleratorError?: string; ramCapped: boolean; capabilityReason?: string }> {
     const deviceInfo = await hardwareService.getDeviceInfo();
     // Pass model size + free RAM so iOS Metal offload is capped to what fits (the
     // uncapped 99-layer offload was overflowing Metal → SIGSEGV on memory-tight devices).
@@ -338,6 +351,11 @@ class LLMService {
       availableBytes: deviceInfo.availableMemory,
     });
     if (safeGpuLayers !== params.nGpuLayers) logger.log(`[LLM] GPU layers capped (${(deviceInfo.totalMemory / BYTES_PER_GB).toFixed(1)}GB RAM, ${Platform.OS}): ${params.nGpuLayers} → ${safeGpuLayers}`);
+    // The RAM cap ZEROED the offload request: the phone cannot hold the layers at all, so there
+    // was no accelerator attempt to record (a partial cap like 99→12 still tries). Computed
+    // before the backend branch overrides the count.
+    const ramCapped = params.nGpuLayers > 0 && safeGpuLayers === 0;
+    let capabilityReason: string | undefined;
     let fallbackGpuLayers = 0;
     let resolvedBaseParams: object = params.baseParams;
     if (Platform.OS === 'android') {
@@ -355,6 +373,9 @@ class LLMService {
       } else if (backend === INFERENCE_BACKENDS.OPENCL) {
         const capability = await hardwareService.getOpenCLCapability();
         if (!capability.supported) {
+          capabilityReason = capability.reason
+            ? `OpenCL acceleration is not supported on this GPU (${capability.reason}).`
+            : 'OpenCL acceleration is not supported on this GPU.';
           logger.warn(`[LLM] OpenCL requested but not supported (${capability.reason}), falling back to CPU`);
           safeGpuLayers = 0;
         } else {
@@ -369,7 +390,8 @@ class LLMService {
     // The model metadata and the user's setting own context length. Do not impose a
     // second RAM-tier ceiling here. validateAndPrepareModel checks this exact
     // model + cache + selected context against live memory without changing it.
-    return initContextWithFallback(resolvedBaseParams, params.ctxLen, safeGpuLayers, fallbackGpuLayers);
+    const initResult = await initContextWithFallback(resolvedBaseParams, params.ctxLen, safeGpuLayers, fallbackGpuLayers);
+    return { ...initResult, ramCapped, capabilityReason };
   }
   /** Multimodal init on a NOT-YET-PUBLISHED context (the load pipeline) — no instance-state writes. */
   private async deriveMultimodalFromProjector(context: LlamaContext, modelPath: string, mmProjPath: string): Promise<{ initialized: boolean; support: MultimodalSupport }> {

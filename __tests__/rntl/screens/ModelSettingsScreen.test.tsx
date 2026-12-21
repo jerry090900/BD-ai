@@ -127,6 +127,27 @@ describe('ModelSettingsScreen', () => {
       const { getByText } = renderTab('text');
       expect(getByText(/How replies sound/)).toBeTruthy();
     });
+
+    it('shows the saved accelerator reason and Re-test on General even on CPU, and Re-test clears both', () => {
+      useAppStore.getState().updateSettings({
+        inferenceBackend: 'cpu',
+        acceleratorFallback: {
+          requestedBackend: 'htp',
+          reason: 'NPU init timed out',
+          devices: ['HTP0'],
+          at: 1,
+        },
+      });
+      const view = renderScreen();
+      // Saved across a restart: the reason is readable without retrying the accelerator.
+      expect(view.getByTestId('backend-fallback-reason')).toBeTruthy();
+      expect(view.getByText(/NPU init timed out/)).toBeTruthy();
+      expect(view.getByText(/HTP0/)).toBeTruthy();
+
+      fireEvent.press(view.getByTestId('backend-retest-button'));
+      expect(useAppStore.getState().settings.acceleratorFallback).toBeUndefined();
+      expect(useAppStore.getState().settings.inferenceBackend).toBe('htp');
+    });
   });
 
   // ============================================================================

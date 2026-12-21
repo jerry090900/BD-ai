@@ -112,8 +112,21 @@ describe('normalizeTtsText', () => {
   });
 
   it('never reads list markers, checkboxes or horizontal rules aloud', () => {
-    expect(normalizeTtsText('- one\n* two\n+ three')).toBe('one\ntwo\nthree');
+    // A bullet is a spoken sentence: a missing full stop is added so adjacent bullets do not
+    // run together ("in projects make images") …
+    expect(normalizeTtsText('- one\n* two\n+ three')).toBe('one.\ntwo.\nthree.');
+    // … but an already-terminated bullet and a bare number are left as they are.
+    expect(normalizeTtsText('- one.\n- 42\n- three:')).toBe('one.\n42\nthree:');
     expect(normalizeTtsText('[x] done\n[ ] todo')).toBe('done\ntodo');
     expect(normalizeTtsText('above\n\n---\n\nbelow')).toBe('above\n\nbelow');
+  });
+
+  it('does not stack punctuation: a bullet ending in a comma, or a period before <br>', () => {
+    // A comma already ends the spoken phrase; adding a full stop made "- hello," read "hello,."
+    expect(normalizeTtsText('- hello,\n- world')).toBe('hello,\nworld.');
+    // <br> after a full stop used to make "First sentence.. Second one" (a double period).
+    expect(normalizeTtsText('First sentence.<br>Second one')).toBe('First sentence. Second one');
+    // An ellipsis is intentional and stays an ellipsis.
+    expect(normalizeTtsText('Wait... then go')).toBe('Wait... then go');
   });
 });

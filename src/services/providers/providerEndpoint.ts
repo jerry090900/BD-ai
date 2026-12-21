@@ -12,14 +12,36 @@ import type { ProviderHealth } from './types';
 export const MODEL_LIST_TIMEOUT_MS = 8000;
 
 /**
+ * The base URL with surrounding whitespace and trailing slashes removed.
+ */
+export function normalizeBaseUrl(endpoint: string): string {
+  let base = (endpoint ?? '').trim();
+  while (base.endsWith('/')) base = base.slice(0, -1);
+  return base;
+}
+
+/**
+ * One API path under a base URL. A base that already ends in `/v1` (many servers print it that
+ * way) does not get a second `/v1`: `https://host/v1` + `/v1/models` → `https://host/v1/models`.
+ */
+export function apiUrl(endpoint: string, path: string): string {
+  const base = normalizeBaseUrl(endpoint);
+  if (!base) return '';
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return base.endsWith('/v1') && clean.startsWith('/v1/') ? `${base}${clean.slice(3)}` : `${base}${clean}`;
+}
+
+/**
  * The `/v1/models` URL for a base URL. A URL that already ends in `/v1` (many servers
  * print it that way) is not doubled.
  */
 export function modelsUrl(endpoint: string): string {
-  let base = (endpoint ?? '').trim();
-  while (base.endsWith('/')) base = base.slice(0, -1);
-  if (!base) return '';
-  return `${base}${base.endsWith('/v1') ? '' : '/v1'}/models`;
+  return apiUrl(endpoint, '/v1/models');
+}
+
+/** The `/v1/chat/completions` URL for a base URL, normalized the same way as `modelsUrl`. */
+export function chatCompletionsUrl(endpoint: string): string {
+  return apiUrl(endpoint, '/v1/chat/completions');
 }
 
 type FetchLike = typeof fetch;
