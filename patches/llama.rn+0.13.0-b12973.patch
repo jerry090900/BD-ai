@@ -1,0 +1,32 @@
+diff --git a/node_modules/llama.rn/android/src/main/java/com/rnllama/RNLlama.java b/node_modules/llama.rn/android/src/main/java/com/rnllama/RNLlama.java
+index 4afe8cd..3aea5cd 100644
+--- a/node_modules/llama.rn/android/src/main/java/com/rnllama/RNLlama.java
++++ b/node_modules/llama.rn/android/src/main/java/com/rnllama/RNLlama.java
+@@ -43,6 +43,9 @@ public class RNLlama {
+   private static final Pattern KNOWN_HEXAGON_SOC_PATTERN =
+     Pattern.compile("\\b(SM8450|SM8550|SM8635|SM8650|SM8750|SM8845|SM8850)\\b");
+   private static final Pattern SNAPDRAGON_8_SERIES_SOC_PATTERN = Pattern.compile("\\bSM8\\d{3}\\b");
++  // Adreno GPUs ship on Snapdragon 4/6/7/8 series; the OpenCL variant needs the Adreno hint only
++  // (Hexagon stays 8-series), so a 7s Gen 4 (SM7635-AC) can still load ggml-opencl.
++  private static final Pattern ADRENO_SOC_PATTERN = Pattern.compile("\\bSM[4678]\\d{3}\\b");
+   private static final Pattern SNAPDRAGON_8_SERIES_NAME_PATTERN =
+     Pattern.compile("SNAPDRAGON\\s*8");
+   private static final Pattern HEXAGON_CODENAME_PATTERN =
+@@ -262,7 +265,7 @@ public class RNLlama {
+       boolean jniLoaded = false;
+       String loadedLib = "";
+       if (isArm64V8a()) {
+-        if (hasDotProd && hasI8mm && hasHexagon && hasAdreno) {
++        if (hasDotProd && hasI8mm && (hasHexagon || hasAdreno)) {
+           if (tryLoadLibrary("rnllama_jni_v8_2_dotprod_i8mm_hexagon_opencl")) {
+             jniLoaded = true;
+             loadedLib = "rnllama_jni_v8_2_dotprod_i8mm_hexagon_opencl";
+@@ -438,7 +441,7 @@ public class RNLlama {
+ 
+     if (Build.VERSION.SDK_INT >= 31) {
+       String socModel = upperOrEmpty(Build.SOC_MODEL);
+-      if (!socModel.isEmpty() && SNAPDRAGON_8_SERIES_SOC_PATTERN.matcher(socModel).find()) {
++      if (!socModel.isEmpty() && ADRENO_SOC_PATTERN.matcher(socModel).find()) {
+         return true;
+       }
+     }
