@@ -885,31 +885,34 @@ export function kokoroSpeak(
         wake?.();
       };
 
-      // Producer: calls the generator's next() strictly one at a time (two synthesize() runs
-      // never overlap) and keeps at most CHUNK_PREFETCH_LIMIT chunks ready for playback.
+      // Producer: pulls the next chunk strictly one at a time (two synthesize() runs never
+      // overlap) and keeps at most CHUNK_PREFETCH_LIMIT chunks ready for playback. Uses
+      // `for await` rather than `[Symbol.asyncIterator]()`: Hermes (RN 0.83) has no
+      // Symbol.asyncIterator, and Babel's helper falls back to the generator's '@@asyncIterator'.
       void (async () => {
         try {
-          const iterator = pipeline.synthesize(normalized, {
+          const stream = pipeline.synthesize(normalized, {
             // The key the pipeline actually loaded for this option, never a model pack id.
             voice: runtime.loadedVoice ?? voiceKeyForOption(voice),
             speed,
             maxChunkLength: KOKORO_MAX_CHUNK_LENGTH,
-          })[Symbol.asyncIterator]();
-          while (!stopped) {
+          });
+          for await (const chunk of stream) {
+            if (stopped) return;
+            // An empty/silent chunk cannot play (playKokoroChunk throws) and must not end the
+            // utterance while later chunks still carry speech: skip it and pull the next one.
+            if (chunk && chunk.audio && chunk.audio.length > 0) {
+              queue.push({ chunk });
+              notifyConsumer();
+            }
+            // Wait for a free slot before the loop asks the generator for the next chunk, so a
+            // full queue never leaves an extra chunk synthesizing ahead of playback.
             while (queue.length >= CHUNK_PREFETCH_LIMIT && !stopped) {
               await new Promise<void>(resolve => {
                 wakeProducer = resolve;
               });
             }
             if (stopped) return;
-            const next = await iterator.next();
-            if (stopped || next.done) return;
-            const chunk = next.value;
-            // An empty/silent chunk cannot play (playKokoroChunk throws) and must not end the
-            // utterance while later chunks still carry speech: skip it and pull the next one.
-            if (!chunk || !chunk.audio || chunk.audio.length === 0) continue;
-            queue.push({ chunk });
-            notifyConsumer();
           }
         } catch (error) {
           streamError = error;

@@ -44,10 +44,14 @@ let mockMaxInFlight = 0;
 const mockSynthesizeStop = jest.fn();
 const mockSynthesizeOptions: Array<Record<string, unknown>> = [];
 
+// Hermes (RN 0.83 ships 0.14) has no Symbol.asyncIterator; Babel's async-iterator helper falls
+// back to the '@@asyncIterator' key instead. Flipping this makes the mock expose only that key.
+let mockHermesShaped = false;
+
 jest.mock('react-native-executorch', () => {
   const synthesize = (text: string, options: Record<string, unknown>) => {
     mockSynthesizeOptions.push(options);
-    return {
+    const iterable: Record<PropertyKey, unknown> = {
       next: () =>
         new Promise<{ done: boolean; value?: MockChunk }>(resolve => {
           mockInFlight += 1;
@@ -59,10 +63,16 @@ jest.mock('react-native-executorch', () => {
             },
           });
         }),
-      [Symbol.asyncIterator]() {
-        return this;
-      },
     };
+    iterable['@@asyncIterator'] = function () {
+      return this;
+    };
+    if (!mockHermesShaped && typeof Symbol !== 'undefined' && Symbol.asyncIterator) {
+      iterable[Symbol.asyncIterator] = function () {
+        return this;
+      };
+    }
+    return iterable;
   };
   return {
     createKokoroTextToSpeech: jest.fn(() =>
@@ -209,6 +219,7 @@ beforeEach(async () => {
   mockSynthesizeOptions.length = 0;
   mockInFlight = 0;
   mockMaxInFlight = 0;
+  mockHermesShaped = false;
   mockSource.buffer = null;
   mockSource.onEnded = null;
   mockContext.state = 'running';
@@ -252,6 +263,24 @@ describe('Kokoro chunk streaming', () => {
     await flush();
     expect(h.onDone).toHaveBeenCalledTimes(1);
     expect(h.onError).not.toHaveBeenCalled();
+  });
+
+  it('streams from a Hermes-shaped iterable that only exposes @@asyncIterator', async () => {
+    // Hermes 0.14 (RN 0.83): Symbol.asyncIterator is undefined; Babel's helper uses '@@asyncIterator'.
+    mockHermesShaped = true;
+    const h = handlers();
+    kokoroSpeak('hello hermes', h);
+    await flush();
+
+    expect(mockPendingNext).toHaveLength(1);
+    await emit(makeChunk(0, 2));
+    await emit(makeChunk(1, 2));
+    await emit(null);
+    await jest.advanceTimersByTimeAsync(3_000);
+
+    expect(h.onError).not.toHaveBeenCalled();
+    expect(h.onDone).toHaveBeenCalledTimes(1);
+    expect(mockCreateBuffer).toHaveBeenCalledTimes(2);
   });
 
   it('skips an empty chunk instead of aborting the utterance', async () => {
