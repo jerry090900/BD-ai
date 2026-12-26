@@ -416,6 +416,10 @@ export interface LlamaFake {
   osAppStateChanged(state: 'active' | 'background' | 'inactive'): void;
   /** Script what context.bench() reports per backend (default: 10 tok/s on every backend). */
   scriptBench(outcomes: Partial<Record<LlamaBenchBackend, LlamaBenchOutcome>>): void;
+  /** Script what the coherence sample (a short completion on the fixed sky question) answers per
+   *  backend. Default 'Blue.'; 'throw' fails the sample; any other string is the (possibly
+   *  gibberish) answer text. */
+  scriptBenchSample(samples: Partial<Record<LlamaBenchBackend, string | 'throw'>>): void;
   /** Release every bench() held by a 'hang' outcome (it then reports 1 tok/s). */
   releaseBench(): void;
 }
@@ -438,6 +442,8 @@ function makeLlamaFake(
   };
   // bench(): the backend the context was last initialised on decides what it reports.
   let benchOutcomes: Partial<Record<LlamaBenchBackend, LlamaBenchOutcome>> = {};
+  // The coherence sample answer per backend: the fixed sky question, default a clean "Blue.".
+  let benchSampleOutcomes: Partial<Record<LlamaBenchBackend, string | 'throw'>> = {};
   let initBackend: LlamaBenchBackend = 'cpu';
   const heldBenches: Array<() => void> = [];
   const backendOf = (params?: Record<string, unknown>): LlamaBenchBackend => {
@@ -515,6 +521,25 @@ function makeLlamaFake(
         }) => void,
       ) => {
         calls.completion.push([params]);
+        // The benchmark's coherence sample: a fixed one-word question, answered by the backend's
+        // scripted sample (default "Blue.") and never taking a queued chat completion.
+        const probePrompt = (params as { prompt?: unknown })?.prompt;
+        if (typeof probePrompt === 'string' && probePrompt.includes('What color is the sky')) {
+          const sample = benchSampleOutcomes[initBackend] ?? 'Blue.';
+          if (sample === 'throw') throw new Error(`${initBackend} coherence sample failed`);
+          return {
+            text: sample,
+            content: sample,
+            tool_calls: undefined,
+            tokens_predicted: 2,
+            tokens_evaluated: 8,
+            stopped_eos: true,
+            stopped_limit: 0,
+            truncated: false,
+            context_full: false,
+            timings: { predicted_per_token_ms: 50, predicted_per_second: 20 },
+          };
+        }
         const scripted = completionQueue.shift() ?? pending;
         if (completionQueue.length === 0) pending = { text: '' };
         stopRequested = false; // per-completion abort flag — a fresh completion starts un-stopped
@@ -901,6 +926,9 @@ function makeLlamaFake(
     multimodalHoldActive: () => mmHoldEngaged,
     scriptBench: outcomes => {
       benchOutcomes = { ...outcomes };
+    },
+    scriptBenchSample: samples => {
+      benchSampleOutcomes = { ...samples };
     },
     releaseBench: () => {
       heldBenches.splice(0).forEach(release => release());

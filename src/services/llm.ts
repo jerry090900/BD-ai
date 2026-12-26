@@ -13,7 +13,7 @@ import {
   buildCompletionParams, buildThinkingCompletionParams, supportsNativeThinking,
   getGpuLayersForDevice, BYTES_PER_GB,
   validateModelFile, checkMemoryForModel, safeCompletion, resolveSafeContext,
-  describeGpuFallback, completionEnd, type CompletionEndFields, HTP_DEVICES,
+  describeGpuFallback, completionEnd, type CompletionEndFields, HTP_DEVICES, GPU_OPENCL_DEVICES,
 } from './llmHelpers';
 import { awaitMemoryReclaim, effectiveAvailableMB } from './memoryBudget';
 import { modelResidencyManager } from './modelResidency';
@@ -407,6 +407,11 @@ class LLMService {
             logger.log(`[LLM] OpenCL policy cap: ${paramsB.toFixed(1)}B > ${OPENCL_GPU_POLICY_MAX_PARAMS_B}B → staying on CPU`);
           } else {
             // Respect the Adreno-specific RAM cap — safeGpuLayers already has it applied.
+            // Ask for the OpenCL GPU ONLY: with no device list llama.rn's Android default also
+            // registers HTP0, and HTP0 beside OpenCL corrupted logits on Snapdragon 7s Gen 4.
+            if (safeGpuLayers > 0) {
+              resolvedBaseParams = { ...params.baseParams, devices: [...GPU_OPENCL_DEVICES] };
+            }
             logger.log(`[LLM] OpenCL backend — offloading ${safeGpuLayers} layers to GPU`);
           }
         }

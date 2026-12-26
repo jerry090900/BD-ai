@@ -51,6 +51,30 @@ export function createStyles(_colors: ThemeColors, _shadows: ThemeShadows) {
       fontSize: 12,
       color: colors.textMuted,
     },
+    chipRow: {
+      flexDirection: 'row' as const,
+      flexWrap: 'wrap' as const,
+      gap: 8,
+    },
+    chip: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 14,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    chipSelected: {
+      borderColor: colors.primary,
+    },
+    chipText: {
+      fontSize: 12,
+      fontWeight: '600' as const,
+      color: colors.textSecondary,
+    },
+    chipTextSelected: {
+      color: colors.text,
+    },
     actionBar: {
       flexDirection: 'row' as const,
       flexWrap: 'wrap' as const,

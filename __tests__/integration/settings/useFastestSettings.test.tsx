@@ -147,4 +147,47 @@ describe('Use fastest settings', () => {
     expect(screen.queryByText('NPU layers')).toBeNull();
     expect(h.useAppStore.getState().speedBenchmarkBackend).toBeNull();
   });
+
+  it('rejects a backend whose benchmark sample is gibberish and stays on the CPU', async () => {
+    const h = await npuPhone();
+    h.boundary.llama!.scriptBench({ cpu: 9, htp: 24, opencl: 14 });
+    // The real device shape: clean ASCII corrupted logits, no U+FFFD.
+    h.boundary.llama!.scriptBenchSample({ htp: 'ulked by a.12...', opencl: 'ulked by a.12...' });
+    // logger.warn mirrors to console.warn (globally a jest.fn under jest.setup).
+    const warn = console.warn as jest.Mock;
+    warn.mockClear();
+    const screen = await openModelSettingsAdvanced(h);
+
+    h.rtl.fireEvent.press(screen.getByTestId('fastest-settings-button'));
+    await h.rtl.waitFor(() => expect(screen.queryByTestId('fastest-settings-cancel')).not.toBeNull());
+    await h.rtl.waitFor(() => expect(screen.queryByTestId('fastest-settings-button')).not.toBeNull(), { timeout: 8000 });
+
+    // Both fast candidates answered gibberish; the CPU is the unconditional final fallback.
+    expect(screen.queryByText(CPU_DESC)).not.toBeNull();
+    expect(screen.queryByText('NPU layers')).toBeNull();
+    expect(screen.queryByText('GPU layers')).toBeNull();
+    expect(h.useAppStore.getState().speedBenchmarkBackend).toBe('cpu');
+    const rejections = warn.mock.calls
+      .map(args => args.map(String).join(' '))
+      .filter(line => line.includes('sample rejected'));
+    expect(rejections).toHaveLength(2);
+    expect(rejections[0]).toContain('ulked by a.12...');
+  });
+
+  it('passes only GPUOpenCL to the GPU benchmark and only HTP0 to the NPU one', async () => {
+    const h = await npuPhone();
+    h.boundary.llama!.scriptBench({ cpu: 9, htp: 24, opencl: 14 });
+    const screen = await openModelSettingsAdvanced(h);
+
+    h.rtl.fireEvent.press(screen.getByTestId('fastest-settings-button'));
+    await h.rtl.waitFor(() => expect(screen.queryByTestId('fastest-settings-cancel')).not.toBeNull());
+    await h.rtl.waitFor(() => expect(screen.queryByTestId('fastest-settings-button')).not.toBeNull(), { timeout: 8000 });
+
+    expect([...h.boundary.llama!.calls.bench.map(b => b.backend)].sort()).toEqual(['cpu', 'htp', 'opencl']);
+    const loads = h.boundary.llama!.calls.initLlama;
+    const npuLoad = loads.find(p => Array.isArray(p.devices) && (p.devices as string[]).some(d => d.startsWith('HTP')));
+    expect(npuLoad?.devices).toEqual(['HTP0']);
+    const gpuLoad = loads.find(p => Array.isArray(p.devices) && (p.devices as string[]).includes('GPUOpenCL'));
+    expect(gpuLoad?.devices).toEqual(['GPUOpenCL']);
+  });
 });

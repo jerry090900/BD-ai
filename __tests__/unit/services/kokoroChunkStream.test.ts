@@ -7,9 +7,11 @@
  * files are on disk. The engine, chunking and player run for real.
  */
 import {
+  calibratedKokoroSpeed,
   disposeKokoroEngine,
   kokoroSpeak,
   setKokoroVoice,
+  trimTrailingSilence,
 } from '../../../src/services/kokoroTts';
 
 interface MockChunk {
@@ -318,5 +320,60 @@ describe('Kokoro chunk streaming', () => {
     expect(mockCreateBuffer).toHaveBeenCalledTimes(1);
     expect(h.onDone).not.toHaveBeenCalled();
     expect(h.onError).not.toHaveBeenCalled();
+  });
+
+  it('sends 240 phonemes and a calibrated 0.88 speed for UI 1x', async () => {
+    const h = handlers();
+    kokoroSpeak('hello world', h, { speed: 1 });
+    await flush();
+
+    expect(mockSynthesizeOptions[0].speed).toBe(0.88);
+    expect(mockSynthesizeOptions[0].maxChunkLength).toBe(240);
+    await emit(null);
+  });
+
+  it('clamps the calibrated speed across the 0.75x–2x UI range', () => {
+    expect(calibratedKokoroSpeed(1)).toBe(0.88);
+    expect(calibratedKokoroSpeed(0.75)).toBe(0.66);
+    expect(calibratedKokoroSpeed(2)).toBe(1.76);
+    expect(calibratedKokoroSpeed(5)).toBe(1.76);
+    expect(calibratedKokoroSpeed(0.1)).toBe(0.66);
+  });
+
+  it('trims only the trailing near-silence to a ~50 ms breath gap, keeping leading audio', async () => {
+    const h = handlers();
+    kokoroSpeak('hello world', h);
+    await flush();
+
+    const lead = Math.round(ONE_SECOND_24K * 0.1);
+    const loud = Math.round(ONE_SECOND_24K * 0.4);
+    const tail = Math.round(ONE_SECOND_24K * 0.5);
+    const audio = new Float32Array(lead + loud + tail);
+    audio.fill(0.2, lead, lead + loud);
+    const speechChunk = {
+      ...makeChunk(0, 1, audio.length / ONE_SECOND_24K),
+      audio,
+      duration: audio.length / ONE_SECOND_24K,
+    };
+    await emit(speechChunk);
+    await emit(null);
+    await endSource();
+
+    const expectedLength = lead + loud + Math.round(ONE_SECOND_24K * 0.05);
+    const bufferArg = mockCreateBuffer.mock.calls[0] as unknown[];
+    expect(bufferArg[1]).toBe(expectedLength);
+    // Leading silence is NOT trimmed: the word offsets are measured on the stripped audio.
+    const buffer = mockCreateBuffer.mock.results[0].value as { copyToChannel: jest.Mock };
+    const copied = buffer.copyToChannel.mock.calls[0][0] as Float32Array;
+    expect(copied[0]).toBe(0);
+    expect(copied.length).toBe(expectedLength);
+    expect(h.onError).not.toHaveBeenCalled();
+  });
+
+  it('trimTrailingSilence leaves all-silent audio and loud-only audio untouched', () => {
+    const silent = new Float32Array(2400);
+    expect(trimTrailingSilence(silent, ONE_SECOND_24K)).toBe(silent);
+    const loud = new Float32Array(2400).fill(0.2);
+    expect(trimTrailingSilence(loud, ONE_SECOND_24K)).toBe(loud);
   });
 });

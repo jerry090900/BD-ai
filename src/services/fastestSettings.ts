@@ -14,7 +14,7 @@ import logger from '../utils/logger';
 import { useAppStore } from '../stores/appStore';
 import type { InferenceBackend } from '../types';
 import { hardwareService } from './hardware';
-import { buildModelParams } from './llmHelpers';
+import { buildModelParams, GPU_OPENCL_DEVICES } from './llmHelpers';
 import { readModelFileType } from './modelHeader';
 import { modelResidencyManager } from './modelResidency';
 import { activeModelService } from './activeModelService';
@@ -64,6 +64,43 @@ function withDeadline<T>(promise: Promise<T>, ms: number, signal?: AbortSignal):
   });
 }
 
+/** The fixed one-word question the coherence sample answers. */
+export const COHERENCE_PROMPT = 'Q: What color is the sky? Answer in one word.\nA:';
+/** Enough output for a one-word answer; cheap enough to sit inside the 30 s benchmark budget. */
+const COHERENCE_MAX_TOKENS = 32;
+/** Word-boundary, case-insensitive: the sample must actually answer the question. */
+const COHERENCE_EXPECTED = /\bblue\b/i;
+
+/**
+ * A backend whose quantized logits are corrupted still reports a high tok/s: on Snapdragon 7s
+ * Gen 4, GPUOpenCL together with HTP0 produced "ulked by a.12..." — clean ASCII with no U+FFFD,
+ * so a replacement-char scan would pass it. Sample a fixed question and accept the backend only
+ * when the sample answers it. Only GPU/NPU candidates are gated; the CPU stays the unconditional
+ * final fallback.
+ */
+async function sampleIsCoherent(
+  context: LlamaContext,
+  remainingMs: number,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; sample: string }> {
+  try {
+    const result = await withDeadline(
+      context.completion({
+        prompt: COHERENCE_PROMPT,
+        n_predict: COHERENCE_MAX_TOKENS,
+        temperature: 0,
+        top_k: 1,
+      } as Parameters<LlamaContext['completion']>[0]),
+      Math.max(1, remainingMs),
+      signal,
+    );
+    const sample = String((result as { text?: unknown })?.text ?? '');
+    return { ok: COHERENCE_EXPECTED.test(sample), sample };
+  } catch (error) {
+    return { ok: false, sample: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 /** Load the model on one backend, measure generation speed, release it. Null on any failure. */
 async function benchOne(modelPath: string, backend: MobileBackend, fileType: number | null, remainingMs: number, signal?: AbortSignal): Promise<number | null> {
   const { baseParams } = buildModelParams(
@@ -76,6 +113,8 @@ async function benchOne(modelPath: string, backend: MobileBackend, fileType: num
     n_ctx: BENCH_CONTEXT,
     n_gpu_layers: backend === 'cpu' ? 0 : 99,
     ...(backend === 'htp' ? { devices: ['HTP0'] } : {}),
+    // GPU mode asks for the OpenCL GPU ONLY — never HTP0 beside it.
+    ...(backend === 'opencl' ? { devices: [...GPU_OPENCL_DEVICES] } : {}),
   };
   const started = Date.now();
   const contextPromise = initLlama(params as Parameters<typeof initLlama>[0]);
@@ -89,6 +128,14 @@ async function benchOne(modelPath: string, backend: MobileBackend, fileType: num
     );
     // A backend that silently fell back to the CPU did not run where we asked.
     if (backend !== 'cpu' && result.nGpuLayers <= 0) return null;
+    if (backend !== 'cpu') {
+      const gate = await sampleIsCoherent(context, remainingMs - (Date.now() - started), signal);
+      if (!gate.ok) {
+        const shown = gate.sample.replace(/\s+/g, ' ').trim().slice(0, 60);
+        logger.warn(`[SPEED] ${backend} sample rejected: ${JSON.stringify(shown)}`);
+        return null;
+      }
+    }
     return result.speedTg;
   } catch (error) {
     logger.warn(`[SPEED] ${backend} benchmark failed:`, error);

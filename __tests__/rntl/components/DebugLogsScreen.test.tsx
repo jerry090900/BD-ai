@@ -69,4 +69,41 @@ describe('DebugLogsScreen', () => {
     expect(getByTestId('debug-logs-copy-filtered').props.accessibilityState)
       .toEqual(expect.objectContaining({ disabled: false }));
   });
+
+  it('toggles a quick-filter chip, clears it on second tap, and enables Copy filtered', () => {
+    const add = useDebugLogsStore.getState().addLog;
+    add({ timestamp: 1, level: 'log', message: '[LLM] Loading model: qwen.gguf' });
+    add({ timestamp: 2, level: 'warn', message: 'playback underrun' });
+    add({ timestamp: 3, level: 'log', message: '[Kokoro] synthesizing chunk 1' });
+
+    const { getByTestId, queryByText } = render(<DebugLogsScreen visible onClose={jest.fn()} />);
+    expect(getByTestId('debug-logs-copy-filtered').props.accessibilityState)
+      .toEqual(expect.objectContaining({ disabled: true }));
+
+    fireEvent.press(getByTestId('debug-logs-chip-llm'));
+    expect(getByTestId('debug-logs-filter').props.value).toBe('[LLM]');
+    expect(queryByText('[Kokoro] synthesizing chunk 1')).toBeNull();
+    expect(getByTestId('debug-logs-match-count').props.children).toBe('1 matching');
+    expect(getByTestId('debug-logs-copy-filtered').props.accessibilityState)
+      .toEqual(expect.objectContaining({ disabled: false }));
+
+    fireEvent.press(getByTestId('debug-logs-chip-llm'));
+    expect(getByTestId('debug-logs-filter').props.value).toBe('');
+    expect(getByTestId('debug-logs-copy-filtered').props.accessibilityState)
+      .toEqual(expect.objectContaining({ disabled: true }));
+  });
+
+  it('the WARN chip selects warn-level logs even when the message has no "warn"', () => {
+    const add = useDebugLogsStore.getState().addLog;
+    add({ timestamp: 1, level: 'log', message: '[LLM] Loading model' });
+    add({ timestamp: 2, level: 'warn', message: 'playback underrun' });
+
+    const { getByTestId, queryByText } = render(<DebugLogsScreen visible onClose={jest.fn()} />);
+    fireEvent.press(getByTestId('debug-logs-chip-warn'));
+
+    expect(getByTestId('debug-logs-filter').props.value).toBe('WARN');
+    expect(queryByText('playback underrun')).not.toBeNull();
+    expect(queryByText('[LLM] Loading model')).toBeNull();
+    expect(getByTestId('debug-logs-match-count').props.children).toBe('1 matching');
+  });
 });

@@ -26,6 +26,14 @@ const RESPONSE_RESERVE = 512;
  */
 export const HTP_DEVICES: readonly string[] = ['HTP0', 'CPU'];
 
+/**
+ * The device list a GPU (Adreno OpenCL) load asks llama.rn for. ONLY the OpenCL GPU: passing no
+ * list lets llama.rn's Android default resolve to every registered accelerator, which on a
+ * Snapdragon 7s Gen 4 (SM7635-AC) is GPUOpenCL + HTP0 together — and HTP0 running next to OpenCL
+ * corrupted the quantized logits into gibberish ("ulked by a.12..."). NPU mode uses HTP_DEVICES.
+ */
+export const GPU_OPENCL_DEVICES: readonly string[] = ['GPUOpenCL'];
+
 /** Whether an initialised context actually landed on the NPU (llama.rn reports the devices the model uses). */
 function contextUsesHtp(context: LlamaContext): boolean {
   const devices = (context as unknown as { devices?: unknown }).devices;
@@ -311,7 +319,9 @@ export async function initContextWithFallback(
     }
     if (isHtp && nGpuLayers > 0 && fallbackGpuLayers > 0) {
       const gpuParams = { ...(params as Record<string, unknown>) };
-      delete gpuParams.devices;
+      // The GPU fallback is a GPU attempt: ask for the OpenCL GPU only, never the HTP device
+      // list that just failed (and never llama.rn's auto default that mixes GPUOpenCL + HTP0).
+      gpuParams.devices = [...GPU_OPENCL_DEVICES];
       delete gpuParams.cache_type_k;
       delete gpuParams.cache_type_v;
       try {

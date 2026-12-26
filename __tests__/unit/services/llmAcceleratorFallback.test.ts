@@ -131,6 +131,8 @@ describe('accelerator fallback record on load', () => {
     const info = llmService.getGpuInfo();
     const servedLayers = (mockedInitLlama.mock.calls[1][0] as { n_gpu_layers: number }).n_gpu_layers;
     expect(servedLayers).toBeGreaterThan(0);
+    // The GPU fallback after an NPU failure asks for the OpenCL GPU only.
+    expect((mockedInitLlama.mock.calls[1][0] as { devices?: string[] }).devices).toEqual(['GPUOpenCL']);
     expect(info.gpu).toBe(true);
     expect(info.gpuLayers).toBe(servedLayers);
     expect(llmService.getBackendFallbackNotice()).toBeNull();
@@ -205,7 +207,7 @@ describe('OpenCL ≤3B GPU policy cap (8 GB RAM safety)', () => {
     (hardwareService as any).cachedOpenCLCapability = null;
   });
 
-  it('keeps Adreno GPU layers for a ≤3B model', async () => {
+  it('keeps Adreno GPU layers for a ≤3B model and asks for GPUOpenCL only (never HTP0)', async () => {
     runOnAndroid();
     mockHeader(1_500_000_000);
     jest.spyOn(hardwareService, 'getOpenCLCapability').mockResolvedValue({ supported: true });
@@ -218,6 +220,10 @@ describe('OpenCL ≤3B GPU policy cap (8 GB RAM safety)', () => {
 
     expect((mockedInitLlama.mock.calls[0][0] as any).n_gpu_layers).toBeGreaterThan(0);
     expect(useAppStore.getState().settings.inferenceBackend).toBe('opencl');
+    // GPU mode passes the OpenCL GPU ONLY: no HTP0 beside it (HTP0 + OpenCL corrupted logits).
+    const devices = (mockedInitLlama.mock.calls[0][0] as any).devices;
+    expect(devices).toEqual(['GPUOpenCL']);
+    expect(devices).not.toContain('HTP0');
   });
 
   it('caps a >3B model to CPU silently, with no accelerator fallback record', async () => {

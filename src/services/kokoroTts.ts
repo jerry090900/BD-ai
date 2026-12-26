@@ -35,7 +35,47 @@ export const VISEME_INTERVAL_MS = 1000 / 30;
  * smaller chunk bounds the peak audio buffer and phoneme tensors, leaving room for the UI
  * while a long reply is read aloud.
  */
-export const KOKORO_MAX_CHUNK_LENGTH = 200;
+export const KOKORO_MAX_CHUNK_LENGTH = 240;
+
+/**
+ * Kokoro's 1x speaks a little fast for a relaxed read-aloud. The UI speed (0.75x–2x) is
+ * multiplied by this so UI 1x runs synthesis at 0.88 (UI range → 0.66–1.76). The pipeline
+ * computes word offsets at synthesis speed, so inline highlighting stays in sync.
+ */
+export const KOKORO_SPEED_CALIBRATION = 0.88;
+const KOKORO_MIN_UI_RATE = 0.75;
+const KOKORO_MAX_UI_RATE = 2;
+
+/** Amplitude below which a sample counts as silence for the trailing-silence trim. */
+const KOKORO_SILENCE_THRESHOLD = 0.005;
+/** Natural breath gap kept after the last spoken sample of a chunk (~50 ms). */
+export const KOKORO_TRAILING_SILENCE_MS = 50;
+
+/**
+ * Trim a chunk's TRAILING near-silence down to a short breath gap. The synthesized chunk ends
+ * with a punctuation pause (`.`, `!`, `,`) that stacks into dead air between chunks. Leading
+ * silence is never touched: the word offsets (`phonemeStarts/Ends`) are measured on the
+ * already-stripped audio, so trimming the head would desync word highlighting.
+ */
+export function trimTrailingSilence(audio: Float32Array, sampleRate: number): Float32Array {
+  let lastLoud = -1;
+  for (let i = audio.length - 1; i >= 0; i--) {
+    if (Math.abs(audio[i]) > KOKORO_SILENCE_THRESHOLD) {
+      lastLoud = i;
+      break;
+    }
+  }
+  if (lastLoud < 0) return audio; // all near-silence: leave it for the caller to skip
+  const keep = Math.round(((sampleRate || KOKORO_SAMPLE_RATE) * KOKORO_TRAILING_SILENCE_MS) / 1000);
+  const end = Math.min(audio.length, lastLoud + 1 + keep);
+  return end >= audio.length ? audio : audio.subarray(0, end);
+}
+
+/** UI playback rate → calibrated synthesis speed, clamped to the supported UI range. */
+export function calibratedKokoroSpeed(rate: number): number {
+  const clamped = Math.min(KOKORO_MAX_UI_RATE, Math.max(KOKORO_MIN_UI_RATE, rate));
+  return Math.round(clamped * KOKORO_SPEED_CALIBRATION * 100) / 100;
+}
 
 /** The voice used until the person picks another one. */
 export const DEFAULT_KOKORO_VOICE = 'af_bella';
@@ -835,7 +875,9 @@ export function kokoroSpeak(
 ): KokoroPlayback {
   const normalized = normalizeTtsText(text);
   const voice = runtime.currentVoice;
-  const speed = options?.speed && options.speed > 0 ? options.speed : 1;
+  const rate = options?.speed && options.speed > 0 ? options.speed : 1;
+  // UI 1x → 0.88 synthesis speed (calibrated so 1x sounds relaxed, not rushed).
+  const speed = calibratedKokoroSpeed(rate);
   let stopped = false;
   let wakeProducer: (() => void) | null = null;
   let wakeConsumer: (() => void) | null = null;
@@ -902,7 +944,13 @@ export function kokoroSpeak(
             // An empty/silent chunk cannot play (playKokoroChunk throws) and must not end the
             // utterance while later chunks still carry speech: skip it and pull the next one.
             if (chunk && chunk.audio && chunk.audio.length > 0) {
-              queue.push({ chunk });
+              const sampleRate = chunk.sampleRate || KOKORO_SAMPLE_RATE;
+              // Trim only the chunk's trailing punctuation pause down to a short breath gap.
+              const audio = trimTrailingSilence(chunk.audio, sampleRate);
+              const playChunk = audio === chunk.audio
+                ? chunk
+                : { ...chunk, audio, duration: audio.length / sampleRate };
+              queue.push({ chunk: playChunk });
               notifyConsumer();
             }
             // Wait for a free slot before the loop asks the generator for the next chunk, so a

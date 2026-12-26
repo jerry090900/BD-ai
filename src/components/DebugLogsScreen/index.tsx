@@ -21,6 +21,10 @@ import { useTheme, useThemedStyles } from '../../theme';
 import { useDebugLogsStore } from '../../stores/debugLogsStore';
 import { createStyles } from './styles';
 
+/** One-tap filter chips; tapping sets the filter query, tapping again clears it. */
+const FILTER_CHIPS = ['[LLM]', '[Kokoro]', 'WARN'] as const;
+const chipTestId = (chip: string) => `debug-logs-chip-${chip.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`;
+
 interface DebugLogsScreenProps {
   visible: boolean;
   onClose: () => void;
@@ -50,8 +54,17 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
           return /\[(?:BOOT-SYNC|REPAIR)\]/i.test(log.message);
         });
     const needle = filter.trim().toLowerCase();
-    return needle ? scoped.filter(log => log.message.toLowerCase().includes(needle)) : scoped;
+    if (!needle) return scoped;
+    // Match the message text or the level, so the WARN chip also catches warn-level lines
+    // whose message carries no literal "warn".
+    return scoped.filter(
+      log => log.message.toLowerCase().includes(needle) || String(log.level ?? '').toLowerCase().includes(needle),
+    );
   }, [syncLogs, syncOnly, syncFilter, filter]);
+
+  const toggleFilterChip = (chip: string) => {
+    setFilter(current => (current.trim().toLowerCase() === chip.toLowerCase() ? '' : chip));
+  };
 
   const formatTime = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -174,6 +187,23 @@ export const DebugLogsScreen: React.FC<DebugLogsScreenProps> = ({ visible, onClo
             autoCorrect={false}
             accessibilityLabel="Filter logs"
           />
+          <View style={styles.chipRow}>
+            {FILTER_CHIPS.map(chip => {
+              const active = filter.trim().toLowerCase() === chip.toLowerCase();
+              return (
+                <TouchableOpacity
+                  key={chip}
+                  testID={chipTestId(chip)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => toggleFilterChip(chip)}
+                  style={[styles.chip, active && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextSelected]}>{chip}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           {filter.trim().length > 0 && (
             <Text testID="debug-logs-match-count" style={styles.matchCount}>
               {`${visibleLogs.length} matching`}
