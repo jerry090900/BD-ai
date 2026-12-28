@@ -381,14 +381,23 @@ class LLMService {
       const settings = useAppStore.getState().settings;
       const backend = settings?.inferenceBackend ?? INFERENCE_BACKENDS.CPU;
       if (backend === INFERENCE_BACKENDS.HTP) {
-        const gpuCapability = await hardwareService.getOpenCLCapability();
-        fallbackGpuLayers = gpuCapability.supported ? safeGpuLayers : 0;
-        // HTP routes to the Hexagon NPU — not subject to Adreno GPU layer caps,
-        // but we still respect the RAM-based safeGpuLayers floor (0 on ≤4GB devices).
-        safeGpuLayers = safeGpuLayers > 0 ? (settings?.gpuLayers ?? 99) : 0;
-        resolvedBaseParams = { ...params.baseParams, devices: [...HTP_DEVICES] };
         const socInfo = await hardwareService.getSoCInfo();
-        logger.log(`[LLM] HTP backend — offloading ${safeGpuLayers} layers to NPU (${socInfo.qnnVariant ?? 'unknown'})`);
+        if (socInfo.htpBlocked) {
+          // Known-bad HTP0 (Snapdragon 7s Gen 4 / SM7635): it corrupts quantized logits into
+          // gibberish. Stay on CPU silently — a policy, not an accelerator failure, so no
+          // fallback record and no chat notice; the person's backend choice is left as picked.
+          safeGpuLayers = 0;
+          policyCapped = true;
+          logger.log(`[LLM] HTP0 blocked on this SoC (corrupts output) — staying on CPU (${socInfo.qnnVariant ?? 'unknown'})`);
+        } else {
+          const gpuCapability = await hardwareService.getOpenCLCapability();
+          fallbackGpuLayers = gpuCapability.supported ? safeGpuLayers : 0;
+          // HTP routes to the Hexagon NPU — not subject to Adreno GPU layer caps,
+          // but we still respect the RAM-based safeGpuLayers floor (0 on ≤4GB devices).
+          safeGpuLayers = safeGpuLayers > 0 ? (settings?.gpuLayers ?? 99) : 0;
+          resolvedBaseParams = { ...params.baseParams, devices: [...HTP_DEVICES] };
+          logger.log(`[LLM] HTP backend — offloading ${safeGpuLayers} layers to NPU (${socInfo.qnnVariant ?? 'unknown'})`);
+        }
       } else if (backend === INFERENCE_BACKENDS.OPENCL) {
         const capability = await hardwareService.getOpenCLCapability();
         if (!capability.supported) {

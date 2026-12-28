@@ -17,6 +17,7 @@ import { modelInputImageUris, modelInputAudioUris } from './modelMedia';
 import { getToolExtensions } from './tools/extensions';
 import { Platform } from 'react-native';
 import { selectRelevantTools } from './litertToolSelector';
+import { classifyToolsNeeded } from './intentClassifier';
 import { isMcpEnabled } from './mcpContextBoost';
 import { selectToolsByEmbedding } from './toolEmbeddingRouter';
 import { providerRegistry } from './providers';
@@ -1604,6 +1605,9 @@ export async function runToolLoop(
   const guard = newToolCallGuard();
   let totalToolCalls = 0;
   let compactionRetries = 0;
+  // Small local models often answer a search-intent question without emitting the tool call.
+  // One automatic web_search is allowed per response when the intent heuristic asks for it.
+  let autoWebSearchDone = false;
   const state: ToolLoopState = {
     firstTokenFired: false,
     thinkingDoneFired: false,
@@ -1756,6 +1760,68 @@ export async function runToolLoop(
 
     // No tool calls → model gave a final text response
     if (cappedToolCalls.length === 0) {
+      // Search intent the model skipped: the local heuristic matched web_search (weather, news,
+      // match scores, "Surch online …") and the tool is enabled and offered. Run web_search once
+      // on the person's question, then let the model answer with the results. Offline or with
+      // web_search disabled nothing here runs.
+      const userQuery = getLastUserQuery(loopMessages);
+      const webSearchOffered = effectiveSchemas.some(
+        (schema: any) => schema?.function?.name === 'web_search',
+      );
+      if (
+        !autoWebSearchDone &&
+        totalToolCalls === 0 &&
+        webSearchOffered &&
+        ctx.enabledToolIds.includes('web_search') &&
+        userQuery &&
+        classifyToolsNeeded(userQuery).includes('web_search')
+      ) {
+        autoWebSearchDone = true;
+        logger.log(`[ToolLoop] auto web_search (origin=auto): "${userQuery.slice(0, 120)}"`);
+        ctx.onStreamReset?.();
+        state.streamedContent = '';
+        state.reasoningContent = '';
+        state.firstTokenFired = false;
+        const autoCall: ToolCall = {
+          id: `auto-web-search-${Date.now()}`,
+          name: 'web_search',
+          arguments: { query: userQuery },
+        };
+        const assistantMsg: Message = {
+          id: `tool-assist-auto-${Date.now()}`,
+          role: 'assistant',
+          content: '',
+          timestamp: Date.now(),
+          toolCalls: [
+            {
+              id: autoCall.id,
+              name: autoCall.name,
+              arguments: JSON.stringify(autoCall.arguments),
+            },
+          ],
+        };
+        loopMessages.push(assistantMsg);
+        chatStore.addMessage(ctx.conversationId, assistantMsg);
+        const autoRound = await executeToolCalls(ctx, {
+          toolCalls: [autoCall],
+          loopMessages,
+          tools: effectiveSchemas,
+          successfulResults: state.successfulToolResults,
+          guard,
+        });
+        totalToolCalls += autoRound.executed;
+        if (ctx.isAborted()) return { interrupted: true };
+        if (totalToolCalls >= maxToolSteps) {
+          return emitToolLimitFinalAnswer(ctx, state, loopMessages, maxToolSteps);
+        }
+        chatStore.setIsThinking(true);
+        if (!isUsingRemote(ctx.forceRemote)) {
+          await new Promise<void>(resolve =>
+            setTimeout(resolve, CONTEXT_RELEASE_PAUSE_MS),
+          );
+        }
+        continue;
+      }
       // Empty response with tools — retry once without tools (some models choke on tool schemas).
       // Never after an abort: this retry is a FULL generation, the exact zombie a stop must kill.
       if (
@@ -1790,6 +1856,9 @@ export async function runToolLoop(
     }
 
     // Execute the tool calls
+    logger.log(
+      `[ToolLoop] tool calls origin=model: ${cappedToolCalls.map((tc: ToolCall) => tc.name).join(',')}`,
+    );
     // The reasoning that led to this tool call becomes a completed assistant message below. Start a
     // fresh live segment before the next model round so observers do not append the next thought to
     // every thought that has already been consumed and rendered above.

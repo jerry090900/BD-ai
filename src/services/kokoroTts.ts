@@ -38,11 +38,11 @@ export const VISEME_INTERVAL_MS = 1000 / 30;
 export const KOKORO_MAX_CHUNK_LENGTH = 240;
 
 /**
- * Kokoro's 1x speaks a little fast for a relaxed read-aloud. The UI speed (0.75x–2x) is
- * multiplied by this so UI 1x runs synthesis at 0.88 (UI range → 0.66–1.76). The pipeline
+ * Kokoro's 1x speaks too fast for a relaxed read-aloud. The UI speed (0.75x–2x) is
+ * multiplied by this so UI 1x runs synthesis at 0.75 (UI range → 0.56–1.5). The pipeline
  * computes word offsets at synthesis speed, so inline highlighting stays in sync.
  */
-export const KOKORO_SPEED_CALIBRATION = 0.88;
+export const KOKORO_SPEED_CALIBRATION = 0.75;
 const KOKORO_MIN_UI_RATE = 0.75;
 const KOKORO_MAX_UI_RATE = 2;
 
@@ -766,11 +766,18 @@ export async function playKokoroChunk(options: {
   sampleRate: number;
   words: readonly KokoroWord[];
   secondsBeforeChunk: number;
+  /**
+   * Seconds before this chunk on the pipeline's UNTRIMMED timeline. Word offsets are stamped by
+   * the pipeline against the untrimmed chunk durations, while playback and progress run on the
+   * trimmed audio — comparing word offsets against the trimmed clock made every chunk boundary
+   * fire words late by the trimmed pause, cumulatively. Defaults to secondsBeforeChunk.
+   */
+  wordClockOffset?: number;
   firstWordIndex: number;
   onWord?: (word: WordBoundary) => void;
   onTime?: (seconds: number) => void;
 }): Promise<void> {
-  const { audio, sampleRate, words, secondsBeforeChunk, firstWordIndex, onWord, onTime } = options;
+  const { audio, sampleRate, words, secondsBeforeChunk, wordClockOffset = secondsBeforeChunk, firstWordIndex, onWord, onTime } = options;
   if (audio.length === 0) throw new Error('Kokoro produced an empty audio chunk');
   const context = await audioContext();
   if (!context || context.state === 'closed') {
@@ -787,15 +794,17 @@ export async function playKokoroChunk(options: {
    * Seconds into this chunk. The audio clock is authoritative (it keeps time even when the
    * main thread stalls); the wall clock only covers a context whose clock is not advancing.
    */
-  const elapsedNow = (): number => {
+  const withinChunkNow = (): number => {
     const audioElapsed = context.currentTime - startedAtAudio;
     const wallElapsed = (Date.now() - startedAtWall) / 1000;
-    return secondsBeforeChunk + (audioElapsed > 0 ? audioElapsed : wallElapsed);
+    return audioElapsed > 0 ? audioElapsed : wallElapsed;
   };
+  const elapsedNow = (): number => secondsBeforeChunk + withinChunkNow();
+  const wordElapsedNow = (): number => wordClockOffset + withinChunkNow();
 
   let nextWord = 0;
-  // One timer drives both the word highlight and the elapsed time: they read the same clock, so
-  // the timer, the progress line and the inline highlight cannot drift apart after a seek.
+  // One timer drives the word highlight and the progress line: playback/progress read the trimmed
+  // clock, words read the pipeline's untrimmed timeline so trimmed trailing pauses never delay them.
   let lastTimeReport = Number.NEGATIVE_INFINITY;
   const chunkTimer =
     onWord || onTime
@@ -806,15 +815,16 @@ export async function playKokoroChunk(options: {
             onTime(elapsed);
           }
           if (!onWord) return;
-          while (nextWord < words.length && words[nextWord].end <= elapsed) {
+          const wordElapsed = wordElapsedNow();
+          while (nextWord < words.length && words[nextWord].end <= wordElapsed) {
             const word = words[nextWord];
             onWord({
               wordIndex: firstWordIndex + nextWord,
               charStart: word.offset,
               charEnd: word.offset + word.text.length,
               word: word.text,
-              startSec: Math.max(0, elapsed - Math.max(0, word.end - word.start)),
-              endSec: elapsed,
+              startSec: Math.max(0, wordElapsed - Math.max(0, word.end - word.start)),
+              endSec: wordElapsed,
             });
             nextWord += 1;
           }
@@ -876,7 +886,7 @@ export function kokoroSpeak(
   const normalized = normalizeTtsText(text);
   const voice = runtime.currentVoice;
   const rate = options?.speed && options.speed > 0 ? options.speed : 1;
-  // UI 1x → 0.88 synthesis speed (calibrated so 1x sounds relaxed, not rushed).
+  // UI 1x → 0.75 synthesis speed (calibrated so 1x sounds relaxed, not rushed).
   const speed = calibratedKokoroSpeed(rate);
   let stopped = false;
   let wakeProducer: (() => void) | null = null;
@@ -916,7 +926,7 @@ export function kokoroSpeak(
         return;
       }
       const pipeline = runtime.pipeline;
-      type ReadyChunk = { chunk: KokoroChunk };
+      type ReadyChunk = { chunk: KokoroChunk; rawDuration: number };
       const queue: ReadyChunk[] = [];
       let streamDone = false;
       let streamError: unknown = null;
@@ -945,12 +955,15 @@ export function kokoroSpeak(
             // utterance while later chunks still carry speech: skip it and pull the next one.
             if (chunk && chunk.audio && chunk.audio.length > 0) {
               const sampleRate = chunk.sampleRate || KOKORO_SAMPLE_RATE;
+              // The pipeline stamped this chunk's word offsets against its untrimmed
+              // duration; keep it so the word clock stays on the pipeline's timeline.
+              const rawDuration = chunk.duration || chunk.audio.length / sampleRate;
               // Trim only the chunk's trailing punctuation pause down to a short breath gap.
               const audio = trimTrailingSilence(chunk.audio, sampleRate);
               const playChunk = audio === chunk.audio
                 ? chunk
                 : { ...chunk, audio, duration: audio.length / sampleRate };
-              queue.push({ chunk: playChunk });
+              queue.push({ chunk: playChunk, rawDuration });
               notifyConsumer();
             }
             // Wait for a free slot before the loop asks the generator for the next chunk, so a
@@ -972,6 +985,7 @@ export function kokoroSpeak(
 
       let progress = 0;
       let secondsBeforeChunk = 0;
+      let wordClockOffset = 0;
       let wordIndex = 0;
       while (!stopped && !streamError) {
         if (queue.length === 0) {
@@ -996,12 +1010,14 @@ export function kokoroSpeak(
           sampleRate: chunk.sampleRate || KOKORO_SAMPLE_RATE,
           words,
           secondsBeforeChunk,
+          wordClockOffset,
           firstWordIndex: wordIndex,
           onWord: handlers.onWord,
           onTime: handlers.onTime,
         });
         if (stopped) return;
         secondsBeforeChunk += chunk.duration || chunk.audio.length / (chunk.sampleRate || KOKORO_SAMPLE_RATE);
+        wordClockOffset += nextReady.rawDuration;
         wordIndex += words.length;
       }
       if (stopped) return;

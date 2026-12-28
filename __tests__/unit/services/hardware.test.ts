@@ -6,7 +6,7 @@
  */
 
 import { Platform, NativeModules } from 'react-native';
-import { hardwareService } from '../../../src/services/hardware';
+import { hardwareService, isHtpBlockedSmNumber } from '../../../src/services/hardware';
 import DeviceInfo from 'react-native-device-info';
 
 const mockedDeviceInfo = DeviceInfo as jest.Mocked<typeof DeviceInfo>;
@@ -1197,5 +1197,67 @@ describe('HardwareService', () => {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
       expect(await hardwareService.getAccelerationCapability()).toEqual({ hasNpu: false, hasGpu: false });
     });
+  });
+});
+
+// ========================================================================
+// HTP0 SoC denylist (Snapdragon 7s Gen 4 / SM7635)
+// ========================================================================
+describe('HTP0 denylist for SM7635 (Snapdragon 7s Gen 4)', () => {
+  const originalOS = Platform.OS;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (hardwareService as any).cachedDeviceInfo = null;
+    (hardwareService as any).cachedSoCInfo = null;
+    (hardwareService as any).cachedOpenCLCapability = null;
+  });
+  afterEach(() => {
+    Platform.OS = originalOS;
+    delete NativeModules.LocalDreamModule;
+  });
+
+  it('flags SM7635-AC and leaves other flagships and unknown SoCs alone', () => {
+    expect(isHtpBlockedSmNumber('SM7635-AC')).toBe(true);
+    expect(isHtpBlockedSmNumber('sm7635')).toBe(true);
+    expect(isHtpBlockedSmNumber('SM8650-AC')).toBe(false); // 8 Gen 3
+    expect(isHtpBlockedSmNumber('SM8750-AB')).toBe(false); // 8 Elite
+    expect(isHtpBlockedSmNumber('SM8850-AB')).toBe(false);
+    expect(isHtpBlockedSmNumber('')).toBe(false);
+  });
+
+  const setup = async (socModel: string | null) => {
+    Platform.OS = 'android' as typeof Platform.OS;
+    if (socModel === null) delete NativeModules.LocalDreamModule;
+    else NativeModules.LocalDreamModule = { getSoCModel: jest.fn().mockResolvedValue(socModel) };
+    mockedDeviceInfo.getTotalMemory.mockResolvedValue(8 * 1024 * 1024 * 1024);
+    mockedDeviceInfo.getUsedMemory.mockResolvedValue(2 * 1024 * 1024 * 1024);
+    mockedDeviceInfo.getModel.mockReturnValue('Nothing Phone (4a)');
+    mockedDeviceInfo.getSystemName.mockReturnValue('Android');
+    mockedDeviceInfo.getSystemVersion.mockReturnValue('15');
+    mockedDeviceInfo.isEmulator.mockResolvedValue(false);
+    mockedDeviceInfo.getHardware.mockResolvedValue('qcom');
+    await hardwareService.getDeviceInfo();
+  };
+
+  it('marks htpBlocked on SM7635-AC while keeping hasNPU informative', async () => {
+    await setup('SM7635-AC');
+    const soc = await hardwareService.getSoCInfo();
+    expect(soc.htpBlocked).toBe(true);
+    expect(soc.hasNPU).toBe(true);
+    expect(await hardwareService.getAccelerationCapability()).toEqual({ hasNpu: false, hasGpu: true });
+  });
+
+  it('does not block the 8-series flagships or a phone with no SoC model', async () => {
+    await setup('SM8650-AC');
+    expect((await hardwareService.getSoCInfo()).htpBlocked).toBeUndefined();
+    expect((await hardwareService.getAccelerationCapability()).hasNpu).toBe(true);
+
+    (hardwareService as any).cachedSoCInfo = null;
+    await setup('SM8750-AB');
+    expect((await hardwareService.getSoCInfo()).htpBlocked).toBeUndefined();
+
+    (hardwareService as any).cachedSoCInfo = null;
+    await setup(null);
+    expect((await hardwareService.getSoCInfo()).htpBlocked).toBeUndefined();
   });
 });

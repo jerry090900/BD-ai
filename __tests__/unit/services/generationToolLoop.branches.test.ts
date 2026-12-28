@@ -401,3 +401,60 @@ describe('runToolLoop — tool routing (LiteRT)', () => {
     expect(liteRTToolNames(d)).toEqual(expect.arrayContaining(['web_search', 'calculator', 'mcp_a']));
   });
 });
+
+// ===========================================================================
+// Auto web_search when a small local model skips the tool call
+// ===========================================================================
+describe('runToolLoop — auto web_search for search intent the model skipped', () => {
+  beforeEach(async () => {
+    d = await launchGeneration();
+    search = installWebSearchFake();
+  });
+
+  it('runs web_search once for a typoed weather question the model answered without a tool call', async () => {
+    d.boundary.llama!.scriptCompletions([
+      { text: 'It will probably be fine.' },
+      { text: 'Tomorrow in Mumbai: sunny, about 30°C.' },
+    ]);
+
+    const { answer } = await runTurn({
+      messages: [msg({ role: 'user', content: 'Surch online for tomorrow weather in Mumbai' })],
+      enabledToolIds: ['web_search'],
+    });
+
+    // The tool loop ran a search pass between the model's two completions, then answered
+    // from the result. (The provider call itself is faked at fetch by webSearchFake.)
+    expect(d.boundary.llama!.calls.completion).toHaveLength(2);
+    expect(answer).toContain('Mumbai');
+    // The auto-run search result reached the second-model pass as a tool message.
+    const toolMessage = d.thread().find((m: any) => m.role === 'tool');
+    expect(toolMessage).toBeDefined();
+    expect(toolMessage.toolName).toBe('web_search');
+
+  });
+
+  it('does not auto-search when web_search is not enabled', async () => {
+    d.boundary.llama!.scriptCompletions([{ text: 'Sunny.' }]);
+
+    const { answer } = await runTurn({
+      messages: [msg({ role: 'user', content: 'Surch online for tomorrow weather in Mumbai' })],
+      enabledToolIds: [],
+    });
+
+    expect(search!.queries).toEqual([]);
+    expect(d.boundary.llama!.calls.completion).toHaveLength(1);
+    expect(answer).toBe('Sunny.');
+  });
+
+  it('does not auto-search a plain question with no search intent', async () => {
+    d.boundary.llama!.scriptCompletions([{ text: 'Paris.' }]);
+
+    const { answer } = await runTurn({
+      messages: [msg({ role: 'user', content: 'what is the capital of France' })],
+      enabledToolIds: ['web_search'],
+    });
+
+    expect(search!.queries).toEqual([]);
+    expect(answer).toBe('Paris.');
+  });
+});

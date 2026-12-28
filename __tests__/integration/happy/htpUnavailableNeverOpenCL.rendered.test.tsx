@@ -96,3 +96,23 @@ describe('NPU selected, Hexagon session unavailable → the reply runs on CPU, n
     expect(h.view!.queryByText(/running on CPU/i)).toBeNull();
   }, 60000);
 });
+
+describe('NPU hidden on SM7635-AC (Snapdragon 7s Gen 4)', () => {
+  it('does not offer NPU in the backend picker while CPU and GPU stay available', async () => {
+    const h = await setupChatScreen({
+      navigation: 'real',
+      engine: 'llama',
+      platform: 'android',
+      deferInitialLoad: true,
+      deviceHardware: 'qcom',
+      socModel: 'SM7635-AC',
+      modelFileName: 'Qwen3.5-2B-Q4_K_M.gguf',
+    });
+    const { BackendSelector } = require('../../../src/components/settings/textGenAdvancedSections');
+    const s = h.rtl.render(h.React.createElement(BackendSelector, {}));
+    await h.rtl.waitFor(() => { expect(s.queryByTestId('backend-cpu-button')).not.toBeNull(); });
+    expect(s.queryByTestId('backend-htp-button')).toBeNull();
+    expect(s.queryByTestId('backend-opencl-button')).not.toBeNull();
+    s.unmount();
+  }, 60000);
+});

@@ -491,9 +491,9 @@ describe('ModelSettingsScreen', () => {
     });
 
     it('shows Max Tokens slider label and default value', () => {
-      const { getByText } = renderTab('text');
+      const { getByText, getAllByText } = renderTab('text');
       expect(getByText('Max tokens')).toBeTruthy();
-      expect(getByText('1.0K')).toBeTruthy(); // 1024 -> 1.0K
+      expect(getAllByText('512').length).toBeGreaterThan(0); // concise default: 512 tokens
     });
 
     it('shows Max tokens description', () => {
@@ -577,7 +577,7 @@ describe('ModelSettingsScreen', () => {
           v.props.onSlidingComplete && v.props.testID?.endsWith('-slider'),
       );
 
-      const maxTokensSlider = sliders.find((s: any) => s.props.value === 1024);
+      const maxTokensSlider = sliders.find((s: any) => s.props.value === 512);
       if (maxTokensSlider) {
         fireEvent(maxTokensSlider, 'slidingComplete', 2048);
         expect(useAppStore.getState().settings.maxTokens).toBe(2048);
@@ -1230,7 +1230,7 @@ describe('ModelSettingsScreen', () => {
 
       const s = useAppStore.getState().settings;
       expect(s.temperature).toBe(0.7);
-      expect(s.maxTokens).toBe(1024);
+      expect(s.maxTokens).toBe(512);
       expect(s.nThreads).toBe(0);
       expect(s.nBatch).toBe(0); // auto: the engine's batch for the backend
       expect(s.cacheType).toBe('q8_0');

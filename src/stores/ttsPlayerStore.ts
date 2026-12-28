@@ -24,6 +24,7 @@ import {
 } from '../services/ttsService';
 import {
   addVisemeListener,
+  calibratedKokoroSpeed,
   disposeKokoroEngine,
   getKokoroRamWarning,
   getLastKokoroError,
@@ -120,13 +121,17 @@ const ESTIMATED_CHARS_PER_SECOND = 15;
  */
 function progressAtTime(
   timeSec: number,
-  state: { progress: number; text: string },
+  state: { progress: number; text: string; speed?: number },
   timeline: TimelineWord[],
 ): number {
   const messageLength = Math.max(1, state.text.length);
   const timelineChars =
     timeline.length > 0 ? charOffsetAtTime(timeline, timeSec) / messageLength : 0;
-  const estimatedSec = messageLength / ESTIMATED_CHARS_PER_SECOND;
+  // The rough estimate follows the real synthesis speed (calibrated UI rate), so the line does
+  // not run ahead of the voice at 1x.
+  const charsPerSecond =
+    ESTIMATED_CHARS_PER_SECOND * calibratedKokoroSpeed(state.speed ?? 1);
+  const estimatedSec = messageLength / charsPerSecond;
   const byClock = Math.min(0.99, timeSec / Math.max(1, estimatedSec));
   return Math.min(0.99, Math.max(state.progress, timelineChars, byClock));
 }

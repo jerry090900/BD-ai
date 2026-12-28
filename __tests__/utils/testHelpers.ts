@@ -48,7 +48,7 @@ export const resetStores = (): void => {
       systemPrompt:
         "You are a helpful AI assistant running locally on the user's device. Be concise and helpful.",
       temperature: 0.7,
-      maxTokens: 1024,
+      maxTokens: 512,
       maxToolCalls: 25,
       topP: 0.9,
       repeatPenalty: 1.1,

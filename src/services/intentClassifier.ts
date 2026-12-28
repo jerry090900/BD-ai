@@ -419,6 +419,40 @@ const TOOL_PATTERNS: Record<string, RegExp[]> = {
 const COUPLED_TOOLS: string[][] = [['web_search', 'read_url']];
 
 /**
+ * Phonetic-ish skeleton of a word: first letter plus its consonants. Used only to forgive a
+ * typo in the opening words of a message ("Surch" → "search", "wether" → "weather").
+ */
+function consonantSkeleton(word: string): string {
+  return word[0] + word.slice(1).replace(/[aeiou]/g, '');
+}
+
+const FUZZY_TRIGGER_WORDS = ['search', 'google', 'weather', 'forecast'] as const;
+
+/**
+ * Fix a likely typo in the first three words (e.g. "Surch online ..." → "search online ...").
+ * Only words with the same first letter, last letter, consonant skeleton and length ±1 are
+ * rewritten, and only near the start of the message, so ordinary prose is left alone.
+ */
+function fuzzyCorrectOpeningWords(message: string): string {
+  let wordsSeen = 0;
+  return message.replace(/[A-Za-z]+/g, word => {
+    wordsSeen += 1;
+    if (wordsSeen > 3 || word.length < 4) return word;
+    const lower = word.toLowerCase();
+    const skeleton = consonantSkeleton(lower);
+    const match = FUZZY_TRIGGER_WORDS.find(
+      trigger =>
+        trigger !== lower &&
+        consonantSkeleton(trigger) === skeleton &&
+        trigger[0] === lower[0] &&
+        trigger[trigger.length - 1] === lower[lower.length - 1] &&
+        Math.abs(trigger.length - lower.length) <= 1,
+    );
+    return match ?? word;
+  });
+}
+
+/**
  * Classify which tools are needed for a given message using local regex patterns.
  * Runs in ~0.1ms — no LLM call, no network.
  * web_search and read_url are always coupled: matching either includes both.
@@ -428,9 +462,10 @@ const COUPLED_TOOLS: string[][] = [['web_search', 'read_url']];
  */
 export function classifyToolsNeeded(message: string): string[] {
   const needed = new Set<string>();
+  const variants = [message, fuzzyCorrectOpeningWords(message)];
 
   for (const [toolId, patterns] of Object.entries(TOOL_PATTERNS)) {
-    if (patterns.some(p => p.test(message))) {
+    if (patterns.some(p => variants.some(text => p.test(text)))) {
       needed.add(toolId);
     }
   }

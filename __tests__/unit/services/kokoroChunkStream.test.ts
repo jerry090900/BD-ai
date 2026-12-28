@@ -322,22 +322,62 @@ describe('Kokoro chunk streaming', () => {
     expect(h.onError).not.toHaveBeenCalled();
   });
 
-  it('sends 240 phonemes and a calibrated 0.88 speed for UI 1x', async () => {
+  it('sends 240 phonemes and a calibrated 0.75 speed for UI 1x', async () => {
     const h = handlers();
     kokoroSpeak('hello world', h, { speed: 1 });
     await flush();
 
-    expect(mockSynthesizeOptions[0].speed).toBe(0.88);
+    expect(mockSynthesizeOptions[0].speed).toBe(0.75);
     expect(mockSynthesizeOptions[0].maxChunkLength).toBe(240);
     await emit(null);
   });
 
   it('clamps the calibrated speed across the 0.75x–2x UI range', () => {
-    expect(calibratedKokoroSpeed(1)).toBe(0.88);
-    expect(calibratedKokoroSpeed(0.75)).toBe(0.66);
-    expect(calibratedKokoroSpeed(2)).toBe(1.76);
-    expect(calibratedKokoroSpeed(5)).toBe(1.76);
-    expect(calibratedKokoroSpeed(0.1)).toBe(0.66);
+    expect(calibratedKokoroSpeed(1)).toBe(0.75);
+    expect(calibratedKokoroSpeed(0.75)).toBe(0.56);
+    expect(calibratedKokoroSpeed(2)).toBe(1.5);
+    expect(calibratedKokoroSpeed(5)).toBe(1.5);
+    expect(calibratedKokoroSpeed(0.1)).toBe(0.56);
+  });
+
+  it('keeps word highlighting on the untrimmed pipeline clock across a trimmed chunk boundary', async () => {
+    // Chunk 0: 0.2 s speech + 0.4 s trailing silence (untrimmed 0.6 s, trimmed to ~0.25 s).
+    // Chunk 1's word timings are stamped by the pipeline against the UNTRIMMED timeline:
+    // "second" ends at 0.75 s (0.6 s chunk 0 + 0.15 s into chunk 1). On the trimmed playback
+    // clock the word used to fire ~0.4 s late (at 0.25 + 0.5 s); on the pipeline clock it
+    // fires within the first 200 ms of chunk 1.
+    const h = handlers();
+    kokoroSpeak('first sentence. second one', h, { speed: 1 });
+    await flush();
+
+    const audio0 = new Float32Array(Math.round(ONE_SECOND_24K * 0.6));
+    audio0.fill(0.2, 0, Math.round(ONE_SECOND_24K * 0.2));
+    const chunk0 = {
+      ...makeChunk(0, 2, 0.6),
+      audio: audio0,
+      duration: 0.6,
+      words: [{ text: 'first', start: 0, end: 0.15, offset: 0 }],
+    };
+    const audio1 = new Float32Array(Math.round(ONE_SECOND_24K * 0.4)).fill(0.2);
+    const chunk1 = {
+      ...makeChunk(1, 2, 0.4),
+      audio: audio1,
+      duration: 0.4,
+      words: [{ text: 'second', start: 0.65, end: 0.75, offset: 15 }],
+    };
+    await emit(chunk0);
+    await emit(chunk1);
+    await emit(null);
+
+    // Let chunk 0 end; chunk 1 starts playing on the trimmed clock.
+    await endSource();
+    await jest.advanceTimersByTimeAsync(200);
+
+    const words = h.onWord.mock.calls.map(call => call[0] as { word: string; endSec: number });
+    const second = words.find(w => w.word === 'second');
+    expect(second).toBeDefined();
+    expect(second!.endSec).toBeGreaterThanOrEqual(0.75);
+    expect(second!.endSec).toBeLessThan(1.0);
   });
 
   it('trims only the trailing near-silence to a ~50 ms breath gap, keeping leading audio', async () => {

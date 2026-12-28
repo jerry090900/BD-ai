@@ -33,6 +33,21 @@ const SD_CPP_RAM_MULTIPLIER = 1.3;
 const FLAGSHIP_8GEN2 = new Set([8550, 8650, 8735, 8750, 8845, 8850]);
 const FLAGSHIP_8GEN1 = new Set([8450, 8475]);
 /**
+ * SoCs whose Hexagon NPU (HTP0) is known to corrupt text-model output. On Snapdragon 7s Gen 4
+ * (SM7635-AC) HTP0 turns quantized logits into gibberish, while the Adreno OpenCL GPU and the CPU
+ * answer cleanly. Keyed on the SM number, fail-open: an unknown or missing SoC model never blocks.
+ */
+export const HTP_DENIED_SM_NUMBERS: ReadonlySet<number> = new Set([7635]);
+
+/** True when a SoC model string (e.g. "SM7635-AC") names a chip whose HTP0 must stay off. */
+export function isHtpBlockedSmNumber(socModel: string): boolean {
+  const base = (socModel ?? '').split('-')[0].trim().toUpperCase();
+  if (!base.startsWith('SM')) return false;
+  const match = /^SM(\d+)/.exec(base);
+  if (!match) return false;
+  return HTP_DENIED_SM_NUMBERS.has(Number.parseInt(match[1], 10));
+}
+/**
  * Threads for a big.LITTLE phone's performance cluster: 4–6 is the useful range (fewer wastes the
  * fast cores, more saturates the phone and stutters the UI), and never more than it actually has.
  * Exported pure so the clamp is tested at 2/4/6/8 cores.
@@ -369,22 +384,23 @@ class HardwareService {
     else if (hw.includes('mt') || hw.includes('mediatek')) vendor = 'mediatek';
     else if (hw.includes('exynos') || hw.includes('samsungexynos'))
       vendor = 'exynos';
-    const qnnVariant =
-      vendor === 'qualcomm' ? await this.getQnnVariantFromSoC() : undefined;
+    let qnnVariant: '8gen2' | '8gen1' | 'min' | undefined;
+    let htpBlocked = false;
+    if (vendor === 'qualcomm') {
+      const socModel = await this.fetchSoCModel();
+      if (socModel) {
+        qnnVariant = this.classifySmNumber(socModel);
+        htpBlocked = isHtpBlockedSmNumber(socModel);
+      }
+    }
     this.cachedSoCInfo = {
       vendor,
       hasNPU: vendor === 'qualcomm' && !!qnnVariant,
       qnnVariant,
+      ...(htpBlocked ? { htpBlocked: true } : {}),
     };
     logger.log(`[WIRE-DEVICE-SOC] ${JSON.stringify({ hardware, model, ...this.cachedSoCInfo })}`); // [WIRE] real SoC/NPU detection (drives qnn image-backend gate)
     return this.cachedSoCInfo;
-  }
-  private async getQnnVariantFromSoC(): Promise<
-    '8gen2' | '8gen1' | 'min' | undefined
-  > {
-    const socModel = await this.fetchSoCModel();
-    if (!socModel) return undefined;
-    return this.classifySmNumber(socModel);
   }
   private async fetchSoCModel(): Promise<string> {
     try {
@@ -515,7 +531,7 @@ class HardwareService {
   async getAccelerationCapability(): Promise<{ hasNpu: boolean; hasGpu: boolean }> {
     if (Platform.OS !== 'android') return { hasNpu: false, hasGpu: false };
     const [soc, opencl] = await Promise.all([this.getSoCInfo(), this.getOpenCLCapability()]);
-    return { hasNpu: HTP_ENABLED && soc.hasNPU, hasGpu: opencl.supported };
+    return { hasNpu: HTP_ENABLED && soc.hasNPU && !soc.htpBlocked, hasGpu: opencl.supported };
   }
 
   async getOpenCLCapability(): Promise<{ supported: boolean; reason?: string }> {

@@ -177,6 +177,8 @@ export interface SoCInfo {
   vendor: SoCVendor;
   hasNPU: boolean;
   qnnVariant?: '8gen2' | '8gen1' | 'min';
+  /** This SoC's Hexagon NPU (HTP0) corrupts text-model output; keep HTP off. */
+  htpBlocked?: boolean;
   appleChip?: 'A14' | 'A15' | 'A16' | 'A17Pro' | 'A18';
 }
 

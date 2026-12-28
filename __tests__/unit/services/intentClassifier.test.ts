@@ -1090,4 +1090,16 @@ describe('classifyToolsNeeded', () => {
     ['hi', 'hello there', 'explain how React hooks work', 'write me a poem', 'fix this bug in my code']
       .forEach(msg => expect(classifyToolsNeeded(msg)).toHaveLength(0));
   });
+
+  it('forgives a typo in the opening word ("Surch" → "search")', () => {
+    // The reported device message: "Surch online for tomorrow weather in Mumbai".
+    expect(classifyToolsNeeded('Surch online for tomorrow weather in Mumbai')).toContain('web_search');
+    // Even without any other trigger word, the typoed search verb still asks for web_search.
+    expect(classifyToolsNeeded('Surch online for tomorrow futball match')).toContain('web_search');
+    expect(classifyToolsNeeded('Surch the web for a recipe')).toContain('web_search');
+  });
+
+  it('does not rewrite ordinary words far into the message', () => {
+    expect(classifyToolsNeeded('please describe the wether station in my drawing')).toEqual([]);
+  });
 });

@@ -246,3 +246,76 @@ describe('OpenCL ≤3B GPU policy cap (8 GB RAM safety)', () => {
     expect((llmService as any).loadedKvUnified).toBe(false);
   });
 });
+
+describe('HTP0 blocked on SM7635 (Snapdragon 7s Gen 4)', () => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    resetStores();
+    deviceRam({ total: 8 * GiB, used: 4 * GiB, available: 4 * GiB });
+    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValue(8 * GiB);
+    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValue(4 * GiB);
+    (DeviceInfo.getHardware as jest.Mock).mockResolvedValue('qcom');
+    delete NativeModules.LocalDreamModule;
+    (RNFS.exists as jest.Mock).mockResolvedValue(true);
+    (RNFS.stat as jest.Mock).mockResolvedValue({ size: 1000000, isFile: () => true } as any);
+    (hardwareService as any).cachedDeviceInfo = null;
+    (hardwareService as any).cachedSoCInfo = null;
+    (hardwareService as any).cachedOpenCLCapability = null;
+    await llmService.unloadModel();
+  });
+  afterEach(() => {
+    if (originalPlatformOS) Object.defineProperty(Platform, 'OS', originalPlatformOS);
+    (hardwareService as any).cachedDeviceInfo = null;
+    (hardwareService as any).cachedSoCInfo = null;
+    (hardwareService as any).cachedOpenCLCapability = null;
+  });
+
+  it('loads on CPU with HTP0 devices withheld and saves no fallback record', async () => {
+    runOnAndroid();
+    jest.spyOn(hardwareService, 'getSoCInfo').mockResolvedValue({
+      vendor: 'qualcomm',
+      hasNPU: true,
+      qnnVariant: 'min',
+      htpBlocked: true,
+    } as any);
+    mockedInitLlama.mockResolvedValue(
+      createMockLlamaContext({ gpu: false, reasonNoGPU: '', devices: [] }) as any,
+    );
+    useAppStore.getState().updateSettings({ inferenceBackend: 'htp', gpuLayers: 99 });
+
+    await llmService.loadModel('/models/test.gguf');
+
+    const params = mockedInitLlama.mock.calls[0][0] as {
+      n_gpu_layers: number;
+      devices?: string[];
+    };
+    expect(params.n_gpu_layers).toBe(0);
+    expect(params.devices ?? []).not.toContain('HTP0');
+    const { settings } = useAppStore.getState();
+    // The person's choice is left as picked; no accelerator failure record or chat notice.
+    expect(settings.inferenceBackend).toBe('htp');
+    expect(settings.acceleratorFallback).toBeUndefined();
+    expect(llmService.getBackendFallbackNotice()).toBeNull();
+  });
+
+  it('still routes to HTP0 on an 8-series flagship', async () => {
+    runOnAndroid();
+    jest.spyOn(hardwareService, 'getSoCInfo').mockResolvedValue({
+      vendor: 'qualcomm',
+      hasNPU: true,
+      qnnVariant: '8gen2',
+    } as any);
+    jest.spyOn(hardwareService, 'getOpenCLCapability').mockResolvedValue({ supported: true });
+    mockedInitLlama.mockResolvedValue(
+      createMockLlamaContext({ gpu: true, reasonNoGPU: '', devices: ['HTP0'] }) as any,
+    );
+    useAppStore.getState().updateSettings({ inferenceBackend: 'htp', gpuLayers: 99 });
+
+    await llmService.loadModel('/models/test.gguf');
+
+    const params = mockedInitLlama.mock.calls[0][0] as { n_gpu_layers: number; devices?: string[] };
+    expect(params.devices).toEqual(['HTP0', 'CPU']);
+    expect(params.n_gpu_layers).toBeGreaterThan(0);
+  });
+});

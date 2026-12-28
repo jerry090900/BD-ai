@@ -355,7 +355,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // model setting, so whichever copy a device happens to hold is the one that travels to its peers.
   systemPrompt: APP_CONFIG.defaultSystemPrompt,
   temperature: 0.7,
-  maxTokens: 1024,
+  maxTokens: 512,
   maxToolCalls: DEFAULT_MAX_TOOL_CALLS,
   topP: 0.9,
   repeatPenalty: 1.1,

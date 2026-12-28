@@ -286,7 +286,7 @@ describe('appStore', () => {
       const settings = getAppState().settings;
 
       expect(settings.temperature).toBe(0.7);
-      expect(settings.maxTokens).toBe(1024);
+      expect(settings.maxTokens).toBe(512);
       expect(settings.maxToolCalls).toBe(25);
       expect(settings.topP).toBe(0.9);
       expect(settings.contextLength).toBe(4096);
@@ -302,7 +302,7 @@ describe('appStore', () => {
 
       const settings = getAppState().settings;
       expect(settings.temperature).toBe(0.9);
-      expect(settings.maxTokens).toBe(1024); // unchanged
+      expect(settings.maxTokens).toBe(512); // unchanged
     });
 
     it('updateSettings can update multiple settings at once', () => {
@@ -1481,7 +1481,7 @@ describe('appStore', () => {
         useAppStore.getState(),
       );
       expect(result.settings.contextLength).toBe(4096); // DEFAULT_SETTINGS.contextLength
-      expect(result.settings.maxTokens).toBe(1024); // DEFAULT_SETTINGS.maxTokens
+      expect(result.settings.maxTokens).toBe(512); // DEFAULT_SETTINGS.maxTokens
     });
 
     it('resets liteRTMaxTokens pinned at the boost ceiling back to the default', () => {
@@ -1552,5 +1552,31 @@ describe('appStore', () => {
       expect(result.settings.contextLength).toBe(4096); // boosted → reset
       expect(result.settings.maxTokens).toBe(16384); // user's choice, not the boost value → kept
     });
+  });
+});
+
+describe('concise output defaults migration', () => {
+  const getMerge = () => {
+    const options = (useAppStore as any).persist?.getOptions?.();
+    return options?.merge as (persistedState: any, currentState: any) => any;
+  };
+
+  it('moves a stored 1024 maxTokens to the 512 default and leaves other values alone', () => {
+    const merge = getMerge();
+    const state = useAppStore.getState();
+    const migrated = merge({ settings: { maxTokens: 1024 } }, state);
+    expect(migrated.settings.maxTokens).toBe(512);
+    const kept = merge({ settings: { maxTokens: 2048 } }, state);
+    expect(kept.settings.maxTokens).toBe(2048);
+  });
+
+  it('moves a stored previous default system prompt to the concise typo-tolerant prompt', () => {
+    const merge = getMerge();
+    const { APP_CONFIG, PREVIOUS_DEFAULT_SYSTEM_PROMPTS } = require('../../../src/constants');
+    const old = PREVIOUS_DEFAULT_SYSTEM_PROMPTS[PREVIOUS_DEFAULT_SYSTEM_PROMPTS.length - 1];
+    const migrated = merge({ settings: { systemPrompt: old } }, useAppStore.getState());
+    expect(migrated.settings.systemPrompt).toBe(APP_CONFIG.defaultSystemPrompt);
+    expect(APP_CONFIG.defaultSystemPrompt).toMatch(/2–4 short lines/);
+    expect(APP_CONFIG.defaultSystemPrompt).toMatch(/typos/i);
   });
 });

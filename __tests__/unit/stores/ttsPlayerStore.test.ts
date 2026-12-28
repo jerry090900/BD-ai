@@ -142,6 +142,14 @@ describe('ttsPlayerStore seek and speed', () => {
     expect(state().progress).toBeGreaterThan(afterFirst);
   });
 
+  it('scales the pre-first-word progress estimate by the calibrated 1x speed', () => {
+    // 30 chars at the calibrated 15 × 0.75 = 11.25 chars/s: one second is ~0.375 of the message.
+    // The uncalibrated estimate read 0.5 here, so the progress line ran ahead of the voice.
+    state().start('m1', 'a'.repeat(30));
+    handlers[0].onTime?.(1);
+    expect(state().progress).toBeCloseTo(0.375, 2);
+  });
+
   it('defaults to Android system TTS and returns to it when an offline pack is cleared', () => {
     registerTtsEngine(null);
     // In Jest there is no native BdTts module, so the Android engine is null here...

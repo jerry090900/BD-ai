@@ -10,6 +10,7 @@ interface PersistedSettings {
   contextLength: number;
   maxTokens: number;
   liteRTMaxTokens: number;
+  systemPrompt?: string;
   [key: string]: unknown;
 }
 
@@ -21,6 +22,7 @@ import { Platform } from 'react-native';
 import { parseFeatureSwitches } from '@offgrid/features';
 import { withoutReasoning } from '../utils/messageContent';
 import { INFERENCE_BACKENDS } from '../types';
+import { PREVIOUS_DEFAULT_SYSTEM_PROMPTS } from '../constants';
 
 function migrateEnabledTools(merged: any): void {
   if (
@@ -65,6 +67,29 @@ function migrateBoostedContext(
  *  never chose it, so it moves to auto and picks up 128 on HTP. Any other value was chosen. */
 function migrateAutoBatch(merged: any): void {
   if (merged.settings?.nBatch === 512) merged.settings = { ...merged.settings, nBatch: 0 };
+}
+/** Old default output cap: an install still on 1024 never chose it. Output now defaults to 512
+ *  tokens so replies stay short; a deliberately chosen other value is left alone. */
+const LEGACY_DEFAULT_MAX_TOKENS = 1024;
+function migrateConciseOutputDefaults(
+  merged: any,
+  DEFAULT_SETTINGS: PersistedSettings,
+): void {
+  const s = merged.settings;
+  if (!s) return;
+  if (s.maxTokens === LEGACY_DEFAULT_MAX_TOKENS && DEFAULT_SETTINGS.maxTokens !== LEGACY_DEFAULT_MAX_TOKENS) {
+    merged.settings = { ...merged.settings, maxTokens: DEFAULT_SETTINGS.maxTokens };
+  }
+  // A stored built-in prompt from an older build moves to the current concise default.
+  const prompt = merged.settings?.systemPrompt;
+  if (
+    typeof prompt === 'string' &&
+    DEFAULT_SETTINGS.systemPrompt &&
+    PREVIOUS_DEFAULT_SYSTEM_PROMPTS.some(previous => previous.trim() === prompt.trim()) &&
+    prompt.trim() !== DEFAULT_SETTINGS.systemPrompt.trim()
+  ) {
+    merged.settings = { ...merged.settings, systemPrompt: DEFAULT_SETTINGS.systemPrompt };
+  }
 }
 /** Android text default moved from Adreno OpenCL back to CPU: on phones whose Adreno driver
  *  advertises OpenCL but cannot hold the model's buffers, llama.rn aborts natively
@@ -140,6 +165,7 @@ export function migratePersistedState<TState>(
   migrateEnabledTools(merged);
   migrateBoostedContext(merged, defaultSettings);
   migrateAutoBatch(merged);
+  migrateConciseOutputDefaults(merged, defaultSettings);
   migrateGeneratedImageTimestamps(merged);
   migrateGeneratedImagePaths(merged, documentsPath);
   migrateGeneratedVideoPrompts(merged);
